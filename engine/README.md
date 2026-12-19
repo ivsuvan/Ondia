@@ -2,7 +2,7 @@
 
 Android y Mac comparten la detección del pulso, el cálculo de las transiciones, la corrección del tempo, la ganancia por pista, la ventana para el DJ y la protección de picos al emitir por Cast. El cálculo es local. La biblioteca solo recibe tiempos, parámetros y bloques de audio.
 
-En **Ajustes → Acerca de Ondia** puedes comprobar si se ha cargado el motor. Si falta la biblioteca, la aplicación dispone de la lógica anterior. Un tema con pulso incierto conserva el fundido normal. Las funciones de compatibilidad permiten ejecutar también pruebas sin el módulo instalado.
+Para comprobar si se ha cargado el motor, abre **Ajustes → Acerca de la app** en Android o **Ajustes → Acerca de Ondia** en Mac. Si falta la biblioteca, la aplicación dispone de la lógica anterior. Un tema con pulso incierto conserva el fundido normal. Las funciones de compatibilidad permiten ejecutar también pruebas sin el módulo instalado.
 
 | Componente | Android | Mac |
 |---|---|---|

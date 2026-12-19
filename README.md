@@ -2,16 +2,18 @@
 
 Ondia convierte tu colección de música en una emisora de radio. Elige un disco, deja que el DJ monte una tanda o prepara varias horas de música para un viaje. Puedes escuchar tus archivos sin una cuenta de Ondia ni una clave de IA.
 
-## Ondia 2.0 en pruebas
+## Descarga Ondia 2.0.0
 
-Esta copia incorpora el [motor de audio compartido en Rust](engine/README.md). Los enlaces públicos corresponden a la edición anterior hasta que se publique la nueva versión.
+- **[Descargar para Android](https://github.com/ivsuvan/Ondia/releases/download/v2.0.0/Ondia-2.0.0-universal.apk)** · APK universal para Android 8 o posterior. Si ya tienes una versión oficial de Ondia, instala la actualización sin desinstalarla.
+- **[Descargar para Mac](https://github.com/ivsuvan/Ondia/releases/download/v2.0.0/Ondia-Mac-2.0.0-arm64.zip)** · ZIP para Apple Silicon con macOS 13 o posterior. La aplicación lleva firma ad hoc y carece de notarización de Apple. [Cómo instalarla](Mac/README.md#primera-escucha).
 
-## Descargas públicas
+[Notas de la versión y sumas de verificación](https://github.com/ivsuvan/Ondia/releases/tag/v2.0.0) · [Todas las versiones](https://github.com/ivsuvan/Ondia/releases)
 
-- **[Descargar para Android](https://github.com/ivsuvan/Ondia/releases/download/v1.26.0/Ondia-1.26-universal.apk)** · APK universal 1.26 para Android 8 o posterior.
-- **[Descargar para Mac](https://github.com/ivsuvan/Ondia/releases/download/v1.26.0/Ondia-Mac-1.16-arm64.zip)** · ZIP 1.16 para Apple Silicon con macOS 13 o posterior. [Cómo instalarlo](Mac/README.md#primera-escucha).
+## Qué cambia en la 2.0
 
-[Ver todas las versiones y notas de publicación](https://github.com/ivsuvan/Ondia/releases)
+Android y Mac comparten un [motor de audio escrito en Rust](engine/README.md). Analiza el ritmo de cada canción, ajusta las transiciones y el volumen y calcula cuánto tiempo tiene el DJ para presentar el siguiente tema. Funciona en el dispositivo y viene incluido en las descargas.
+
+Puedes seguir usando tu biblioteca, tus listas y la configuración del DJ. Para comprobar qué motor está activo, abre **Ajustes** y busca **Acerca de la app** en Android o **Acerca de Ondia** en Mac.
 
 ![Ondia en un móvil horizontal, un plegable y una tablet](docs/pantallas.png)
 
