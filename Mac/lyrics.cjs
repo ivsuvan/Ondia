@@ -261,11 +261,14 @@ function createLyrics({dir,origin,emit=()=>{},isWifi=async()=>false,fetchFn=glob
   const bound=(n,min,max)=>Math.round(Math.max(min,Math.min(max,Number(n)||0)));
   let mode='all',size=30,priorityId='',active=null,manual=null,closed=false,phase='idle';
   let timer=null,reportTimer=null,loading=0,revision=0,lastRetry=0;
-  let names;
+  const offsets=new Map();
+  let names,indexReady=Promise.resolve();
   try{
     const options=JSON.parse(fs.readFileSync(prefs,'utf8'));
     if(modes.has(options.mode))mode=options.mode;
     if(options.size)size=bound(options.size,16,48);
+    for(const [k,n] of Object.entries(options))if(k.startsWith('offset-')&&Number.isInteger(n))
+      offsets.set(k.slice(7),bound(n,-30000,30000));
   }catch{}
   function atomic(file,data){
     const temp=file+'.'+crypto.randomBytes(6).toString('hex')+'.tmp';
@@ -277,12 +280,25 @@ function createLyrics({dir,origin,emit=()=>{},isWifi=async()=>false,fetchFn=glob
       throw new Error('No se pudo guardar la letra en este Mac.');
     }
   }
-  const savePrefs=()=>atomic(prefs,{mode,size});
+  // Los ajustes de sincronización viajan sin la letra o el texto de la caché.
+  const preferences=()=>({mode,size,...Object.fromEntries([...offsets].map(([key,n])=>['offset-'+key,n]))});
+  const savePrefs=()=>atomic(prefs,preferences());
+  function relink(aliases){
+    let changed=false;
+    for(const [old,key] of aliases)if(old!==key&&offsets.has(old)){
+      offsets.set(key,offsets.get(old));offsets.delete(old);changed=true;
+    }
+    if(changed)savePrefs();
+  }
   // Solo se envían tiempos al mezclador. No hay que abrir la vista Letra ni
   // retener el texto completo de la biblioteca en el proceso de reproducción.
   let cueTask=null;
   const sendCue=e=>emit('lyricCue',{id:e.id,ms:e.cue??-1});
   function remember(e,data,updated=false){
+    if(updated){
+      if(data.offset)offsets.set(e.id,data.offset);else offsets.delete(e.id);
+    }else if(offsets.has(e.id))data={...data,offset:offsets.get(e.id)};
+    else if(data.offset)offsets.set(e.id,bound(data.offset,-30000,30000));
     // Solo los diez temas más recientes conservan el texto completo en RAM.
     e.meta={custom:!!data.custom,ready:!!data.text,timed:timed(data.text),due:data.due||0,removed:!!data.removed,missing:!!data.missing};
     if(updated||e.wantedCue){
@@ -536,7 +552,7 @@ function createLyrics({dir,origin,emit=()=>{},isWifi=async()=>false,fetchFn=glob
       cancel(e);lru.delete(e);queue.delete(id);entries.delete(id);if(e.cue>=0)sendCue({id});
     }
     revision++;report();wake();
-    return loadIndex(pending).catch(()=>{phase='paused';report();});
+    return indexReady=loadIndex(pending).catch(()=>{phase='paused';report();});
   }
   function priority(id){
     if(closed||!entries.has(id))return;
@@ -601,7 +617,7 @@ function createLyrics({dir,origin,emit=()=>{},isWifi=async()=>false,fetchFn=glob
         size=bound(p.size,16,48);savePrefs();
       }
       if(p.offset!=null){
-        data={...data,offset:bound(p.offset,-30000,30000)};record(e,data);wake();
+        data={...data,offset:bound(p.offset,-30000,30000)};record(e,data);savePrefs();wake();
       }
       return packet(e,data);
     case 'lyricSave':{
@@ -626,10 +642,10 @@ function createLyrics({dir,origin,emit=()=>{},isWifi=async()=>false,fetchFn=glob
     }
     default:throw new Error('Acción de letras desconocida.');
     }
-    record(e,data);report();wake();
+    record(e,data);savePrefs();report();wake();
     return packet(e,data);
   }
-  return {setLibrary,priority,close,handle};
+  return {setLibrary,priority,close,handle,relink,preferences:async()=>{await indexReady;return preferences()}};
 }
 
 module.exports={createLyrics,clean,search,pick,unison,ttml,webAccess,timed,firstLyricMs};

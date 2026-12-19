@@ -6,6 +6,7 @@ const exec=promisify(require('node:child_process').execFile);
 const ui=join(__dirname,'ui');
 const src=require('./sources.cjs'),speech=require('./speech.cjs');
 const studioVoice=require('./voice-studio.cjs');
+const backup=require('./backup.cjs'),backupFiles=require('./backup-files.cjs');
 app.setName('Ondia');
 if (!app.isPackaged && process.env.ONDIA_TEST_DIR) app.setPath('userData',process.env.ONDIA_TEST_DIR);
 const home=app.getPath('userData');
@@ -22,6 +23,9 @@ function save(file,value){
   const final=join(home,file),temp=final+'.writing';
   fs.writeFileSync(temp,JSON.stringify(value),{mode:0o600});fs.renameSync(temp,final);
 }
+const primary=process.platform!=='darwin'||app.requestSingleInstanceLock();
+if(primary)backupFiles.recover(home);
+let backupBusy=false,reloading=false,savingKeys=0;
 let catalog=read('music.json',{tracks:[],links:{},locations:[]}),state=read('radio.json'),vault=read('keys.json'),keys={},unavailable=new Set();
 let map=new Map();
 const emit=(name,data)=>{if(win&&!win.isDestroyed())win.webContents.send('event',name,data)};
@@ -94,14 +98,16 @@ async function scan(kind,args={},fromOS){
      if(!r.tracks.length && !(kind==='remote' && r.config.ai))throw Error('El servidor no ha devuelto canciones. Comprueba la indexación en Music.');
      additions=r.tracks;connection=r.config;keep=catalog.tracks.filter(t=>t.src!==kind);
    }
-   const next={locations,tracks:[...new Map([...keep,...additions].map(t=>[t.id,t])).values()],links:{...catalog.links}};
+   const next={...catalog,locations,tracks:[...new Map([...keep,...additions].map(t=>[t.id,t])).values()],links:{...catalog.links}};
+   const aliases=kind==='local'?backup.relink(next):[];
    if(connection)next.links[kind]=await encrypt(connection);
    signal.throwIfAborted();save('music.json',next);catalog=next;
    if(connection){
      if(JSON.stringify(keys[kind])!==JSON.stringify(connection))src.clearStreaming(kind);
      keys[kind]=connection;unavailable.delete(kind)
    }
-   refresh();emit('library',{...summary(),kind,number:additions.length,first:additions[0]?.id});return true;
+   if(aliases.length)try{ls.relink(aliases)}catch{emit('note','No se han guardado todos los ajustes de sincronización de letras.')}
+   refresh();emit('library',{...summary(),kind,aliases,number:additions.length,first:additions[0]?.id});return true;
  }catch(e){if(signal.aborted)return false;throw e}
  finally{libraryBusy=null;emit('reading',null);flushFiles()}
 }
@@ -109,14 +115,14 @@ function remove(kind,id){
  if(libraryBusy)throw Error('Espera a que termine la lectura.');
  if(!['local','remote','subsonic'].includes(kind))throw Error('Fuente desconocida.');
  const next={...catalog,links:{...catalog.links},tracks:catalog.tracks.filter(t=>t.src!==kind||kind==='local'&&id&&t.id!==id)};
- if(kind==='local'&&!id)next.locations=[];
+ if(kind==='local'&&!id){next.locations=[];next.pending=[]}
  if(kind!=='local')delete next.links[kind];
  save('music.json',next);catalog=next;
  if(kind!=='local')src.clearStreaming(kind);
  delete keys[kind];unavailable.delete(kind);refresh();emit('library',{...summary(),kind:'removed'});
 }
 function flushFiles(){
- if(!loaded||libraryBusy||!waitingFiles.length)return;
+ if(!loaded||libraryBusy||backupBusy||!waitingFiles.length)return;
  const list=waitingFiles.splice(0);scan('local',{},list).catch(e=>emit('note',safeError(e)));
 }
 function receive(paths){
@@ -202,16 +208,86 @@ function desk(action,v){
  if(action==='reveal'){showMain();pop?.hide();return}
  emit('control',{action,v})
 }
+function openLyrics(){
+ return require('./lyrics.cjs').createLyrics({dir:join(home,'lyrics'),emit,isWifi:wifi,origin:(t,s)=>src.lyrics(t,getConfig(t),s)});
+}
+async function transferBackup(exporting,password){
+ if(backupBusy||libraryBusy||savingStudio||savingKeys)throw Error('Espera a que termine la operación en curso.');
+ if(typeof password!=='string'||password.length<8||password.length>1024)throw Error('Usa una contraseña de entre 8 y 1024 caracteres.');
+ const filters=[{name:'Copia cifrada de Ondia',extensions:['ondia']}];
+ backupBusy=true;
+ try{
+   if(exporting){
+     if(unavailable.size)throw Error('Hay claves bloqueadas. Desbloquea el llavero y vuelve a abrir Ondia para incluir todas las claves.');
+     const out=await dialog.showSaveDialog(win,{title:'Exportar copia',buttonLabel:'Guardar copia',
+       defaultPath:'Ondia-'+new Date().toISOString().slice(0,10)+'.ondia',filters});
+     if(out.canceled||!out.filePath)return false;
+     const [width,height]=win.getSize();
+     const data=backup.capture({catalog,keys,state:{...state,...position},lyrics:await ls.preferences(),windowSize:{width,height}});
+     await backupFiles.writeFile(out.filePath,data,password);
+     return true;
+   }
+   const input=await dialog.showOpenDialog(win,{title:'Importar copia',buttonLabel:'Abrir copia',properties:['openFile'],filters});
+   if(input.canceled||!input.filePaths.length)return false;
+   const data=await backupFiles.readFile(input.filePaths[0],password);
+   let local=catalog,plan=backup.prepare(data,{catalog:local,state,keys});
+   if(plan.pending.length){
+     const choice=await dialog.showMessageBox(win,{type:'question',message:'Hay música local sin vincular',
+       detail:plan.pending.length+' canciones de la copia no se han encontrado en este Mac. Puedes elegir ahora sus carpetas para recuperar los favoritos y las listas. Los archivos permanecerán donde están.',
+       buttons:['Cancelar','Elegir carpetas…','Continuar sin vincular'],defaultId:1,cancelId:0});
+     if(choice.response===0)return false;
+     if(choice.response===1){
+       const paths=await choose(true);
+       if(!paths.length)return false;
+       const songs=await src.scanLocal(paths,n=>emit('reading',{kind:'local',n}),new AbortController().signal)
+         .finally(()=>emit('reading',null));
+       local={...catalog,locations:[...new Set([...catalog.locations,...paths])],
+         tracks:[...new Map([...catalog.tracks,...songs].map(t=>[t.id,t])).values()]};
+       plan=backup.prepare(data,{catalog:local,state,keys});
+     }
+   }
+   const approval=await dialog.showMessageBox(win,{type:'warning',message:'¿Restaurar esta copia de Ondia?',
+     detail:backup.describe(plan),buttons:['Cancelar','Restaurar copia'],defaultId:0,cancelId:0});
+   if(approval.response!==1)return false;
+   const applied=await backup.seal(plan,{catalog:local,vault,encrypt});
+   if(closing)return false;
+   persist();
+   backupFiles.commit(home,applied);
+   // No admitir los últimos eventos de guardado de la página anterior.
+   reloading=true;loaded=false;
+   state=applied.state;catalog=applied.catalog;vault=applied.vault;position={};playState={};
+   for(const [name,value] of Object.entries(plan.added)){keys[name]=value;unavailable.delete(name)}
+   for(const c of renders.values())c.abort();
+   drafts.clear();cast.close();pop?.hide();snapshot={};lastTitle='';
+   for(const source of ['subsonic','remote'])if(plan.added[source])src.clearStreaming(source);
+   ls.close();ls=openLyrics();refresh();setTray(state.options.tray!==false);
+   if(applied.window&&!win.isFullScreen()&&!win.isMaximized()){
+     const {width,height}=screen.getDisplayMatching(win.getBounds()).workAreaSize;
+     win.setSize(Math.min(width,applied.window.width),Math.min(height,applied.window.height));
+   }
+   win.reload();
+   return true;
+ }finally{backupBusy=false;flushFiles()}
+}
 async function control(action,p){
+ const restored=reloading;
+ if(reloading){
+   if(action==='boot')reloading=false;
+   else return;
+ }
+ if(backupBusy&&['scan','remove','studioSave','key','lyricMode','lyricPrefs'].includes(action))
+   throw Error('Espera a que termine la copia.');
+
  if(action.startsWith('lab'))return studio.handle(action,p);
  if(action.startsWith('lyric'))return ls.handle(action,p);
  if(action.startsWith('model'))return models.handle(action,p);
  switch(action){
+  case 'backupExport':case 'backupImport':return transferBackup(action==='backupExport',p.password);
   case 'castSearch':return cast.search();
   case 'castStart':return cast.start(p,snapshot);
   case 'castAudio':return cast.audio(p);
   case 'castStop':return cast.stop(p.session);
-  case 'boot':return {...summary(),state,version:app.getVersion(),models:models.state(),platform:process.platform};
+  case 'boot':return {...summary(),state,restored,version:app.getVersion(),models:models.state(),platform:process.platform};
   case 'validateSoul':return speech.validateSoul(p.value,keys);
   case 'ready':loaded=true;flushFiles();break;
   case 'save':state=p;position={};clearTimeout(stateTimer);stateTimer=setTimeout(persist,450);break;
@@ -228,9 +304,12 @@ async function control(action,p){
   case 'key':{
     const {name}=p;if(!['openai','magnific','eleven','gemini'].includes(name))throw Error('Servicio desconocido.');
     let value=p.value.trim();if(value&&!/^[!-~]{1,2048}$/.test(value))throw Error('Comprueba la clave.');
-    const sealed=value?await encrypt(value):'';
-    const data={...vault};if(value)data[name]=sealed;else delete data[name];
-    save('keys.json',data);vault=data;keys[name]=value;unavailable.delete(name);return summary().config
+    savingKeys++;
+    try{
+      const sealed=value?await encrypt(value):'';
+      const data={...vault};if(value)data[name]=sealed;else delete data[name];
+      save('keys.json',data);vault=data;keys[name]=value;unavailable.delete(name);return summary().config
+    }finally{savingKeys--}
   }
   case 'music':return shell.openExternal(src.musicPage(p));
   case 'credit':if(credits.has(p.url)||/^https:\/\/(www\.)?(loc\.gov|grammy\.com|rockhall\.com|bbc\.com|britannica\.com)\//.test(p.url))return shell.openExternal(p.url);break;
@@ -296,7 +375,7 @@ function menu(){
   {label:'Ventana',submenu:[{role:'minimize',label:'Minimizar'},{role:'zoom',label:'Ampliar'},{role:'front',label:'Traer al frente'}]}
  ]));
 }
-if(process.platform==='darwin'&&!app.requestSingleInstanceLock()){app.quit()}
+if(!primary){app.quit()}
 else{
  app.on('second-instance',showMain);
  app.on('activate',showMain);
@@ -312,7 +391,7 @@ else{
    catch{delete state.options.soul}
   }
   models=require('./models.cjs').createModels({dir:join(home,'voluntary-models'),emit});
-  ls=require('./lyrics.cjs').createLyrics({dir:join(home,'lyrics'),emit,isWifi:wifi,origin:(t,s)=>src.lyrics(t,getConfig(t),s)});
+  ls=openLyrics();
   refresh();
   const bounds=read('window.json',{width:1300,height:850});
   win=new BrowserWindow({title:'Ondia',width:bounds.width,height:bounds.height,minWidth:920,minHeight:654,show:false,titleBarStyle:'hiddenInset',trafficLightPosition:{x:19,y:21},backgroundColor:'#141416',webPreferences:prefs});

@@ -1040,4 +1040,21 @@ async function lyrics(t,raw,signal) {
   return lyricText(row.value);
 }
 
-module.exports={scanLocal,scanSub,scanRemote,media,art,lyrics,publicTrack,precache,clearStreaming,close,musicPage};
+// Las copias portátiles solo aportan referencias. Las URL, el ámbito, el tipo
+// MIME y los identificadores se reconstruyen igual que en los escaneos.
+function restoreReference(row,config) {
+  requireValue(config && (row.src==='subsonic'||row.src==='remote'));
+  const scope=config.scope,revision=typeof row.revision==='string'&&/^[a-f0-9]{32}$/.test(row.revision)?row.revision:'';
+  const size=num(row.size,Number.MAX_SAFE_INTEGER);
+  const fields=publicTrack({...row,revision,size});
+  if(row.src==='subsonic'){
+    const subId=identifier({id:row.subId}),cover=identifier({id:row.cover},false);
+    const suffix=clean(row.suffix).toLowerCase();
+    return {...fields,id:'s'+hash(scope+'\n'+subId),scope,subId,cover,art:!!cover,revision,size,
+      type:TYPES.get(suffix)||audioType(row.contentType),suffix:TYPES.has(suffix)?suffix:''};
+  }
+  const key=row.key,cover=row.cover===true;
+  requireValue(typeof key==='string' && /^[\w-]{1,128}$/.test(key));
+  return {...fields,id:'r'+scope+'_'+key,scope,key,cover,art:cover,hasLyrics:row.hasLyrics===true,revision};
+}
+module.exports={subConfig,remoteConfig,restoreReference,scanLocal,scanSub,scanRemote,media,art,lyrics,publicTrack,precache,clearStreaming,close,musicPage};
