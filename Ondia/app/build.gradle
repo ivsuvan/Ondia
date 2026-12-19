@@ -1,0 +1,31 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'es.ivsu.ondia'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'es.ivsu.ondia'
+        minSdk 26
+        targetSdk 35
+        versionCode 27
+        versionName '1.26.0'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+            excludes += ['**/libsherpa-onnx-cxx-api.so', '**/libsherpa-onnx-c-api.so']
+        }
+    }
+    androidResources { noCompress += 'mp3' }
+}
+
+dependencies {
+    implementation 'de.sciss:jump3r:1.0.5'
+    implementation files('libs/sherpa-onnx-1.12.20.aar')
+    implementation 'org.jetbrains.kotlin:kotlin-stdlib:1.9.24'
+    implementation 'com.neovisionaries:nv-websocket-client:2.14'
+}
