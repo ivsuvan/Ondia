@@ -249,6 +249,7 @@ const settingGroups=[
   ['Aplicación',[
     ['look','palette','Personalizar','Diseño, tema y colores','scratch vinilo giro rpm apariencia interfaz original surco cinta pulso prisma cyberpunk ciberpunk brisa ghibli pixel 8 bits 8bits linde tolkien winamp clásico retro skins transición visual carátula barra menú claro oscuro sistema modo nocturno disco formas cuadrada menús'],
     ['keys','key-round','Claves de API','OpenAI, Gemini, ElevenLabs y Magnific','claves api key contraseña conexión credenciales token llavero'],
+    ['backup','hard-drive-download','Copia de seguridad','Exportar o importar un archivo cifrado','guardar restaurar recuperar listas favoritos fuentes claves API contraseña trasladar migrar android mac ondia'],
     ['models','download','Voces sin conexión','Modelos descargables de Piper y Kokoro','instalar descargar voces importar paquetes offline local'],
     ['about','info','Acerca de Ondia','Versión y créditos','app licencias mac información']
   ]]
@@ -315,8 +316,14 @@ function settingsPage(){
     'El análisis local sigue activo mientras uses el nivelador o las intros. El audio permanece en tu Mac.')+'<div id="analysis"></div>'),
    keys:()=>card('',keyLine('openai')+keyLine('gemini')+keyLine('eleven')+keyLine('magnific')+
     '<p>Las claves se cifran con el llavero del Mac. Borrarlas de Ondia conserva la cuenta del proveedor.</p>'),
+   backup:()=>card('Guardar tu emisora',
+    '<p>La copia incluye ajustes, personalidad del DJ, favoritos, listas, cola, posición, fuentes, claves de API y referencias de la biblioteca.</p>'+
+    '<p>La música, las cachés, las muestras de voz y los modelos descargados se quedan en el dispositivo.</p>'+
+    chip('backupExport','download','Exportar copia','primary'),'hard-drive-download')+
+    card('Recuperar una copia','<p>Abre un archivo .ondia de Mac o Android con su contraseña. Podrás revisar un resumen y volver a vincular las carpetas de música antes de confirmar.</p>'+
+    chip('backupImport','folder-open','Importar copia'),'folder-open'),
    models:()=>downloadsCard(),
-   about:()=>card('Ondia para Mac · 1.15','<p>Emisora personal para Mac. Música local, Subsonic y servidor de Ondia. Las voces del DJ son sintéticas.</p><p>DM Sans · Lucide · sherpa-onnx · Kokoro · Piper. Archivos de licencia incluidos en la aplicación.</p><p>Audio de Cast · @breezystack/lamejs 1.2.7 (LGPL-3.0), basado en LAME. https://lame.sourceforge.net/ · https://github.com/shijinyu/lamejs</p>','info')
+   about:()=>card('Ondia para Mac · 1.16','<p>Emisora personal para Mac. Música local, Subsonic y servidor de Ondia. Las voces del DJ son sintéticas.</p><p>DM Sans · Lucide · sherpa-onnx · Kokoro · Piper. Archivos de licencia incluidos en la aplicación.</p><p>Audio de Cast · @breezystack/lamejs 1.2.7 (LGPL-3.0), basado en LAME. https://lame.sourceforge.net/ · https://github.com/shijinyu/lamejs</p>','info')
  };
  stage.innerHTML=`<div class="page deskPage settingsDetail">
    <button class="backTo" ${act('nav','settings')}>${I('chevron-left',16)}Ajustes</button>

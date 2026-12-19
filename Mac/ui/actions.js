@@ -129,6 +129,17 @@ function run(action,id,e){
   }
   case 'disconnect':confirmDo(id==='local'?'Quitar música local':'Desconectar servidor',id==='local'?'Se retirarán las pistas locales de Ondia. Tus archivos seguirán en el Mac.':'Se eliminará esta conexión del Mac y se retirarán sus canciones de la biblioteca. No se modificarán los archivos del servidor.','disconnectNow',id,id==='local'?'Quitar':'Desconectar');return;
   case 'disconnectNow':dismiss();return api.call('remove',{kind:id});
+  case 'backupExport':case 'backupImport':{
+    const exporting=action==='backupExport';
+    popup(exporting?'Exportar copia':'Importar copia',`<form id="backupForm" data-operation="${action}" autocomplete="off">
+      <p>${exporting?'Usa al menos ocho caracteres. Guarda la contraseña en un lugar seguro. Ondia no puede recuperarla.':'Introduce la contraseña de la copia. A continuación podrás elegir el archivo en Finder.'}</p>
+      <label>Contraseña<input type="password" name="password" required minlength="8" maxlength="1024" autocomplete="${exporting?'new-password':'off'}"></label>
+      ${exporting?'<label>Repetir contraseña<input type="password" name="confirmation" required minlength="8" maxlength="1024" autocomplete="new-password"></label>':''}
+      <p role="alert"></p>
+      <div class="actions end">${chip('close','','Cancelar')}<button class="chip primary" type="submit">${exporting?'Guardar como…':'Elegir copia…'}</button></div>
+    </form>`);
+    $('dialog input').focus();return;
+  }
   case 'key':popup('Clave de '+providerNames[id],`<form id="apiForm" data-key="${id}"><label>Clave de API<input type="password" name="value" autocomplete="new-password" placeholder="Pega tu clave" required maxlength="4096"></label><p>${id==='eleven'?'Usa la clave de tu cuenta de ElevenLabs con permiso de síntesis. Para ver el catálogo activa también la lectura de voces. ':id==='gemini'?'Usa una clave de la API de Gemini. ':''}Se guardará cifrada con el llavero del Mac. Las pruebas y las locuciones en segundo plano pueden generar cargos.</p><button type="submit" class="chip primary">Guardar clave</button></form>`);$('dialog input').focus();return;
   case 'deleteKey':confirmDo('Borrar clave','Se borrará del Mac. La clave seguirá vigente en el proveedor.','deleteKeyNow',id,'Borrar');return;
   case 'deleteKeyNow':return setKey(id,'');
@@ -162,10 +173,19 @@ document.addEventListener('click',e=>{
  Promise.resolve().then(()=>run(a,id,el)).catch(err=>toast(err.message))
 });
 document.addEventListener('submit',async e=>{
- const form=e.target;if(!['newlist','server','apiForm','genreForm'].includes(form.id))return;
+ const form=e.target;if(!['newlist','server','apiForm','genreForm','backupForm'].includes(form.id))return;
  e.preventDefault();const fields=Object.fromEntries(new FormData(form));
  try{
-  if(form.id==='newlist'){
+  if(form.id==='backupForm'){
+    const action=form.dataset.operation,exporting=action==='backupExport';
+    if(exporting&&fields.password!==fields.confirmation){
+      form.querySelector('[role=alert]').textContent='Las contraseñas no coinciden.';
+      form.elements.confirmation.select();return;
+    }
+    form.reset();dismiss();await p.saveNow();
+    const done=await api.call(action,{password:fields.password});
+    if(done&&exporting)toast('Copia cifrada guardada.');
+  }else if(form.id==='newlist'){
     if(!fields.name.trim())return;
     const editing=listBy(form.dataset.edit),id=editing?.id||crypto.randomUUID();
     if(editing)editing.name=fields.name.trim();else p.lists.push({id,name:fields.name.trim(),ids:[...new Set(currentList)]});
@@ -251,6 +271,12 @@ api.on('control',({action:a,v})=>{
 api.on('reading',v=>{scanInfo=v;busy()});
 api.on('note',toast);
 api.on('library',d=>{
+ if(d.aliases?.length){
+   const aliases=new Map(d.aliases),linked=id=>aliases.get(id)||id;
+   p.favs=[...new Set(p.favs.map(linked))];
+   for(const list of p.lists)list.ids=list.ids.map(linked);
+   p.options.overrides=Object.fromEntries(Object.entries(p.options.overrides).map(([k,v])=>[linked(k),v]));
+ }
  cfg=d.config;p.reload(d.tracks,d.first);if(d.kind==='local')navigate('library','local');else if(d.kind==='removed'&&page==='library'&&!p.library.some(t=>t.src===source))navigate('library');else draw();
  toast(d.kind==='removed'?'Biblioteca actualizada.':count(d.number)+' en esta fuente.');Analyze.cancel();if(scanAudio())Analyze.run()
 });
@@ -267,6 +293,7 @@ api.call('boot').then(data=>{
  cfg=data.config;models=data.models;platform=data.platform;
  p.setup(data.tracks,data.state);window.onPlayer=redraw;draw();
  if(scanAudio())Analyze.run();api.call('ready');
+ if(data.restored)toast('Copia restaurada.');
  if(cfg.locked.length)toast('Desbloquea el llavero del Mac para recuperar las conexiones.');
 }).catch(e=>{stage.textContent='Ondia no se ha podido iniciar. '+e.message;console.error(e)});
 
