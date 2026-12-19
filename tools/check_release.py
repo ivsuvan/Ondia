@@ -22,7 +22,7 @@ def check():
         'https://user:pass@', 'https://yo:contraseña@', 'http://127.0.0.1:42000@',
         'https://name:password@', 'https://u:abc@'
     }
-    reject = re.compile(r'(?i)(?:^|/)(?:\.env(?:$|\.)|\.npmrc$|local\.properties$|token$|node_modules/|\.ondia/|\.venv/|__pycache__/)|\.(?:aab|apk|aar|so|node|dylib|jks|keystore|p12|pfx|key|pem|idsig|gguf|onnx|safetensors|log|sqlite\d*|db|part|zip|tgz)$')
+    reject = re.compile(r'(?i)(?:^|/)(?:\.env(?:$|\.)|\.npmrc$|local\.properties$|token$|node_modules/|\.ondia/|\.venv/|__pycache__/)|\.(?:aab|apk|ondia|aar|so|node|dylib|jks|keystore|p12|pfx|key|pem|idsig|gguf|onnx|safetensors|log|sqlite\d*|db|part|zip|tgz)$')
     audio = re.compile(r'(?i)\.(?:mp3|wav|pcm|aac|ogg|flac|aiff?|opus|mp4|m4[ab]|lrc|m3u8?|wma|alac|webm|oga|mka|mid)$')
     for f in files:
         if reject.search(f):
