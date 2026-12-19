@@ -58,7 +58,7 @@ enum LrcHttp {
         HttpsURLConnection c=(HttpsURLConnection)new URL(base+path).openConnection();
         c.setRequestMethod("GET");c.setInstanceFollowRedirects(false);
         c.setConnectTimeout(5000);c.setReadTimeout(7000);c.setUseCaches(false);
-        c.setRequestProperty("User-Agent","Ondia/1.26 (ondia://about; Android)");
+        c.setRequestProperty("User-Agent","Ondia/1.26.1 (ondia://about; Android)");
         c.setRequestProperty("Accept","application/json");
         try{
             int status=c.getResponseCode();

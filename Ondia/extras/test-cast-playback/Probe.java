@@ -98,6 +98,7 @@ class AirMixer implements CastServer.Live {
 class AirPlayer extends MediaPlayer {
     final AirMixer mixer;
     boolean decoding;
+    String failureStage(){return "abrir el audio";}
     AirPlayer(AirMixer mixer){this.mixer=mixer;audible=false;assert !mixer.closed;}
     @Override boolean isPlaying(){return decoding;}
     @Override void start(){assert !audible;decoding=true;}
@@ -135,6 +136,7 @@ public final class RadioService extends Context {
     final JSONObject blocks=new JSONObject();
     boolean ready=true,prepared=true,foreground=true,wantsPlay=true,live=true,localFocus=true;
     boolean dead,repeating,shouldResume,previewFocus,duck;
+    int errors;
     int duration=90000,position=32000,index,planVersion,gate,repeat,stopAfter,PLAYBACK_ID,STOP_FOREGROUND_REMOVE;
     String speech="Entradilla",notice;
     Object trip,art,focus;
@@ -379,6 +381,15 @@ public final class RadioService extends Context {
         assert player==null&&position==37000&&!localFocus;
         play();cast.onStatus("PLAYING",992000,"");
         assert cast.ready()&&receiver.broadcasts==1&&position==37000;
+        // Un error del plato no debe saltar varias pistas ni activar el móvil.
+        failed();
+        ui.advance(4000);
+        assert index==0&&position==37000&&!wantsPlay&&cast.radio()&&!air.running&&player==null;
+        assert notice.contains("abrir el audio")&&localRestarts==0&&!PowerManager.lock.isHeld();
+        play();
+        assert player instanceof AirPlayer&&player.isPlaying()&&position==37000&&wantsPlay;
+        assert receiver.loads==1&&receiver.seeks==0&&tracksPlanned==1;
+        System.out.println("OK · mismo tema y posición tras un error local de radio y reintento sin otro LOAD.");
         // La caída del codificador tras conectar mantiene seleccionado Cast.
         AirMixer broken=air;
         broken.close();broken.error.run();ui.next();

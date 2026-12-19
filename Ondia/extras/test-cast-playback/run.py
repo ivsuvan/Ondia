@@ -16,6 +16,7 @@ def section(first, end):
 
 methods = [
     section('private boolean casting(){','private final MixDeck cross='),
+    section('private void failed(){', 'private VolumeProvider receiverVolume;'),
     section('private void startAudio()', 'private void beginMusic()'),
     section('private void releasePlayer()', 'private MediaDataSource source'),
     section('private VolumeProvider receiverVolume;', 'private boolean repeating'),

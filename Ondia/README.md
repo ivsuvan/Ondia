@@ -1,4 +1,4 @@
-# Ondia 1.26
+# Ondia 1.26.1
 
 Una emisora privada con la música del móvil, la de tu servidor y un DJ en español. Esta versión se ha preparado para Android 8 o posterior. Conviene tener Android System WebView actualizado.
 
@@ -122,6 +122,8 @@ Pulsa el icono de la pantalla con ondas. Escoge el modo antes de conectarte y se
 La emisión usa solo las pistas que Ondia decodifica y las voces que genera o tiene guardadas. No utiliza el micrófono ni captura sonidos del sistema. En ambos modos, el teléfono mantiene la cola y los controles. Puedes usar archivos del móvil, una sesión de viaje o música de tu servidor.
 
 La hoja **Salida de audio** indica si se está preparando la canción, si el receptor ha pedido el audio y cuándo ha confirmado que está reproduciendo. Puedes cerrar esta hoja deslizando hacia abajo sin interrumpir el envío. El control de volumen del sistema pasa al receptor cuando admite ajustar el nivel y está activo el sonido.
+
+Si el móvil no consigue preparar el audio en **Emitir como radio**, Ondia indica en qué paso se ha detenido. Conserva la canción, la posición y el receptor seleccionado. Pulsa **Reproducir** para intentarlo de nuevo.
 
 Si falla el inicio de la pista durante el traspaso, Ondia intenta recuperar la reproducción una vez. Respeta las pausas manuales y los cambios de salida de otros usuarios. Si falla la conexión después del traspaso, la música queda en pausa y se conserva la posición. Pulsa **Reproducir** o **Reintentar en el receptor** para reconectar con el mismo dispositivo. Con **Volver al móvil** dejas de usar ese receptor. La selección se mantiene mientras siga vivo el servicio de Ondia.
 

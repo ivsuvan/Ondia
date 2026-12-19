@@ -1926,6 +1926,19 @@ public final class RadioService extends Service implements RadioDJ.Listener {
         return measured>0?measured:Math.max(0,current().optInt("duration"));
     }
     private void failed(){
+        // Un fallo al preparar la salida de radio puede afectar a toda la
+        // cola. Conservar tema y destino, y reintentar solo al pulsar Play.
+        if(cast!=null && cast.radio()){
+            String stage=player instanceof AirPlayer?((AirPlayer)player).failureStage():"iniciar la radio";
+            boolean resumeDeck=started;
+            pause(false);
+            releasePlayer();
+            started=resumeDeck;
+            errors=0;
+            msg("Cast no pudo "+stage+" para «"+current().optString("title")+"». Pulsa reproducir para reintentar.");
+            status();
+            return;
+        }
         releasePlayer();dj.stop();
         msg("No se pudo reproducir «"+current().optString("title")+"». Comprueba la fuente o el formato.");
         if(wantsPlay && ++errors<Math.min(4,queue.size()) && (index+1<queue.size() || repeat==1)){

@@ -28,6 +28,10 @@ final class AirPlayer extends MediaPlayer implements AirMixer.Input, SessionGain
     private final AirMixer mixer;
     private final Handler owner;
     private final AirPcm pcm=new AirPcm();
+    // Compartimos solo la etapa con la interfaz, nunca la URL de origen
+    // ni las excepciones del transporte, que pueden llevar credenciales.
+    private volatile String stage="abrir el audio";
+    String failureStage(){return stage;}
     private Source source;
     private ParcelFileDescriptor fd;
     private Thread worker;
@@ -52,7 +56,6 @@ final class AirPlayer extends MediaPlayer implements AirMixer.Input, SessionGain
     @Override public void setOnErrorListener(OnErrorListener listener){error=listener;}
     @Override public void setWakeMode(Context c,int mode){} // Lo mantiene la sesión Cast.
     @Override public void setAudioAttributes(AudioAttributes ignored){}
-    @Override public int getAudioSessionId(){return -1;}
 
     private void checkSource(){
         if(source!=null||released||worker!=null)throw new IllegalStateException();
@@ -115,9 +118,19 @@ final class AirPlayer extends MediaPlayer implements AirMixer.Input, SessionGain
         }
     }
     @Override public void pause(){synchronized(pcm){playing=false;}}
-    @Override public boolean isPlaying(){synchronized(pcm){return playing;}}
-    @Override public int getDuration(){synchronized(pcm){return duration;}}
+    // MediaPlayer crea TimeProvider en super() y consulta el reloj mediante
+    // métodos virtuales antes de inicializar los campos de AirPlayer. En ese
+    // instante aún no hay pista ni un búfer sobre el que sincronizar.
+    @Override public boolean isPlaying(){
+        if(pcm==null)return false;
+        synchronized(pcm){return playing;}
+    }
+    @Override public int getDuration(){
+        if(pcm==null)return 0;
+        synchronized(pcm){return duration;}
+    }
     @Override public int getCurrentPosition(){
+        if(pcm==null)return 0;
         synchronized(pcm){
             int pos=seekMs+pcm.positionMs();
             return duration>0?Math.min(duration,pos):pos;
@@ -135,6 +148,7 @@ final class AirPlayer extends MediaPlayer implements AirMixer.Input, SessionGain
     }
 
     @Override public void setVolume(float l,float r){
+        if(pcm==null)return;
         synchronized(pcm){
             // La normalización puede superar 0 dB. El limitador actúa al final.
             left=Float.isFinite(l)?Math.max(0,l):0;
@@ -184,6 +198,7 @@ final class AirPlayer extends MediaPlayer implements AirMixer.Input, SessionGain
             ex=new MediaExtractor();
             try{source.open(ex);}finally{closeFd();}
             if(released)return;
+            stage="leer la pista de audio";
             for(int i=0;i<ex.getTrackCount();i++){
                 MediaFormat input=ex.getTrackFormat(i);
                 String mime=input.getString(MediaFormat.KEY_MIME);
@@ -193,6 +208,7 @@ final class AirPlayer extends MediaPlayer implements AirMixer.Input, SessionGain
                     long ms=input.getLong(MediaFormat.KEY_DURATION)/1000;
                     synchronized(pcm){duration=(int)Math.max(0,Math.min(ms,Integer.MAX_VALUE));}
                 }
+                stage="decodificar el audio";
                 produce(ex,input,mime);
                 return;
             }
@@ -218,12 +234,11 @@ final class AirPlayer extends MediaPlayer implements AirMixer.Input, SessionGain
             if(raw==null)compressed(ex,input,mime,w);
             else while(w.active()){
                 long time=ex.getSampleTime();
-                if(time<0)break;
                 raw.clear();
                 int size=ex.readSampleData(raw,0);
                 if(size<=0)break;
                 raw.position(0);raw.limit(size);
-                w.append(raw,input,time);
+                w.append(raw,input,input,time);
                 if(!w.active()||!ex.advance())break;
             }
             w.finish();
@@ -242,6 +257,7 @@ final class AirPlayer extends MediaPlayer implements AirMixer.Input, SessionGain
             codec.configure(input,null,null,0);
             codec.start();
             MediaCodec.BufferInfo info=new MediaCodec.BufferInfo();
+            MediaFormat output=null;
             boolean last=false;
             long stalled=0;
             while(w.active()){
@@ -250,13 +266,16 @@ final class AirPlayer extends MediaPlayer implements AirMixer.Input, SessionGain
                 if(id>=0){
                     long time=ex.getSampleTime();
                     ByteBuffer buf=codec.getInputBuffer(id);
-                    if(buf==null||time>=0&&(ex.getSampleFlags()&MediaExtractor.SAMPLE_FLAG_ENCRYPTED)!=0)
-                        throw new IOException("Pista no disponible.");
-                    int size=time<0?-1:ex.readSampleData(buf,0);
+                    if(buf==null)throw new IOException("Falta el búfer de entrada.");
+                    // El primer paquete de un AAC puede preceder al segundo
+                    // cero. Solo el resultado de la lectura señala el final.
+                    int size=ex.readSampleData(buf,0);
                     if(size<0){
                         last=true;
                         codec.queueInputBuffer(id,0,0,0,MediaCodec.BUFFER_FLAG_END_OF_STREAM);
                     }else{
+                        if((ex.getSampleFlags()&MediaExtractor.SAMPLE_FLAG_ENCRYPTED)!=0)
+                            throw new IOException("Pista no disponible.");
                         codec.queueInputBuffer(id,0,size,time,0);
                         ex.advance();
                     }
@@ -266,13 +285,15 @@ final class AirPlayer extends MediaPlayer implements AirMixer.Input, SessionGain
                 if(fed||slot>=0)stalled=0;
                 else if(stalled==0)stalled=System.nanoTime();
                 else if(System.nanoTime()-stalled>10_000_000_000L)throw new IOException("Decodificador detenido.");
+                if(slot==MediaCodec.INFO_OUTPUT_FORMAT_CHANGED)output=codec.getOutputFormat();
                 if(slot<0)continue;
                 try{
                     if(info.size>0&&(info.flags&MediaCodec.BUFFER_FLAG_CODEC_CONFIG)==0){
                         ByteBuffer buf=codec.getOutputBuffer(slot);
                         if(buf==null)throw new IOException("Falta audio decodificado.");
                         buf.position(info.offset);buf.limit(info.offset+info.size);
-                        w.append(buf,codec.getOutputFormat(slot),info.presentationTimeUs);
+                        MediaFormat fmt=output!=null?output:codec.getOutputFormat(slot);
+                        w.append(buf,fmt,input,info.presentationTimeUs);
                     }
                 }finally{codec.releaseOutputBuffer(slot,false);}
                 if((info.flags&MediaCodec.BUFFER_FLAG_END_OF_STREAM)!=0)break;
@@ -322,15 +343,16 @@ final class AirPlayer extends MediaPlayer implements AirMixer.Input, SessionGain
             previousL=l;previousR=r;
         }
 
-        void append(ByteBuffer buf,MediaFormat fmt,long pts) throws Exception {
-            int hz=fmt.getInteger(MediaFormat.KEY_SAMPLE_RATE);
-            int channels=fmt.getInteger(MediaFormat.KEY_CHANNEL_COUNT);
+        void append(ByteBuffer buf,MediaFormat fmt,MediaFormat input,long pts) throws Exception {
+            int hz=(fmt.containsKey(MediaFormat.KEY_SAMPLE_RATE)?fmt:input).getInteger(MediaFormat.KEY_SAMPLE_RATE);
+            int channels=(fmt.containsKey(MediaFormat.KEY_CHANNEL_COUNT)?fmt:input).getInteger(MediaFormat.KEY_CHANNEL_COUNT);
             if(hz<8000||hz>192000||channels<1||channels>16)throw new IOException("Formato no compatible.");
             int encoding=fmt.containsKey(MediaFormat.KEY_PCM_ENCODING)?
                     fmt.getInteger(MediaFormat.KEY_PCM_ENCODING):AudioFormat.ENCODING_PCM_16BIT;
             int bytes;
             switch(encoding){
                 case AudioFormat.ENCODING_PCM_8BIT:bytes=1;break;
+                case AudioFormat.ENCODING_DEFAULT:
                 case AudioFormat.ENCODING_PCM_16BIT:bytes=2;break;
                 case AudioFormat.ENCODING_PCM_24BIT_PACKED:bytes=3;break;
                 case AudioFormat.ENCODING_PCM_FLOAT:
@@ -360,6 +382,7 @@ final class AirPlayer extends MediaPlayer implements AirMixer.Input, SessionGain
         float read(ByteBuffer buf,int encoding){
             switch(encoding){
                 case AudioFormat.ENCODING_PCM_8BIT:return ((buf.get()&255)-128)/128f;
+                case AudioFormat.ENCODING_DEFAULT:
                 case AudioFormat.ENCODING_PCM_16BIT:return buf.getShort()/32768f;
                 case AudioFormat.ENCODING_PCM_24BIT_PACKED:buf.get();return buf.getShort()/32768f;
                 case AudioFormat.ENCODING_PCM_32BIT:return buf.getInt()/2147483648f;

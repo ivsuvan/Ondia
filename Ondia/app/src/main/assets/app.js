@@ -933,7 +933,7 @@ function preferences(){
  ])}
  <div id="prefNone" class="empty" hidden>Prueba con «voz», «BPM» o «letras».<button data-a="resetFind" class="under">Borrar búsqueda</button></div>
  </div>
- <button data-a="about" class="under ondiaAbout">Ondia 1.26 · Acerca de la app</button></div>`;
+ <button data-a="about" class="under ondiaAbout">Ondia 1.26.1 · Acerca de la app</button></div>`;
 }
 const prefHints={
  playSettings:'nivelar ecualizador volumen audio velocidad fundido pausa repetir cola deslizamiento gestos reanudar recordar doble toque normalizar normalizacion',
@@ -2063,7 +2063,7 @@ function sources(){
  ${flat('pair','server','Enlazar equipo','primary')}`}
  </section>
  <section class="block"><h3>Cómo empezar</h3>${rowbtn('guide','radio','Preparar la emisora') }${rowbtn('demo','music','Escuchar las tres muestras') }${rowbtn('timer','moon','Temporizador')}</section>
- <div class="empty"><small>Ondia · Versión 1.26</small></div></div>`;
+ <div class="empty"><small>Ondia · Versión 1.26.1</small></div></div>`;
 }
 function render(reset=false){
  if(!started||!track())return;
