@@ -1,0 +1,407 @@
+package es.ivsu.ondia;
+
+import java.io.IOException;
+import java.net.InetAddress;
+import java.util.*;
+import android.os.*;
+import android.content.Context;
+import org.json.*;
+
+class CollectionStore {static void put(JSONObject item,String key,Object value){item.put(key,value);}}
+class StreamCache{}
+class SubsonicClient{}
+class CastSender {
+    interface Listener{
+        void onDevices(JSONArray devices);
+        void onConnected(InetAddress receiver,InetAddress local);
+        void onStatus(String state,long position,String reason);
+        void onError(String message);
+        void onError(String message,int code);
+        void onVolume(int level);
+    }
+    static CastSender sender;
+    final Listener listener;
+    String title;
+    boolean playing,open;
+    long position;
+    int loads,pauses,plays,vol=-1,connections;
+    void volume(int value){vol=value;}
+    CastSender(Context app,Listener listener){sender=this;this.listener=listener;}
+    void scan(){listener.onDevices(new JSONArray().put(new JSONObject().put("id","1").put("name","Salón")));}
+    void stopScan(){}
+    void connect(String id){assert id.equals("1");open=true;connections++;}
+    void load(String url,String mime,String title,String artist,long position,long duration,boolean autoplay){
+        assert open&&url.equals("url/"+title)&&"audio/mp4".equals(mime);
+        this.title=title;this.position=position;playing=autoplay;loads++;
+    }
+    int broadcasts,seeks;
+    void loadLive(String url,String mime,String title,String artist,boolean autoplay){
+        assert open&&url.equals("url/emision")&&"audio/mpeg".equals(mime);
+        assert !title.isEmpty();
+        this.title=title;playing=autoplay;broadcasts++;loads++;
+    }
+    void play(){playing=true;plays++;}
+    void pause(){playing=false;pauses++;}
+    void seek(long ms){seeks++;position=ms;}
+    void disconnect(){open=false;playing=false;}
+    void release(){disconnect();}
+}
+class CastServer {
+    interface Live {void write(java.io.OutputStream out)throws IOException;}
+    Track publishLive(Live source,String mime)throws IOException{
+        assert track==null&&source!=null&&"audio/mpeg".equals(mime);
+        return track=new Track("emision");
+    }
+    static int open;
+    static boolean got,delivered;
+    static final Thread main=Thread.currentThread();
+    Track track;
+    CastServer(Context context,InetAddress receiver,InetAddress local)throws IOException{
+        assert main!=Thread.currentThread();open++;
+    }
+    static class Track {
+        String url;
+        boolean requested(){return got;} boolean delivered(){return delivered;}
+        Track(String title){url="url/"+title;}
+        String detectMime()throws IOException{assert main!=Thread.currentThread();return "audio/mp4";}
+    }
+    Track publish(JSONObject song,StreamCache cache,SubsonicClient sub,String address,String token)throws IOException{
+        assert track==null;
+        return track=new Track(song.optString("title"));
+    }
+    void revoke(){track=null;}
+    void close(){assert track==null;open--;}
+}
+class AudioManager {static final int AUDIOFOCUS_REQUEST_GRANTED=1,ADJUST_RAISE=1,ADJUST_LOWER=-1;}
+class VolumeProvider{
+    static final int VOLUME_CONTROL_FIXED=0,VOLUME_CONTROL_ABSOLUTE=2;
+    final int type;
+    int level;
+    VolumeProvider(int type,int maximum,int level){this.type=type;assert maximum==100;this.level=level;}
+    void onAdjustVolume(int direction){}
+    void onSetVolumeTo(int value){}
+    int getCurrentVolume(){return level;}
+    void setCurrentVolume(int value){level=value;}
+    int getVolumeControl(){return type;}
+}
+class Notification {}
+class Intent {Intent(Context context,Class<?> cls){}}
+class AirMixer implements CastServer.Live {
+    final Runnable error;
+    boolean running,closed;
+    AirMixer(Runnable onFailure){error=onFailure;}
+    void running(boolean value){assert !closed||!value;running=value;}
+    boolean failed(){return closed;}
+    void close(){running=false;closed=true;}
+    public void write(java.io.OutputStream out){throw new AssertionError("El audio HTTP se prueba aparte");}
+}
+class AirPlayer extends MediaPlayer {
+    final AirMixer mixer;
+    boolean decoding;
+    AirPlayer(AirMixer mixer){this.mixer=mixer;audible=false;assert !mixer.closed;}
+    @Override boolean isPlaying(){return decoding;}
+    @Override void start(){assert !audible;decoding=true;}
+    @Override void pause(){decoding=false;}
+    @Override void release(){decoding=false;}
+}
+class NextTrack {
+    java.util.function.Supplier<MediaPlayer> players=MediaPlayer::new;
+    void clear(){}
+    void stop(){}
+    void release(){}
+    static void closeStream(Object data){}
+}
+class MediaPlayer {
+    int ms=37000;
+    boolean audible=true;
+    void start(){audible=true;}
+    void release(){audible=false;}
+    boolean isPlaying(){return audible;}
+    void pause(){audible=false;}
+    int getCurrentPosition(){return ms;}
+    void seekTo(int value){ms=value;}
+}
+public final class RadioService extends Context {
+    final Handler ui=new Handler();
+    final CastPlayback cast=new CastPlayback(this,ui,new CastHost());
+    final RadioService store=this,session=this,manager=this,dj=this,vinyl=this,cross=this,chip=this;
+    final NextTrack music=new NextTrack(),bed=new NextTrack();
+    java.util.function.Supplier<MediaPlayer> voice=MediaPlayer::new;
+    final String address="",token="";
+    final StreamCache cache=null;
+    final SubsonicClient sub=null;
+    final Runnable demote=()->{};
+    final List<String> queue=Arrays.asList("Uno","Dos","Tres");
+    final JSONObject blocks=new JSONObject();
+    boolean ready=true,prepared=true,foreground=true,wantsPlay=true,live=true,localFocus=true;
+    boolean dead,repeating,shouldResume,previewFocus,duck;
+    int duration=90000,position=32000,index,planVersion,gate,repeat,stopAfter,PLAYBACK_ID,STOP_FOREGROUND_REMOVE;
+    String speech="Entradilla",notice;
+    Object trip,art,focus;
+    JSONObject lastTrack;
+    JSONObject event;
+    MediaPlayer player=new MediaPlayer();
+    final RadioService level=this,sound=this;
+    int gainVersion,fadeVersion;
+    float volume;
+    Object stream;
+    boolean started;
+    void cancelIntro(){}
+    float envelope(){return 1f;}
+
+    Object attrs=new Object();
+    VolumeProvider remote;
+    void setPlaybackToRemote(VolumeProvider v){remote=v;}
+    void setPlaybackToLocal(Object a){assert a==attrs;remote=null;}
+    void emit(String key,JSONObject e){assert key.equals("cast");event=e;}
+    JSONObject current(){return new JSONObject().put("title",queue.get(index)).put("duration",90000);}
+    void output(java.util.function.Supplier<MediaPlayer> factory){voice=factory;}
+    int localRestarts=0,tracksPlanned;
+    JSONObject djItem(int i,boolean loop){return current();}
+    JSONObject next(){return null;}
+    boolean holding(){return false;}
+    void onTrack(JSONObject before,JSONObject item,JSONObject next,boolean first,int ms){tracksPlanned++;}
+    void planDJ(){}
+    void prepare(){
+        player=music.players.get();
+        player.ms=position;prepared=true;
+        if(wantsPlay)startAudio();
+    }
+    void beginMusic(){
+        if(casting()){
+            assert cast.radio()&&!localFocus&&air!=null&&air.running;
+            assert player instanceof AirPlayer&&((AirPlayer)player).mixer==air;
+            assert music.players==bed.players&&music.players==voice;
+        }else{
+            localRestarts++;assert localFocus&&!(player instanceof AirPlayer);
+        }
+        player.start();
+    }
+    void abandonAudioFocusRequest(Object f){localFocus=false;}
+    int requestAudioFocus(Object f){assert !casting();localFocus=true;return 1;}
+    void status(){
+        if(directCast())assert player==null&&!live&&!localFocus;
+        if(cast.radio())assert (player==null||player instanceof AirPlayer&&!player.audible)&&!localFocus;
+    }
+    void msg(String s){notice=s;}
+    void stop(){live=false;}
+    void stopSelf(){} void state(){} void updateChip(boolean v){} void stopForeground(int flags){}
+    void startForegroundService(Intent i){} void startForeground(int id,Notification n){}
+    Notification notification(){return null;} Notification mediaNotification(){return null;}
+    boolean standalone(){return false;} void playerFailed(){} void setActive(boolean value){} void endPlayer(){}
+    void clear(){} void reset(){} void discardAhead(){} void duck(boolean v){} void savePosition(int ms){}
+    void warmCache(){} void priority(){} void getArt(JSONObject track){} void saveQueue(){} void sendQueue(){}
+    void cancel(){} void fade(){} void extendSession(){} boolean adopt(){return false;}
+    boolean held(){return false;} void finish(int a,int b){} void resume(){} void syncPosition(int p){}
+    void applySound(){} void warmMusic(){}
+    // @METHODS
+
+    String route(){return event.getString("status");}
+    void connect()throws Exception{
+        cast.handle("castScan","");assert route().equals("scanning");
+        ui.advance(15000);assert route().equals("idle");
+        cast.handle("castConnect","1");assert route().equals("connecting");
+        cast.onConnected(null,null);ui.next();
+        assert route().equals("connecting")&&event.getString("name").equals("Salón");
+        assert event.getString("phase").equals("preparing");
+        assert remote!=null;
+    }
+    void run()throws Exception{
+        assert CastServer.open==0;
+        assert !cast.handle("next","");
+        cast.handle("castConnect","invalid");
+        assert !event.optString("error").isEmpty()&&player.audible;
+        cast.handle("castScan","");cast.handle("castConnect","1");ui.advance(20000);
+        assert route().equals("idle")&&player.audible;
+        MediaPlayer local=player;
+        started=true;tracksPlanned=1;
+        connect();
+        assert !local.audible&&position==local.ms&&!live&&speech.isEmpty();
+        // Las órdenes recibidas durante la detección de formato se aplican al LOAD.
+        seek(46000);pause(false);ui.next();
+        CastSender receiver=CastSender.sender;
+        assert receiver.loads==1&&receiver.position==46000&&!receiver.playing;
+        cast.onStatus("PLAYING",36000,"");assert !wantsPlay;
+        cast.onStatus("PAUSED",46000,"");assert cast.ready()&&!PowerManager.lock.isHeld();
+        assert route().equals("connected")&&event.getString("phase").equals("paused");
+        assert receiver.vol<0;cast.onVolume(45);assert remote.getCurrentVolume()==45;
+        remote.onAdjustVolume(1);ui.next();assert receiver.vol==49;
+        cast.onVolume(-1);remote.onSetVolumeTo(80);ui.next();assert receiver.vol==49;
+        cast.onVolume(60);assert remote.getCurrentVolume()==60;
+        play();assert receiver.playing&&PowerManager.lock.isHeld();
+        cast.onStatus("PLAYING",46000,"");ui.advance(600);assert cast.position()==46600;
+        seek(62000);cast.onStatus("PLAYING",47000,"");assert cast.position()==62000;
+        cast.onStatus("PLAYING",62100,"");assert position==62100;
+        cast.onStatus("BUFFERING",62100,"");ui.advance(4000);assert cast.position()==62100;
+        cast.onStatus("PLAYING",62300,"");
+        int pauses=receiver.pauses,plays=receiver.plays;
+        cast.onStatus("PAUSED",65300,"");assert !wantsPlay&&receiver.pauses==pauses;
+        cast.onStatus("PLAYING",65400,"");assert wantsPlay&&receiver.plays==plays;
+        advance(false);assert !receiver.playing;ui.next();
+        assert index==1&&receiver.title.equals("Dos")&&receiver.position==0;
+        cast.onStatus("IDLE",90000,"FINISHED");ui.next();
+        assert index==2&&receiver.title.equals("Tres");
+        repeat=2;cast.onStatus("IDLE",90000,"FINISHED");ui.next();
+        assert index==2&&repeating;
+        stopAfter=1;cast.onStatus("IDLE",90000,"FINISHED");
+        assert !wantsPlay&&index==0&&!cast.hasTrack()&&!PowerManager.lock.isHeld();
+        play();ui.next();cast.onStatus("PLAYING",12000,"");ui.advance(325);
+        cast.handle("castDisconnect","");
+        assert !casting()&&!receiver.open&&player.audible&&player.ms==12325&&CastServer.open==0;
+        connect();ui.next();cast.onStatus("PLAYING",42000,"");cast.onError("Sin red");
+        assert !wantsPlay&&cast.waiting()&&player==null&&position==42000;
+        assert route().equals("waiting")&&event.getString("error").equals("Sin red");
+        assert !PowerManager.lock.isHeld()&&CastServer.open==0;
+        play();assert casting()&&player==null&&wantsPlay&&route().equals("connecting");
+        cast.onConnected(null,null);ui.next();ui.next();
+        assert receiver.position==42000;
+        cast.onStatus("PLAYING",42000,"");cast.handle("castDisconnect","");
+        assert player.audible&&player.ms==42000&&remote==null;
+        connect();ui.next();cast.onStatus("IDLE",0,"CANCELLED");
+        assert !wantsPlay&&casting()&&cast.waiting()&&player==null;
+        play();assert player==null&&route().equals("connecting");
+        cast.onConnected(null,null);ui.next();ui.next();
+        cast.onStatus("IDLE",0,"");assert casting()&&wantsPlay&&player==null;
+        cast.onStatus("BUFFERING",0,"");ui.advance(2500);assert player==null;
+        // Receptor que no procesa autoplay en el primer LOAD.
+        plays=receiver.plays;cast.onStatus("PAUSED",0,"");ui.advance(600);
+        assert receiver.plays==plays+1&&player==null;
+        cast.onStatus("PAUSED",0,"");ui.advance(600);assert receiver.plays==plays+1&&wantsPlay;
+        cast.onStatus("PLAYING",43000,"");assert cast.ready()&&wantsPlay;
+        cast.onStatus("PAUSED",44000,"");ui.advance(1000);assert receiver.plays==plays+1&&!wantsPlay;
+        play();cast.onStatus("PLAYING",44000,"");
+        cast.handle("castDisconnect","");assert player.audible;
+        // Pausa del usuario durante el primer PAUSED. No se debe reactivar por error.
+        connect();ui.next();plays=receiver.plays;
+        cast.onStatus("PAUSED",0,"");pause(false);ui.advance(1500);
+        assert !wantsPlay&&receiver.plays==plays&&player==null;
+        cast.onStatus("PAUSED",39000,"");cast.suspend();
+        assert cast.waiting()&&!wantsPlay&&CastServer.open==0;
+        play();cast.onConnected(null,null);ui.next();ui.next();
+        assert player==null&&receiver.position==39000&&receiver.playing;
+        // Primer intento sin respuesta y reintento sin desplazamiento inicial.
+        int calls=receiver.connections;
+        ui.advance(30001);assert casting()&&wantsPlay&&player==null&&CastServer.open==0;
+        assert event.getString("phase").equals("retrying");
+        ui.advance(750);assert receiver.connections==calls+1;
+        cast.onConnected(null,null);ui.next();ui.next();
+        assert receiver.position==0&&receiver.playing;
+        cast.onStatus("PLAYING",0,"");assert !cast.ready()&&receiver.position==39000;
+        cast.onStatus("PLAYING",39000,"");assert cast.ready()&&position==39000;
+        // El límite automático no debe entrar en bucle si la carga falla dos veces.
+        advance(false);ui.next();calls=receiver.connections;
+        cast.onError("Archivo");ui.advance(750);
+        cast.onConnected(null,null);ui.next();ui.next();cast.onError("Archivo");
+        assert event.getString("error").contains("no ha pedido");
+        ui.advance(10000);assert receiver.connections==calls+1&&cast.waiting()&&!wantsPlay;
+        assert player==null&&CastServer.open==0&&!PowerManager.lock.isHeld();
+        play();cast.onConnected(null,null);ui.next();ui.next();
+        cast.onStatus("PLAYING",25000,"");
+        cast.handle("castDisconnect","");assert !casting()&&player.audible;
+        // Un foco perdido solo transitoriamente al elegir Cast conserva la intención.
+        cast.handle("castConnect","1");pause(true);cast.onConnected(null,null);ui.next();ui.next();
+        assert wantsPlay&&receiver.playing&&player==null;
+        cast.onStatus("PLAYING",23000,"");cast.handle("castDisconnect","");
+        // Una pausa explícita durante la conexión se conserva.
+        cast.handle("castConnect","1");pause(false);cast.onConnected(null,null);ui.next();ui.next();
+        assert !wantsPlay&&!receiver.playing&&player==null;
+        cast.onStatus("PAUSED",23000,"");play();cast.onStatus("PLAYING",23000,"");
+        cast.handle("castDisconnect","");assert player.audible;
+        // Un formato rechazado de forma explícita no se recarga ni se envía al móvil.
+        connect();ui.next();calls=receiver.connections;
+        cast.onError("Formato no compatible",104);ui.advance(800);
+        assert receiver.connections==calls&&cast.waiting()&&!wantsPlay&&player==null;
+        assert event.getString("error").equals("Formato no compatible");
+        cast.handle("castDisconnect","");assert player==null&&!casting()&&!wantsPlay;
+        play();assert player.audible;
+        // Cancelar antes de que vuelva el socket no detiene la pista local.
+        cast.handle("castConnect","1");cast.onConnected(null,null);
+        cast.handle("castDisconnect","");ui.next();
+        assert !casting()&&player.audible&&CastServer.open==0;
+        System.out.println("OK · transferencia, intentos, mandos, PAUSED inicial, foco, volumen, fin, reanudación, errores y retorno solicitado.");
+    }
+    void broadcast()throws Exception{
+        MediaPlayer local=player;
+        started=true;tracksPlanned=1;
+        cast.handle("castScan","");
+        cast.setRadio(true);
+        cast.handle("castConnect","1");cast.onConnected(null,null);ui.next();
+        CastSender receiver=CastSender.sender;
+        assert casting()&&event.getBoolean("radio")&&!local.audible&&!localFocus;
+        assert receiver.broadcasts==1&&receiver.loads==1&&receiver.playing;
+        // La cabina avanza por canción. La sesión remota puede llevar horas viva.
+        cast.onStatus("PLAYING",2113000,"");
+        assert cast.ready()&&position==37000&&player instanceof AirPlayer;
+        AirMixer mixer=air;
+        assert tracksPlanned==1&&mixer.running;
+        cast.setRadio(false);
+        assert cast.radio():"El modo queda fijado al conectar";
+        seek(63000);
+        assert player.getCurrentPosition()==63000&&receiver.seeks==0;
+        cast.onStatus("BUFFERING",2113200,"");
+        cast.onStatus("PLAYING",2113300,"");
+        assert position==63000;
+        MediaPlayer first=player;
+        advance(true);
+        assert index==1&&position==0&&player!=first&&player instanceof AirPlayer;
+        assert receiver.loads==1&&receiver.playing&&receiver.seeks==0;
+        assert tracksPlanned==2&&air==mixer&&!first.isPlaying();
+        seek(34000);
+        cast.onStatus("PAUSED",2113400,"");
+        assert !wantsPlay&&position==34000&&!PowerManager.lock.isHeld();
+        assert !mixer.running&&!player.isPlaying();
+        cast.onStatus("PLAYING",2113500,"");
+        assert wantsPlay&&position==34000&&receiver.loads==1&&!localFocus;
+        assert tracksPlanned==2&&mixer.running&&player.isPlaying();
+        advance(false);
+        assert index==2&&position==0&&receiver.loads==1&&receiver.seeks==0;
+        assert tracksPlanned==3&&mixer==air&&localRestarts==0;
+        seek(23000);
+        pause(false);
+        ui.advance(3600);
+        cast.onStatus("PLAYING",2200000,"");
+        assert !wantsPlay&&!mixer.running&&!player.isPlaying();
+        play();
+        assert wantsPlay&&mixer.running&&player.isPlaying()&&tracksPlanned==3;
+        cast.handle("castDisconnect","");
+        assert air==null&&mixer.closed&&localRestarts==1&&tracksPlanned==3;
+        assert !casting()&&localFocus&&player.audible&&!(player instanceof AirPlayer);
+        assert player.ms==23000&&CastServer.open==0&&!PowerManager.lock.isHeld();
+        System.out.println("OK · una emisión continua, pausa remota, salto y fin de pista, reloj del móvil y regreso explícito.");
+    }
+    void broadcastFailure()throws Exception{
+        cast.handle("castScan","");
+        cast.setRadio(true);
+        cast.handle("castConnect","1");pause(false);
+        cast.onConnected(null,null);ui.next();
+        CastSender receiver=CastSender.sender;
+        assert cast.radio()&&!wantsPlay&&!cast.hasTrack()&&receiver.loads==0;
+        assert player==null&&position==37000&&!localFocus;
+        play();cast.onStatus("PLAYING",992000,"");
+        assert cast.ready()&&receiver.broadcasts==1&&position==37000;
+        // La caída del codificador tras conectar mantiene seleccionado Cast.
+        AirMixer broken=air;
+        broken.close();broken.error.run();ui.next();
+        assert cast.waiting()&&!wantsPlay&&!PowerManager.lock.isHeld();
+        assert index==0&&position==37000&&localRestarts==0;
+        play();cast.onConnected(null,null);ui.next();
+        cast.onStatus("PLAYING",13000,"");
+        assert air!=broken&&cast.ready()&&air.running&&receiver.broadcasts==2;
+        assert position==37000&&receiver.seeks==0;
+        // FINISHED de una emisión es el cierre del canal, no el fin del tema.
+        cast.onStatus("IDLE",13000,"FINISHED");
+        assert cast.waiting()&&index==0&&!wantsPlay&&localRestarts==0;
+        cast.handle("castDisconnect","");
+        assert !casting()&&air==null&&!wantsPlay&&localRestarts==0;
+        System.out.println("OK · radio en pausa, fallo de codificador, reintento y cierre sin salto ni vuelta al altavoz.");
+    }
+    public static void main(String[] args)throws Exception{
+        RadioService radio=new RadioService();
+        try{radio.run();}finally{radio.cast.release();}
+        radio=new RadioService();
+        try{radio.broadcast();}finally{radio.cast.release();}
+        radio=new RadioService();
+        try{radio.broadcastFailure();}finally{radio.cast.release();}
+        assert !PowerManager.lock.isHeld()&&CastServer.open==0;
+    }
+}
