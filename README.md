@@ -1,0 +1,90 @@
+# Ondia
+
+Ondia convierte tu colección de música en una emisora de radio. Elige un disco, deja que el DJ monte una tanda o prepara varias horas de música para un viaje. Puedes escuchar tus archivos sin una cuenta de Ondia ni una clave de IA.
+
+![Ondia en un móvil horizontal, un plegable y una tablet](docs/pantallas.png)
+
+## Primera escucha
+
+1. Abre **Biblioteca → Fuentes**. Elige archivos o una carpeta, conecta tu servidor Subsonic o enlaza el servidor opcional de Ondia. La dirección del servidor se configura en cada dispositivo.
+2. En **Mi DJ** puedes escoger quién escribe el guion, quién lo lee y cuándo interviene. En **Guion** puedes definir el tono y las expresiones que prefieres evitar.
+3. En **Ajustes → Personalizar** encontrarás diez diseños. Puedes cambiar de estilo sin interrumpir la reproducción.
+
+La colección es tuya. Las tres maquetas breves y los fondos instrumentales se generaron para el proyecto. El [código de síntesis](Ondia/extras/MUSICA.md) permite recrearlos. No se distribuye un catálogo de artistas ni hay un servidor musical compartido.
+
+## Qué puedes hacer
+
+- Escuchar archivos locales o música por streaming, con búsqueda, favoritos, listas, cola, letras sincronizadas y control de volumen por canción.
+- Medir los BPM a partir del audio, elegir medio tiempo o doble tiempo y ajustar los fundidos. El DJ prepara la voz y puede entrar antes del silencio final.
+- Combinar voces locales y proveedores externos, o escuchar solo música. Cada persona aporta sus claves si elige un servicio de pago.
+- En Android, preparar sesiones sin conexión por horas, gestionar la caché, enviar audio a Google Cast y escuchar música desde Android Auto. El reproductor se adapta al girar y al abrir un plegable.
+- En Mac con Apple Silicon, montar un estudio de voz local y compartirlo con un móvil en la misma red privada.
+
+## Google Cast
+
+En Android, pulsa el icono de Cast y elige el modo antes de seleccionar un altavoz de la misma wifi. Mantén el teléfono o el Mac conectado a la red durante la sesión. Al emitir como radio, el receptor puede ir unos segundos por detrás.
+
+| Origen y modo | Qué se escucha en el receptor |
+|---|---|
+| Android · Emitir como radio (predeterminado) | La sesión continua con las voces del DJ y las mezclas que actives. El teléfono genera MP3 estéreo a 192 kb/s. |
+| Android · Solo canción | El archivo original de cada tema, sin la locución ni los efectos de Ondia. |
+| Mac | La salida de la emisora en MP3 estéreo, con voz, música y fundidos. |
+
+## En el coche
+
+Ondia usa la pantalla y los mandos de Android Auto con la sesión multimedia del teléfono. Configura tu música y las preferencias del DJ en el móvil antes de conducir. Para viajar sin cobertura, prepara una sesión sin conexión.
+
+Si instalas el APK directamente y Ondia no aparece, consulta las [instrucciones de Google para probar aplicaciones multimedia en Android Auto](https://developer.android.com/training/cars/testing#unknown-sources).
+
+## Compilar
+
+Este repositorio reúne los proyectos de Android y macOS y un servidor Python opcional. Los comandos de cada apartado parten de la raíz del repositorio. Usa Python 3.10 o posterior para preparar las dependencias.
+
+### Android 8 o posterior
+
+Necesitas JDK 17 y el SDK de Android 36. Los comandos descargan el AAR de Sherpa con verificación de integridad y generan un APK de desarrollo.
+
+```sh
+cd Ondia
+python3 extras/fetch_sherpa.py
+sh gradlew :app:assembleDebug
+```
+
+En Windows puedes usar `py` y `gradlew.bat`. El APK se genera en `Ondia/app/build/outputs/apk/debug/`. La compilación normal permite usar la voz del sistema, Piper, Kokoro y los proveedores configurados. Para añadir el módulo **OmniVoice** de ARM64, sigue la [guía del motor](Ondia/extras/omnivoice/README.md) antes de compilar el APK. Los pesos se descargan por separado y su licencia limita su uso a fines no comerciales.
+
+[Manual de Android](Ondia/README.md) · [Pruebas del motor](Ondia/extras/test-dj/README.md) · [Diseño](Ondia/DESIGN.md)
+
+### Mac con Apple Silicon
+
+Usa Node.js 24 con npm y las herramientas indicadas en la [guía de empaquetado](Mac/build/LEEME.md). El paquete de desarrollo usa firma ad hoc. El motor local de síntesis requiere macOS 14 o posterior.
+
+```sh
+cd Mac
+npm ci --omit=dev
+python3 model-runtime/fetch.py
+npm test
+python3 build/package.py
+```
+
+[Manual de Mac](Mac/README.md) · [Estudio de voces](Mac/studio/README.md)
+
+### Servidor opcional para la red local
+
+```sh
+cd Ondia/servidor
+python3 iniciar.py
+```
+
+El [asistente](Ondia/servidor/README.md) permite elegir una carpeta de música y genera un enlace de emparejamiento. Resérvalo para una red de confianza. Si ya usas un servidor compatible con Subsonic puedes conectarte directamente desde las aplicaciones.
+
+## Privacidad y licencias
+
+Usa archivos que tengas derecho a reproducir y grabaciones de voz propias o autorizadas. La búsqueda de letras en línea puede enviar el título y el artista a los servicios de letras. Los proveedores de guion o voz reciben el texto y los datos necesarios para la función elegida. Puedes desactivar la búsqueda en línea y elegir guion y voz locales.
+
+Consulta [componentes y condiciones de uso](THIRD_PARTY.md) antes de redistribuir un paquete. Las integraciones con servicios externos son opcionales y se rigen por sus propias condiciones.
+
+Para revisar los archivos que vas a compartir, ejecuta `python3 tools/check_release.py` desde la raíz después de preparar los cambios en Git. Comprueba las huellas de los 22 archivos de audio de fábrica de los dos clientes y detecta algunos patrones de credenciales. Revisa también el contenido de los cambios antes de publicarlos.
+
+## Licencia del proyecto
+
+El código propio de Ondia se distribuye bajo la [Licencia Pública General de GNU, versión 3](LICENSE) (GPL-3.0-only). Puedes estudiarlo, modificarlo y redistribuirlo conforme a esa licencia. Se entrega sin garantía. Las licencias de las dependencias, los recursos de terceros y los modelos se detallan por separado en [THIRD_PARTY.md](THIRD_PARTY.md).
