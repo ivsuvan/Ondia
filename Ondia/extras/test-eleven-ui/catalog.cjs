@@ -1,0 +1,211 @@
+const fs=require('node:fs');
+const path=require('node:path');
+const {_electron}=require('playwright');
+const assert=require('node:assert/strict');
+const file=path.resolve(__dirname, process.env.TEST_PATH||'../../app/src/main/assets/index.html');
+const run=async (entry,width,height) => {
+ const label=entry;
+ const home=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'ondia-test-'));
+ const voices=[{id:'Pq123DRYaKQaayeoVhqN',name:'Alicia',language:'es',accent:'Español de España',category:'premade'},{id:'uVKHymn09Tybos13nTpE',name:'Patricio',language:'es',accent:'Andalucía',category:'cloned'},{id:'VA158oNHaonm3qZA0wue',name:'Laura',language:'es-ES',accent:'Castilian',category:'professional'}];
+ const flags={busy:false,eleven:false,openai:false,magnific:false,gemini:false,openFailed:false,magFailed:false,geminiFailed:false,elevenFailed:false};
+ let app,win;
+ try{
+  app=await _electron.launch({executablePath:process.env.ELECTRON_BIN||require('electron'),env:{...process.env,ANDROID_VIEW_FILE:file},args:['--disable-gpu','--disable-background-networking','--ozone-platform=headless','--password-store=basic','--user-data-dir='+home,path.join(__dirname,'host.cjs')],timeout:10000});
+  win=await app.firstWindow({timeout:10000});
+  const errors=[];
+  win.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
+  win.setDefaultTimeout(2800);
+  await win.setViewportSize({width,height});
+  await win.waitForFunction(()=>window.receive!==undefined);
+  await win.evaluate((flags)=>{
+   window.calls=[];
+   window.Ondia={send:x=>window.calls.push(JSON.parse(x))};
+   receive('tracks',[{id:'d1',src:'demo',title:'El sueño',artist:'Ondia',album:'A',duration:200000}]);
+   receive('boot',{options:{enabled:true},credentials:flags,voices:[]});
+   receive('queue',{ids:['d1'],index:0,shuffle:false,repeat:1});
+   receive('state',{id:'d1',duration:200000,index:0,position:0});
+  },flags);
+  const tap=sel=>win.click(sel);
+  const click=a=>tap('button[data-a='+a+']');
+  const get=sel=>win.locator(sel);
+  const event=(type,data)=>win.evaluate(([type,data])=>receive(type,data),[type,data]);
+  const calls=action=>win.evaluate(action=>window.calls.filter(x=>x.action===action),action);
+  const last=action=>calls(action).then(xs=>xs.at(-1));
+  const pending=async()=>await win.evaluate(()=>window.calls.map(x=>x.action));
+  const checkLayout=async n=>{
+   const geo=await win.evaluate(()=>['#sheet','#main'].map(x=>[x,document.querySelector(x).clientWidth,document.querySelector(x).scrollWidth]));
+   assert.ok(geo.every(x=>x[2]<=x[1]),n+JSON.stringify(geo));
+  };
+  const page=id=>tap('#nav [data-page='+id+']');
+  const settings=async()=>{
+    await page('settings');
+    await click('keys');
+  };
+  const pay=async (configs=0)=>{
+    assert.equal((await calls('config')).length,configs);
+    for(const action of ['preview','request','useSaved'])assert.equal((await calls(action)).length,0);
+  };
+  const saveEvents=async (prev={},options={})=>{
+    const n=(await calls('elevenCatalog')).length;
+    await event('credentials',{...flags,...prev,busy:true});
+    await event('clearElevenCatalog',{});
+    await event('credentials',{...flags,...prev,eleven:true,busy:false});
+    await event('options',options);
+    await event('elevenSaved',{});
+    await win.waitForTimeout(200);
+    const count=(await calls('elevenCatalog')).length-n;
+    console.log(label,'save:',count,'catalog request(s),',await win.evaluate(()=>document.querySelector('#overlay').hidden?'closed':document.querySelector('#sheet h2').textContent));
+    await checkLayout('saved');
+    assert.equal(count,1);
+    const command=await last('elevenCatalog');
+    assert.ok(Number.isInteger(command.requestId)&&command.requestId>0&&command.requestId<=2147483647,JSON.stringify(command));
+    return command?.requestId;
+  };
+  if(entry==='existing'){
+    await event('boot',{options:{theme:'light',enabled:true},credentials:{...flags,eleven:true},voices:[]});
+    await settings();
+    await checkLayout('savedKey');
+    await tap('#sheet [data-a=elevenCast]');
+    assert.equal((await calls('elevenCatalog')).length,1);
+    const id=(await last('elevenCatalog')).requestId;
+    assert.ok(Number.isInteger(id)&&id>0&&id<=2147483647);
+    await event('elevenCatalog',{requestId:id,voices});
+    await checkLayout('savedList');
+    await pay();
+    assert.equal(await get('#elevenResults [data-a=elevenPick]').count(),3);
+    await tap('#elevenResults [data-a=elevenPick][data-i="1"]');
+    await pay();
+    await click('elevenApply');
+    await pay(1);
+    const config=(await last('config')).value;
+    assert.equal(config.engine,'eleven');
+    assert.equal(config.elevenVoice,voices[1].id);
+    assert.equal(await get('#voicebox [data-a=elevenEdit]').count(),1);
+    assert.match(await get('#main h1').innerText(),/Mi DJ/);
+    await checkLayout('active');
+    assert.deepEqual(errors,[]);
+    console.log(label,'OK', await pending()); return;
+  }
+  if(entry==='settings'){
+    await settings();
+    await tap('#sheet [data-a=editSecret][data-value=eleven]');
+  }else{
+    await page('mic');await tap('[data-a=djPart][data-value=voice]');
+    await tap('#main [data-a=choice][data-value=eleven]');
+    await click('elevenSecret');
+  }
+  assert.deepEqual(await last('personal'),{action:'personal',provider:'eleven',activate:false});
+  await pay();
+  const id=await saveEvents();
+  await pay();
+  const reply=(requestId,body)=>event('elevenCatalog',{requestId,...body});
+  await reply(id,{voices,warning:'Solo parte del catálogo'});
+  await get('#elevenResults').waitFor();
+  assert.equal(await get('#elevenResults [data-a=elevenPick]').count(),3);
+  assert.match(await get('#sheet').innerText(),/Patricio/);
+  await checkLayout('catalog');
+  assert.match(await get('#sheet').innerText(),/Solo parte del catálogo/);
+  await pay();
+  async function retry(){
+   const prev=await calls('elevenCatalog');
+   await tap('#sheet [data-a=elevenRetry]');
+   const fresh=await calls('elevenCatalog');
+   assert.equal(fresh.length,prev.length+1);
+   const id=fresh.at(-1).requestId;
+   assert.ok(id!=null && !prev.some(r=>r.requestId===id));
+   return id;
+  }
+  async function openCatalogFromSettings(){
+    await settings();
+    await checkLayout('keys');
+    assert.equal(await get('#sheet [data-a=elevenCast]').count(),1);
+    const prev=(await calls('elevenCatalog')).length;
+    await tap('#sheet [data-a=elevenCast]');
+    const diag=await calls('elevenCatalog');
+    if(diag.length>prev){
+      assert.equal(diag.length,prev+1);
+      await reply(diag.at(-1).requestId,{voices});
+    }
+    await get('#elevenResults').waitFor();
+    assert.equal(await get('#elevenResults [data-a=elevenPick]').count(),3);
+  }
+  const id2=await retry();
+  await reply(id,{voices:[{id:'AAA',name:'Respuesta obsoleta'}]});
+  assert.doesNotMatch(await get('#sheet').innerText(),/Respuesta obsoleta/);
+  const retryMessage='Error temporal de red durante la consulta.';
+  await reply(id2,{error:retryMessage});
+  await checkLayout('retry');
+  assert.match(await get('#sheet').innerText(),/Error temporal de red/);
+  assert.match(await get('#sheet').innerText(),/Patricio/);
+  assert.equal(await get('#elevenResults [data-a=elevenPick]').count(),3);
+  const id3=await retry();
+  await reply(id3,{voices});
+  assert.doesNotMatch(await get('#sheet').innerText(),/Error temporal de red|Solo parte del catálogo/);
+  await click('close');
+  await pay();
+  await openCatalogFromSettings();
+  await win.fill('#elevenFind','andalucia');
+  assert.equal(await get('#elevenResults [data-a=elevenPick]').count(),1);
+  await tap('#elevenResults [data-a=elevenPick]');
+  assert.match(await get('#sheet').innerText(),/Patricio/);
+  assert.equal(await get('#cfg-elevenWriter').inputValue(),'local');
+  await win.selectOption('#cfg-elevenModel','eleven_v3');
+  await pay();
+  await click('elevenApply');
+  await pay(1);
+  const config=(await last('config')).value;
+  assert.equal(config.engine,'eleven');
+  assert.equal(config.elevenWriter,'local');
+  assert.equal(config.elevenVoice,voices[1].id);
+  assert.equal(config.elevenModel,'eleven_v3');
+  assert.equal(await get('#voicebox [data-a=elevenEdit]').count(),1);
+  assert.match(await get('#main h1').innerText(),/Mi DJ/);
+  await checkLayout('active');
+  await settings();
+  await tap('#sheet [data-a=editSecret][data-value=eleven]');
+  assert.deepEqual(await last('personal'),{action:'personal',provider:'eleven',activate:false});
+  const changed={...config,engine:'android',voice:''}; delete changed.elevenVoice;delete changed.elevenName;
+  const id4=await saveEvents({eleven:true},changed);
+  await pay(1);
+  const message='Falta el permiso de lectura de voces.';
+  await reply(id4,{error:message});
+  assert.match(await get('#sheet').innerText(),/permiso de lectura/);
+  assert.doesNotMatch(await get('#sheet').innerText(),/Patricio|Alicia/);
+  assert.equal(await get('#sheet [data-a=elevenId]').count(),1);
+  await checkLayout('freshError');
+  await reply(id3,{voices});
+  assert.doesNotMatch(await get('#sheet').innerText(),/Patricio/);
+  const id5=await retry();
+  const personal=[{id:'TiNNUv2026Rr9DwlVTV6',name:'Sandra',language:'es',accent:'Castilian',category:'cloned'}];
+  await reply(id5,{voices:personal});
+  assert.match(await get('#sheet').innerText(),/Sandra/);
+  assert.doesNotMatch(await get('#sheet').innerText(),/Patricio|Alicia|permiso de lectura/);
+  await checkLayout('changed');
+  await pay(1);
+  await click('close');
+  await settings();
+  await tap('#sheet [data-a=removeSecret][data-value=eleven]');
+  await click('forgetKey');
+  assert.deepEqual(await last('forgetKey'),{action:'forgetKey',provider:'eleven'});
+  await event('credentials',{...flags,eleven:true,busy:true});
+  await event('clearElevenCatalog',{});
+  await event('credentials',{...flags});
+  await event('options',{engine:'android'});
+  await event('msg','ElevenLabs · Clave eliminada');
+  await reply(id5,{voices:personal});
+  if(await get('#overlay').isVisible())await click('close');
+  await settings();
+  assert.equal(await get('#sheet [data-a=elevenCast]').count(),0);
+  await click('close');
+  await page('mic');await tap('[data-a=djPart][data-value=voice]');
+  await tap('#main [data-a=choice][data-value=eleven]');
+  assert.equal(await get('#sheet [data-a=elevenPick]').count(),0);
+  assert.equal(await get('#sheet [data-a=elevenSecret]').count(),1);
+  await checkLayout('deleted');
+  await pay(1);
+  assert.deepEqual(errors,[]);
+  console.log(label,'OK', await pending());
+ }catch(e){if(win){console.error((await win.locator('#sheet').innerText()).slice(0,540));console.error(await win.evaluate(()=>window.calls.map(x=>x.action)))}throw e}
+ finally{if(app)await app.close();fs.rmSync(home,{recursive:true,force:true})}
+};
+(async()=>{for(const cfg of [['settings',360,800],['mic',320,680],['existing',388,843]])await run(...cfg)})().catch(e=>{console.error(e);process.exitCode=1});
