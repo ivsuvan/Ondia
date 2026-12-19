@@ -1,0 +1,37 @@
+Ondia · Voces sintéticas descargables
+
+Kokoro-82M v1.0, hexgrad. Pesos del modelo bajo licencia Apache 2.0.
+https://huggingface.co/hexgrad/Kokoro-82M
+https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-multi-lang-v1_0.tar.bz2
+Las muestras alex.wav, dora.wav y santa.wav son audio sintético generado con
+las voces em_alex, ef_dora y em_santa en español, con sherpa-onnx 1.12.20 y
+la mezcla de Ondia a 24 kHz. El modelo completo se instala a petición.
+El acento puede variar entre voces.
+
+Piper · Español de España
+
+El paquete es_ES-sharvard-medium se descarga a petición. Los dos timbres se obtienen mediante síntesis local. No son grabaciones de una emisión de radio.
+
+Piper, Michael Hansen y colaboradores. El repositorio de voces de Piper se identifica con la licencia MIT. La ficha de esta voz, incluida junto a este aviso, especifica por separado la atribución de los datos. El modelo original se ajustó a partir de la voz estadounidense Lessac de calidad media. Sherpa-ONNX preparó el modelo para la inferencia local y lo cuantizó a INT8.
+https://huggingface.co/rhasspy/piper-voices/blob/b145f2ac26522d6a2ccde0164b7b0e48b1e3199c/es/es_ES/sharvard/medium/MODEL_CARD
+https://github.com/rhasspy/piper
+https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-es_ES-sharvard-medium-int8.tar.bz2
+SHA-256 del archivo comprimido
+bf5507cbdedea650365bd6175b3164a8ecca5847533ddf97afcba9d76ea599d1
+
+Corpus Sharvard (2013), Catherine Mayo, Martin Cooke, Vincent Aubanel y M. Luisa García Lecumberri. LISTA Consortium. Edinburgh DataShare. Datos de entrenamiento en español bajo Creative Commons Atribución 3.0.
+https://doi.org/10.7488/ds/133
+https://www.research.ed.ac.uk/en/datasets/sharvard/
+https://creativecommons.org/licenses/by/3.0/
+
+Componentes del motor utilizado para preparar las muestras. Para la ejecución en el Mac, consultar model-runtime/README.md y sus licencias.
+• Sherpa-ONNX 1.12.20, k2-fsa y colaboradores. Apache 2.0.
+https://github.com/k2-fsa/sherpa-onnx/tree/v1.12.20
+• ONNX Runtime 1.17.1, Microsoft Corporation. MIT.
+https://github.com/microsoft/onnxruntime/tree/v1.17.1
+• Piper Phonemize, Michael Hansen. MIT.
+https://github.com/csukuangfj/piper-phonemize/tree/78a788e0b719013401572d70fef372e77bff8e43
+• eSpeak NG y sus datos de fonemas. GPL versión 3 o posterior.
+https://github.com/csukuangfj/espeak-ng/tree/f6fed6c58b5e0998b8e68c6610125e2d07d595a7
+
+Los textos de las licencias y avisos de estos componentes se incluyen junto a este archivo.
