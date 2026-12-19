@@ -1,0 +1,29 @@
+[
+  {
+    "id": "d1",
+    "src": "demo",
+    "title": "La luz del patio",
+    "artist": "Sira Nilo",
+    "album": "Domingo de miel",
+    "duration": 60000,
+    "genre": "Neo soul"
+  },
+  {
+    "id": "d2",
+    "src": "demo",
+    "title": "Kilómetro azul",
+    "artist": "Doble Prisma",
+    "album": "Noche orbital",
+    "duration": 55556,
+    "genre": "Electropop"
+  },
+  {
+    "id": "d3",
+    "src": "demo",
+    "title": "Sal en el aire",
+    "artist": "Cala Ámbar",
+    "album": "Islas de papel",
+    "duration": 57049,
+    "genre": "Electropop"
+  }
+]
