@@ -1,0 +1,27 @@
+{
+  "name": "ondia-mac",
+  "productName": "Ondia",
+  "description": "Tu emisora personal",
+  "author": "Ondia",
+  "version": "1.15.0",
+  "main": "main.cjs",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.cjs"
+  },
+  "dependencies": {
+    "@breezystack/lamejs": "1.2.7",
+    "castv2": "0.1.10",
+    "castv2-client": "1.2.0",
+    "multicast-dns": "7.2.5",
+    "music-metadata": "^11.10.0",
+    "saxes": "^6.0.0",
+    "ws": "^8.18.0"
+  },
+  "overrides": {
+    "castv2": {
+      "protobufjs": "7.6.6"
+    }
+  }
+}
