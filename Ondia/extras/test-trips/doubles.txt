@@ -1,0 +1,81 @@
+package es.ivsu.ondia;
+import android.content.Context;
+import java.io.*;
+import java.net.URI;
+import java.nio.file.Files;
+import java.util.*;
+import java.util.concurrent.*;
+import org.json.*;
+import static es.ivsu.ondia.CollectionStore.put;
+class CollectionStore {
+ static void put(JSONObject obj,String key,Object value){obj.put(key,value);}
+ static JSONObject parse(String s){return new JSONObject(s);}
+ static String encode(Map<String,JSONObject> map,boolean all){return new JSONObject(map).toString();}
+}
+class SubsonicClient {}
+class Piper {}
+class TripService {
+ static String latest;
+ static void launch(Context ctx, String id){latest=id;}
+ boolean done=false;
+ int prog=-1;
+ void progress(JSONObject s){assert !done; int p=s.getInt("percent"); assert p>=prog && p<100; prog=p;}
+ void finishJob(){assert !done;done=true;}
+}
+class Soul {
+ static boolean isPrivate(String s){return s.contains("SECRET");}
+}
+class RadioDJ {
+ static BitSet tripTurns(JSONObject s,JSONArray tracks,long seed){
+   BitSet b=new BitSet();for(int i=0;i<tracks.length();i+=2)b.set(i);return b;
+ }
+ static List<Integer> attempts=new ArrayList<>();
+ static boolean partial=true;
+ static volatile CountDownLatch blocked;
+ static int tapeCount(JSONObject settings,JSONArray t,long seed){return (t.length()+1)/2;}
+ static class TapeRecorder implements AutoCloseable {
+   JSONArray turns;
+   TapeRecorder(Context c,Piper p,JSONObject s,JSONArray t,long seed){
+     assert !t.toString().contains("SECRET"); turns=new JSONArray();
+     for(int i=0;i<t.length();i+=2)turns.put(i);
+   }
+   TapeRecorder(Context c,Piper p,JSONObject s,JSONArray t,JSONArray due){
+     assert !t.toString().contains("SECRET"); turns=due;
+   }
+   JSONArray indices(){return turns;}
+   JSONObject record(int i,File dir)throws IOException{
+     attempts.add(i);
+     if(blocked!=null && i==2) {
+       blocked.countDown();
+       try{Thread.sleep(5000);}catch(InterruptedException ex){throw new InterruptedIOException();}
+       throw new AssertionError("faltó cancelar la voz");
+     }
+     if(partial&&i!=0)throw new IOException("SECRET");
+     File f=new File(dir,"dj-"+i+".audio");Files.write(f.toPath(),new byte[128]);
+     return new JSONObject().put("file",f.getName()).put("ms",1200).put("text","Tema "+i);
+   }
+   public void close(){}
+ }
+}
+class TripFiles {
+ static final String BROKEN="musica inaccesible";
+ static int copies;
+ static volatile CountDownLatch blocked;
+ volatile boolean cancelled;
+ static void space(File f,long bytes){}
+ static class NoSpace extends IOException {}
+ TripFiles(Context c,String u,String t,SubsonicClient client){}
+ void cancel(){cancelled=true;}
+ JSONObject prepare(JSONObject song,File dir,int i)throws IOException{
+   copies++;
+   String stem="m"+i;
+   Files.write(new File(dir,stem+".audio").toPath(),new byte[48]);
+   if(blocked!=null) {
+     blocked.countDown();
+     try{Thread.sleep(5000);}catch(InterruptedException e){assert cancelled;throw new InterruptedIOException();}
+     throw new AssertionError("faltó cancelar");
+   }
+   Files.writeString(new File(dir,stem+".lrc").toPath(),"[00:02.30]Mi letra");
+   return new JSONObject(song.toString()).put("tripAudio",stem+".audio").put("audioBytes",48)
+     .put("tripLyrics",stem+".lrc").put("gainDb",-2.5).put("timedLyrics",true).put("hasLyrics",true);
+ }
