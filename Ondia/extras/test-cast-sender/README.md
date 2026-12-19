@@ -42,9 +42,13 @@ El audio viaja por HTTP local al receptor. El emisor solo acepta la IP numérica
 
 ## Verificación
 
-Ejecutar desde la raíz del espacio de trabajo con el SDK Android ya disponible en `android-build`.
+Desde la raíz del repositorio en Linux, usa el SDK 36, un JDK 17 o posterior, Node.js, OpenSSL, Python 3 y las dependencias de Mac. Indica la versión instalada de las herramientas de compilación.
 
 ```sh
+export ANDROID_JAR="$ANDROID_HOME/platforms/android-36/android.jar"
+export LAMBDA_JAR="$ANDROID_HOME/build-tools/36.0.0/core-lambda-stubs.jar"
+export JSON_JAR="$(mktemp -d)/json.jar"
+curl -fsSL "https://repo.maven.apache.org/maven2/org/json/json/20250517/json-20250517.jar" -o "$JSON_JAR"
 bash Ondia/extras/test-cast-sender/compile.sh
 python3 Ondia/extras/test-cast-sender/nsd.py
 bash Ondia/extras/test-cast-sender/run.sh

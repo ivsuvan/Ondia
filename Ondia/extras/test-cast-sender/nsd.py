@@ -105,6 +105,6 @@ with tempfile.TemporaryDirectory() as t:
   f=d/(name+'.java')
   f.write_text('package '+package+';\n'+body)
   files.append(f)
- jar=base/'android-build/json.jar'
+ jar=Path(os.environ.get('JSON_JAR',base/'android-build/json.jar'))
  subprocess.run(['java','-m','jdk.compiler/com.sun.tools.javac.Main','-encoding','UTF-8','-cp',jar,'-d',d,*files,test/'DiscoveryProbe.java',*[src/(name+'.java') for name in ('CastSender','CastSession','CastWire')]],check=True)
  subprocess.run(['java','-ea','-cp',str(d)+os.pathsep+str(jar),'es.ivsu.ondia.DiscoveryProbe'],check=True,timeout=12)
