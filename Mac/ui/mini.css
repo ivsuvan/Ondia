@@ -1,0 +1,67 @@
+html,body{background:transparent}
+#mini{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  height:100dvh;
+  border-radius:30px;
+  padding:20px 23px 15px;
+  background:linear-gradient(180deg,#070709,#0d0b10);
+  box-shadow:inset 0 0 0 1px #ffffff18;
+}
+#mini .wash{
+  mask-image:linear-gradient(175deg,transparent 30%,#0004 54%,black 98%);
+  background:radial-gradient(ellipse at 82% 105%,var(--accent),transparent 54%);
+}
+#mini .wash .art{
+  width:120%;
+  height:125%;
+  left:-10%;
+  top:15%;
+  opacity:.56;
+  filter:blur(37px) saturate(1.7) brightness(.77);
+}
+.track-info,.timeline,.transport{display:flex;align-items:center}
+.track-info{gap:14px}
+#sleeve,#sleeve .art{width:63px;height:63px;border-radius:12px}
+#sleeve{flex-shrink:0;box-shadow:0 4px 10px #0005}
+#sleeve:hover{filter:brightness(1.12)}
+#sleeve:empty{background:var(--soft);color:var(--accent)}
+#track-title,.popupName{font-size:17px;font-weight:650;letter-spacing:-.3px;line-height:1.35}
+#track-artist,.popupSinger{font-size:14px;letter-spacing:-.12px;margin-top:3px;color:#ffffffad}
+#open{margin-right:-4px;color:#ffffffb3;border-radius:50%}
+#open:hover{color:#fff}
+#open.live{color:var(--accent)}
+.timeline{
+  color:#ffffffb8;
+  font-size:11.5px;
+  font-variant-numeric:tabular-nums;
+  gap:10px;
+  margin:12px 0 11px;
+  height:21px;
+}
+.timeline span{width:auto;min-width:31px}
+#scrub{--accent:#fff;--line:#ffffff33;height:20px}
+#scrub:disabled{cursor:default}
+#scrub:disabled::-webkit-slider-thumb{opacity:0}
+.transport{justify-content:space-between;margin:0 1px}
+.transport .ib{
+  position:relative;
+  width:48px;
+  height:48px;
+  border-radius:50%;
+  color:#fff;
+  filter:drop-shadow(0 1px 3px #0003);
+}
+.transport .ib:hover{background:#ffffff18}
+.transport .ib:active{transform:scale(.9)}
+.transport .ib[aria-pressed=true]{color:var(--accent)}
+.transport [data-act="shuffle"][aria-pressed=true]::after{
+  content:"";
+  position:absolute;
+  bottom:4px;
+  width:4px;
+  height:4px;
+  background:currentColor;
+  border-radius:50%;
+}

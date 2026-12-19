@@ -1,0 +1,581 @@
+/* Las superficies mantienen los mismos elementos y atajos en todos los diseños.
+   La barra superior reserva el área de arrastre de la ventana y los botones del Mac. */
+#shell :is(#bar,#rail,#links,#lists,#transport,#utilities,#find,#busy,.extra,.transportKeys,.qscroll .srow){min-width:0}
+#shell #bar{gap:14px}
+#find{flex-shrink:1}
+#find #query{min-width:0;flex:1}
+#utilities{flex-shrink:0}
+#busy .chip{min-height:31px;max-width:190px}
+#rail .listShelf,.qscroll .trackNumber{display:none}
+/* Las listas largas se desplazan sin apartar los controles de navegación. */
+:root:is([data-skin=classic],[data-skin=surco],[data-skin=cinta]) #rail #lists{
+ min-height:86px;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;padding-bottom:4px
+}
+#rail .listIndex .group .ib{margin-right:-4px}
+#rail .listIndex .navlink:focus-visible{outline-offset:-2px}
+#rail .listIndex .navlink{gap:7px}
+#shell #rail .listIndex .navlink.newlist{padding-inline:8px;gap:7px}
+#rail .listIndex .navlink.newlist svg{width:16px}
+@media(max-height:720px){
+ :root:is([data-skin=classic],[data-skin=surco]) #rail .group{margin-block:10px 6px}
+ :root:is([data-skin=classic],[data-skin=surco]) #railbottom{padding-block:7px}
+}
+#shell #rail .navlink .counter{font-variant-numeric:tabular-nums}
+#shell #bar .ib{height:35px;min-width:32px}
+#shell #rail .navlink:not(.active):hover{color:var(--text);background-color:var(--line)}
+#shell #upcoming .qtop h2,#shell #brand{font-family:var(--display)}
+#shell .qtop h2{font-size:25px;line-height:1.18;letter-spacing:-.04em}
+#upcoming .qscroll .group{line-height:1.4;font-size:11px;letter-spacing:.085em}
+#upcoming .qscroll .srow .ib{width:30px;height:32px}
+#upcoming .qscroll .srow .tail{width:30px;flex-shrink:0;text-align:right;display:flex;justify-content:flex-end}
+#upcoming .qscroll .srow:is(:hover,:focus-within) .tail{display:none}
+#upcoming .qscroll .srow:focus-within .ib{display:flex}
+#upcoming .qscroll .srow:not(.current):not(:hover):not(:focus-within) .tail{font-size:11px}
+#shell #upcoming .sceneArc{background:transparent;box-shadow:none;border:none;padding:9px 0 13px;border-radius:0;margin:6px 9px 0;border-bottom:1px solid var(--line)}
+#shell #upcoming .arcSteps button{line-height:1.15;font-size:11px}
+#shell #upcoming .arcSteps button:hover span i{opacity:.88}
+#shell .qscroll .srow.drop{border-top:2px solid var(--accent)}
+#upcoming .qscroll .trackNumber{font-variant-numeric:tabular-nums;color:var(--muted);flex-shrink:0}
+#upcoming .qscroll .current .trackNumber{color:var(--accent)}
+#upcoming .qfoot .chip,#upcoming .qfoot .ib{min-height:36px}
+#transport .timeline{font-size:12px}
+#transport .timeline span{width:auto;min-width:34px}
+#transport .timeline input,#transport .extra input{height:23px}
+#transport :is(.dockArt,.extra) .ib{min-width:30px;height:34px}
+#transport .dockArt .info b{font-size:15px}
+#transport .deck .mode:after{width:4px;height:4px}
+#transport .dockArt .art{box-shadow:none}
+#transport .dockArt:hover .info b{color:var(--accent)}
+@media(max-width:1110px){
+ #shell #bar{padding-inline:15px;gap:10px}
+ #shell #utilities,#shell .extra{gap:3px}
+ #upcoming .qscroll .srow{gap:8px}
+ #shell #upcoming .sceneArc{margin-inline:5px}
+ #shell #upcoming .sceneArc>div:first-child{font-size:12px}
+ #upcoming .qscroll .srow .tail,#upcoming .qscroll .srow .ib{width:27px}
+ #transport .timeline{gap:7px}
+}
+
+/* Original. La línea de tiempo acompaña los controles en un único renglón. */
+:root[data-skin=classic] #shell{
+ --w:clamp(167px,15vw,211px);--dock:80px;
+ grid-template-rows:59px minmax(0,1fr) var(--dock)
+}
+:root[data-skin=classic] #rail{background:var(--bg);padding-inline:12px}
+:root[data-skin=classic] #brand{font-size:32px;gap:7px}
+:root[data-skin=classic] #links .group:first-child{display:none}
+:root[data-skin=classic] #rail .navlink{border-radius:6px;gap:11px}
+:root[data-skin=classic] #rail .navlink.active{color:var(--text);background:var(--line)}
+:root[data-skin=classic] #rail .navlink.active svg{color:var(--accent);stroke-width:2.4}
+:root[data-skin=classic] #rail .group{font-weight:550;color:var(--muted);font-size:12px;text-transform:none;letter-spacing:.01em}
+:root[data-skin=classic] #bar{background:var(--bg)}
+:root[data-skin=classic] #find{border-radius:6px;background:var(--sidebar)}
+:root[data-skin=classic] #upcoming{background:var(--bg)}
+:root[data-skin=classic] #upcoming .qscroll .srow{padding-block:8px;border-radius:6px}
+:root[data-skin=classic] #upcoming .qscroll .current{background:var(--soft)}
+:root[data-skin=classic] #upcoming .qtop small{margin-top:4px}
+:root[data-skin=classic] #upcoming .qfoot{padding-top:7px}
+:root[data-skin=classic] #upcoming .qfoot .chip{background:transparent;justify-content:flex-start;padding-left:0}
+:root[data-skin=classic] #upcoming .qfoot .chip:hover{color:var(--accent)}
+:root[data-skin=classic] #upcoming .qfoot .ib{border:none}
+:root[data-skin=classic] #transport{
+ grid-template-columns:minmax(166px,1.05fr) auto minmax(172px,1.7fr) minmax(185px,.98fr);
+ padding-inline:clamp(14px,1.7vw,28px);gap:clamp(13px,1.8vw,35px)
+}
+:root[data-skin=classic] #transport .transportKeys{display:contents}
+:root[data-skin=classic] #transport .deck{gap:clamp(4px,.69vw,15px)}
+:root[data-skin=classic] #transport .timeline{margin:0;max-width:none}
+:root[data-skin=classic] #transport .deck .play{width:46px;height:46px}
+:root[data-skin=classic] #transport .art{border-radius:6px}
+:root[data-skin=classic] #transport .extra{gap:3px}
+:root[data-skin=classic] #mini{border-radius:17px;padding:18px 21px 13px}
+:root[data-skin=classic] #mini .transport [data-act=toggle]{background:var(--accent);color:var(--onaccent);filter:none}
+:root[data-skin=classic] #mini #scrub{--accent:inherit}
+:root[data-skin=classic] #mini .wash{opacity:.42}
+
+/* Surco. La lista ocupa todo el largo del lomo, como el índice de un disco. */
+:root[data-skin=surco] #shell{
+ --w:clamp(175px,15.5vw,219px);
+ --dock:clamp(83px,11.5vh,100px);
+ grid-template-rows:58px minmax(0,1fr) var(--dock);
+ grid-template-areas:'rail bar queue' 'rail stage queue' 'dock dock queue'
+}
+:root[data-skin=surco] #brand{font-style:italic;font-weight:400;font-size:34px}
+:root[data-skin=surco] #rail .navlink{
+ border:0;background:none;box-shadow:none;border-radius:0;
+ padding-inline:10px;gap:9px;font-family:var(--editorial);font-size:15px;font-weight:400
+}
+:root[data-skin=surco] #rail .navlink:first-of-type{margin-top:6px}
+:root[data-skin=surco] #rail .navlink.active{font-style:italic;font-weight:400;color:var(--accent);box-shadow:inset 0 -1px var(--trim)}
+:root[data-skin=surco] #rail .navlink svg{height:16px;width:16px}
+:root[data-skin=surco] #rail .group{font:400 11px/1.25 var(--instrument);letter-spacing:.065em}
+:root[data-skin=surco] #bar{padding-inline:15px}
+:root[data-skin=surco] #find{box-shadow:none;border:0;border-radius:0;background:transparent;padding-inline:4px}
+:root[data-skin=surco] #find:focus-within{border-bottom:1px solid var(--brass)}
+:root[data-skin=surco] #upcoming{padding-top:0;border-left:1px solid var(--trim)}
+:root[data-skin=surco] #upcoming .qtop{position:relative;padding-top:28px;margin-inline:20px;padding-inline:0}
+:root[data-skin=surco] #upcoming .qtop h2{font:italic 400 36px/1.05 var(--editorial)}
+:root[data-skin=surco] #upcoming .qtop small{margin-top:8px;font:400 12px/1.4 var(--instrument)}
+:root[data-skin=surco] #upcoming .qscroll{padding-inline:12px}
+:root[data-skin=surco] #upcoming .qscroll .group{font-family:var(--instrument);font-weight:400}
+:root[data-skin=surco] #upcoming .qscroll .srow{padding:12px 8px;gap:10px}
+:root[data-skin=surco] #upcoming .qscroll .srow .trackNumber{display:block;font:400 13px/1 var(--instrument)}
+:root[data-skin=surco] #upcoming .qscroll .srow .info b{font:400 16px/1.25 var(--editorial);letter-spacing:-.015em}
+:root[data-skin=surco] #upcoming .qscroll .current{background:none}
+:root[data-skin=surco] #upcoming .qscroll .current .info b{font-size:18px;color:var(--accent)}
+:root[data-skin=surco] #upcoming .qscroll .srow:not(.current) .art{display:none}
+:root[data-skin=surco] #upcoming .qscroll .srow.current .art{width:42px}
+:root[data-skin=surco] #upcoming .qscroll .srow.current .trackNumber{display:none}
+:root[data-skin=surco] #upcoming #mixDock{border-top:3px double var(--trim)}
+:root[data-skin=surco] #upcoming :is(.qfoot .chip,.qfoot .ib,#mixDock .meter){border-radius:0;border:0;background:none;color:var(--brass)}
+:root[data-skin=surco] #upcoming .qfoot .chip{padding:0;justify-content:flex-start}
+:root[data-skin=surco] #upcoming .qfoot button:hover{color:var(--text)}
+:root[data-skin=surco] #transport{
+ grid-template-columns:minmax(0,1fr) minmax(220px,1.45fr) minmax(147px,.92fr);
+ gap:clamp(8px,1vw,17px);padding-inline:clamp(14px,1.8vw,32px)
+}
+:root[data-skin=surco] #transport .dockArt{gap:10px}
+:root[data-skin=surco] #transport .info b{font:400 17px/1.25 var(--editorial)}
+:root[data-skin=surco] #transport .timeline{font:400 11px var(--instrument);margin-top:5px}
+:root[data-skin=surco] #transport .deck{gap:clamp(4px,1.1vw,15px)}
+:root[data-skin=surco] #transport .extra{gap:4px}
+:root[data-skin=surco] #transport .extra .ib{width:30px}
+:root[data-skin=surco] #transport .extra #volume{max-width:85px}
+:root[data-skin=surco] #mini .track-info{gap:16px}
+:root[data-skin=surco] #mini .track-info h1{font:400 20px/1.2 var(--editorial)}
+:root[data-skin=surco] #mini .timeline{font-family:var(--instrument)}
+:root[data-skin=surco] #mini .transport{border-top:1px solid var(--trim);padding-top:4px}
+@media(max-width:1099px){
+ :root[data-skin=surco] #bar #find kbd{display:none}
+ :root[data-skin=surco] #transport .dockArt{gap:7px}
+ :root[data-skin=surco] #transport .deck{gap:4px}
+ :root[data-skin=surco] #transport .deck .ib:not(.play){width:31px}
+ :root[data-skin=surco] #transport .extra{display:grid;grid-template-columns:repeat(3,32px);grid-auto-rows:26px;justify-content:end;column-gap:9px}
+ :root[data-skin=surco] #transport .extra #volume{grid-column:1/-1;width:100%;max-width:none}
+}
+
+/* Pulso. Columna de títulos abreviada y mando de transporte a la izquierda. */
+:root:is([data-skin=pulso],[data-skin=prisma]) #rail :is(.listIndex,.group){display:none}
+:root:is([data-skin=pulso],[data-skin=prisma]) #rail .listShelf{display:flex}
+:root[data-skin=pulso] #shell{
+ --w:clamp(104px,8.4vw,126px);--dock:79px;
+ grid-template-rows:56px minmax(0,1fr) var(--dock);
+ grid-template-areas:'rail bar bar' 'rail stage queue' 'rail dock dock'
+}
+:root[data-skin=pulso] #rail{padding:0;border-right:1px solid var(--trim);background:var(--bg)}
+:root[data-skin=pulso] #rail #brand{justify-content:center;font-size:30px;font-weight:700;letter-spacing:-1px;padding:0 0 10px 0;margin:0 8px 9px}
+:root[data-skin=pulso] #rail .topgap{min-height:48px}
+:root[data-skin=pulso] #rail #brand svg,:root[data-skin=pulso] #rail .counter{display:none}
+:root[data-skin=pulso] #rail #lists{padding:0}
+:root[data-skin=pulso] #railbottom{padding:0 0 6px}
+:root[data-skin=pulso] #rail .navlink{
+ height:clamp(57px,8.65vh,78px);margin:0;border-radius:0;
+ justify-content:center;flex-direction:column;gap:4px;
+ font:700 clamp(14px,1.21vw,18px)/1 var(--condensed);
+ text-transform:uppercase;letter-spacing:.015em
+}
+:root[data-skin=pulso] #rail .navlink svg{width:21px;height:21px}
+:root[data-skin=pulso] #rail .navlink.active{background:var(--accent);color:var(--onaccent);border-radius:0}
+:root[data-skin=pulso] #rail .navlink .ell{padding-bottom:0;overflow:visible}
+:root[data-skin=pulso] #shell #find{border:none;border-radius:0;background:transparent;padding-inline:6px}
+:root[data-skin=pulso] #shell #find:focus-within{box-shadow:inset 0 -2px var(--accent)}
+:root[data-skin=pulso] #upcoming .qtop h2{font:700 36px/.94 var(--condensed);letter-spacing:-.02em}
+:root[data-skin=pulso] #upcoming .qtop small{margin-top:6px}
+:root[data-skin=pulso] #upcoming .group{font:700 15px/1.1 var(--condensed);letter-spacing:.025em}
+:root[data-skin=pulso] #upcoming .srow{border-radius:0;border-top:1px solid var(--line);padding:9px 6px;gap:8px}
+:root[data-skin=pulso] #upcoming .srow .art{width:36px;border-radius:0}
+:root[data-skin=pulso] #upcoming .trackNumber{display:block;font:700 20px/1 var(--condensed);min-width:20px}
+:root[data-skin=pulso] #upcoming .current{box-shadow:none;background:var(--accent);color:var(--onaccent)}
+:root[data-skin=pulso] #upcoming .current :is(.info b,.info small,.accent,.trackNumber,.ib){color:var(--onaccent)}
+:root[data-skin=pulso] #upcoming .current .trackNumber{font-size:26px}
+:root[data-skin=pulso] #upcoming .qscroll .current:hover{background:var(--accent)}
+:root[data-skin=pulso] #upcoming .qscroll .info b{font-size:14px;font-weight:750}
+:root[data-skin=pulso] #upcoming .qfoot .chip{background:none;border:1px solid var(--trim);border-radius:0}
+:root[data-skin=pulso] #upcoming .qfoot .chip:hover{color:var(--onaccent);background:var(--accent)}
+:root[data-skin=pulso] #upcoming .arcSteps i{border-radius:0}
+:root[data-skin=pulso] #transport{
+ grid-template-columns:auto minmax(155px,1.1fr) minmax(165px,1.36fr) minmax(162px,.92fr);
+ gap:clamp(12px,1.2vw,20px);padding-inline:clamp(10px,1.5vw,23px)
+}
+:root[data-skin=pulso] #transport .transportKeys{display:contents}
+:root[data-skin=pulso] #transport .deck{grid-column:1;grid-row:1;gap:3px}
+:root[data-skin=pulso] #transport .deck .ib{border-radius:0}
+:root[data-skin=pulso] #transport .deck .play{width:clamp(58px,6.3vw,99px);height:50px}
+:root[data-skin=pulso] #transport .art{width:49px;border-radius:0}
+:root[data-skin=pulso] #transport .dockArt{gap:9px}
+:root[data-skin=pulso] #transport .info b{font:700 19px/1.2 var(--condensed);letter-spacing:0;text-transform:uppercase}
+:root[data-skin=pulso] #transport .timeline{margin:0;max-width:none;font-family:var(--instrument)}
+:root[data-skin=pulso] #transport .timeline input::-webkit-slider-runnable-track{height:8px;border-radius:0}
+:root[data-skin=pulso] #transport .timeline input::-webkit-slider-thumb{height:17px;width:4px;background:var(--text);border-radius:0;margin-top:-4.5px}
+:root[data-skin=pulso] #transport .extra{gap:3px}
+:root[data-skin=pulso] #transport .extra .ib{width:30px}
+:root[data-skin=pulso] #mini{border-radius:4px;display:flex;flex-direction:column;padding:16px 18px 12px}
+:root[data-skin=pulso] #mini .track-info h1{font:700 24px/1.1 var(--condensed);text-transform:uppercase;letter-spacing:0}
+:root[data-skin=pulso] #mini .transport{order:1;margin-top:10px}
+:root[data-skin=pulso] #mini .timeline{order:2;margin:8px 0 0}
+@media(max-width:1090px){
+ :root[data-skin=pulso] #transport .dockArt .art{width:39px}
+ :root[data-skin=pulso] #transport .deck .ib:not(.play){width:29px}
+}
+
+/* Prisma. Un único paño central desde navegación horizontal hasta transporte. */
+:root[data-skin=prisma] #shell{
+ --dock:clamp(76px,10.8vh,92px);
+ grid-template-columns:minmax(0,1fr) var(--q);
+ grid-template-rows:54px 54px minmax(0,1fr) var(--dock);
+ grid-template-areas:'bar bar' 'rail rail' 'stage queue' 'dock dock'
+}
+:root[data-skin=prisma] #shell #bar{padding-left:98px;display:grid;grid-template-columns:minmax(70px,1fr) minmax(284px,33vw) minmax(295px,1fr);border:0}
+:root[data-skin=prisma] #shell #bar #find{width:100%;background:var(--fog);box-shadow:none}
+:root[data-skin=prisma] #shell #bar #find:focus-within{border-color:var(--accent)}
+:root[data-skin=prisma] #shell #rail{
+ overflow:visible;flex-direction:row;align-items:center;justify-content:space-between;gap:clamp(9px,1.6vw,24px);border:0;
+ border-bottom:1px solid var(--line);padding-inline:clamp(15px,2vw,34px);background:transparent
+}
+:root[data-skin=prisma] #brand{margin:0;letter-spacing:-.05em;font-size:27px}
+:root[data-skin=prisma] #brand svg{filter:none;width:25px}
+:root[data-skin=prisma] #rail #links{display:flex;flex-direction:row;align-items:stretch;gap:clamp(10px,1.7vw,28px);height:100%}
+:root[data-skin=prisma] #shell #rail .navlink{
+ width:auto;height:100%;margin:0;gap:7px;box-shadow:none;background:none;
+ border:0;border-bottom:3px solid transparent;border-radius:0;padding:3px 1px 0;
+ font:400 clamp(14px,1.25vw,18px)/1.2 var(--cinema)
+}
+:root[data-skin=prisma] #shell #rail .navlink:is(.active,:hover){color:var(--accent);border:0;border-bottom:3px solid currentColor;background:none;box-shadow:none}
+:root[data-skin=prisma] #shell #rail #links .navlink svg,:root[data-skin=prisma] #shell #rail .topgap{display:none}
+:root[data-skin=prisma] #shell #rail :is(#lists,#railbottom){flex:none;margin:0;padding:0;height:100%;border:none}
+:root[data-skin=prisma] #shell #rail #lists{margin-left:auto}
+:root[data-skin=prisma] #upcoming .qtop h2{font:400 27px/1.15 var(--cinema);letter-spacing:-.035em}
+:root[data-skin=prisma] #upcoming .qscroll .srow{background:transparent;box-shadow:none;border-radius:0;padding:8px}
+:root[data-skin=prisma] #upcoming .qscroll .srow:not(.current):hover{background:var(--soft)}
+:root[data-skin=prisma] #upcoming .qscroll .srow .art{width:43px;border-radius:12%}
+:root[data-skin=prisma] #upcoming .qscroll .srow .info b{font:400 16px/1.18 var(--cinema)}
+:root[data-skin=prisma] #upcoming .qscroll .current .art{width:clamp(46px,5.2vw,75px);border-radius:12%}
+:root[data-skin=prisma] #upcoming .qscroll .current .info b{font-size:19px;color:var(--accent)}
+:root[data-skin=prisma] #upcoming .sceneArc>div:first-child span{font-size:11px}
+:root[data-skin=prisma] #transport{background:var(--bar);box-shadow:none}
+:root[data-skin=prisma] #transport .deck{gap:clamp(10px,1.3vw,22px);background:none;padding:0}
+:root[data-skin=prisma] #transport .timeline{margin:2px auto 0}
+:root[data-skin=prisma] #transport .info b{font:400 17px/1.25 var(--cinema)}
+:root[data-skin=prisma] #mini{background:var(--bar);border-radius:21px}
+:root[data-skin=prisma] #mini .wash{
+ opacity:1;background:none;mask-image:linear-gradient(90deg,transparent 45%,#0009);
+ height:115px
+}
+:root[data-skin=prisma] #mini .wash .art{
+ top:0;left:auto;right:0;width:65%;height:auto;transform:translateY(-20%);
+ border-radius:0;filter:none;opacity:1;mask-image:linear-gradient(180deg,black 25%,transparent 65%)
+}
+:root[data-skin=prisma] #mini .track-info h1{font:500 21px/1.25 var(--cinema)}
+:root[data-skin=prisma] #mini #open{background:var(--bar);color:var(--text)}
+:root[data-skin=prisma] #mini #open:is(:hover,.live){color:var(--accent)}
+:root[data-skin=prisma] #mini .transport{background:none;box-shadow:none}
+:root[data-skin=prisma] #mini .transport [data-act=toggle]{background:var(--accent);color:var(--onaccent)}
+@media(max-width:1099px){
+ :root[data-skin=prisma] #shell #rail .counter,:root[data-skin=prisma] #shell #rail #railbottom .ell{display:none}
+ :root[data-skin=prisma] #shell #rail #railbottom .navlink{width:36px;justify-content:center}
+}
+
+/* Cinta. Junto al lado A de la cinta, la lista de cortes y el selector de funciones. */
+:root[data-skin=cinta] #shell{
+ --w:clamp(161px,14vw,192px);--dock:clamp(86px,11.5vh,98px);
+ grid-template-columns:var(--q) minmax(0,1fr) var(--w);
+ grid-template-rows:57px minmax(0,1fr) var(--dock);
+ grid-template-areas:'bar bar bar' 'queue stage rail' 'dock dock dock'
+}
+:root[data-skin=cinta] #shell #bar{padding-left:99px}
+:root[data-skin=cinta] #utilities [data-act=queue] svg{transform:scaleX(-1)}
+:root[data-skin=cinta] #find #query{font-family:DM,sans-serif}
+:root[data-skin=cinta] #rail{border:0;border-left:1px solid var(--line);padding:0 13px}
+:root[data-skin=cinta] #rail .topgap{display:none}
+:root[data-skin=cinta] #rail #brand{
+ font-size:22px;letter-spacing:-.09em;margin:21px 4px 15px;gap:7px;text-transform:uppercase
+}
+:root[data-skin=cinta] #brand svg{width:23px}
+:root[data-skin=cinta] #rail .navlink{gap:7px;padding-inline:10px;font:400 13px/1.2 var(--instrument)}
+:root[data-skin=cinta] #rail .navlink svg{width:16px}
+:root[data-skin=cinta] #rail .navlink:active{transform:translateY(1px)}
+:root[data-skin=cinta] #rail .group{margin:15px 5px 7px;letter-spacing:.08em;color:var(--muted)}
+:root[data-skin=cinta] #rail .listIndex .group{margin-inline:5px 8px}
+:root[data-skin=cinta] #rail #lists .newlist{font:550 13px/1 DM,sans-serif}
+:root[data-skin=cinta] #rail #links .counter{font-size:11px}
+:root[data-skin=cinta] #rail #links [data-id=favs]:has(.counter) svg{display:none}
+:root[data-skin=cinta] #upcoming{border:0;border-right:1px solid var(--line)}
+:root[data-skin=cinta] #upcoming .qtop{padding-top:19px}
+:root[data-skin=cinta] #upcoming .qtop h2{font:400 24px/1.2 var(--instrument);letter-spacing:-.025em}
+:root[data-skin=cinta] #upcoming .trackNumber{display:block;font:400 13px/1 var(--instrument)}
+:root[data-skin=cinta] #upcoming .srow{gap:9px;padding:10px 8px;border-bottom:1px solid var(--line)}
+:root[data-skin=cinta] #upcoming .srow .art{width:32px}
+:root[data-skin=cinta] #upcoming .srow.current .art{width:37px}
+:root[data-skin=cinta] #upcoming .srow.current .info b{font-size:14px;letter-spacing:-.025em}
+:root[data-skin=cinta] #upcoming .group{font-weight:400}
+:root[data-skin=cinta] #upcoming .qfoot .chip{background:var(--keycap);color:var(--text)}
+:root[data-skin=cinta] #transport{grid-template-columns:minmax(175px,1.1fr) minmax(300px,1.65fr) minmax(182px,1fr);gap:19px}
+:root[data-skin=cinta] #transport .transportKeys{display:flex;flex-direction:column-reverse;gap:3px}
+:root[data-skin=cinta] #transport .timeline{width:100%;margin:0 auto;font:400 12px var(--instrument)}
+:root[data-skin=cinta] #transport .deck{width:100%;max-width:484px;justify-content:stretch}
+:root[data-skin=cinta] #transport .deck .ib{flex:1;width:auto;height:clamp(32px,4.2vh,41px)}
+:root[data-skin=cinta] #transport .dockArt{gap:11px}
+:root[data-skin=cinta] #transport .dockArt .art{border-radius:2px}
+:root[data-skin=cinta] #transport .dockArt .info{
+ padding:7px 9px;background:var(--visor);color:#d4ffbc;border-radius:4px;
+ box-shadow:inset 0 2px 6px #000a,0 1px #fff3;--muted:#c7dbc1
+}
+:root[data-skin=cinta] #transport .dockArt .info b{font:400 14px/1.45 var(--instrument);color:inherit}
+:root[data-skin=cinta] #transport .dockArt .info .wheelPort{inset:7px 9px}
+:root[data-skin=cinta] #transport .extra .ib{background:var(--keycap);box-shadow:var(--keyedge);border-radius:4px}
+:root[data-skin=cinta] #mini .transport{margin-top:9px}
+@media(max-height:721px){
+ :root[data-skin=cinta] #rail .navlink{margin-block:2px;height:32px}
+ :root[data-skin=cinta] #rail .group{margin-top:9px}
+ :root[data-skin=cinta] #rail #brand{margin:12px 4px 6px}
+}
+
+:root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]){
+ #upcoming .qtop>div{min-width:0}
+ #upcoming .qtop small{line-height:1.32}
+ #upcoming .qscroll .info{overflow:hidden}
+ #upcoming .qscroll .info small{font-size:13px;line-height:1.3}
+ #upcoming .qscroll .srow{position:relative}
+ #upcoming .qscroll .srow:focus-visible{outline-offset:-2px}
+ #upcoming .qscroll .trackNumber{min-width:2ch}
+ #upcoming #mixDock .meter{flex:none}
+ #upcoming #mixDock button.grow{gap:8px;min-height:36px}
+ #transport .deck .ib:not(.mode,.play):hover{color:var(--accent);background:var(--soft)}
+ #transport .extra .ib:not(.active):hover{color:var(--accent)}
+ #bar #query:focus-visible{outline:none}
+ #shell #bar #find:focus-within{outline:2px solid var(--accent);outline-offset:-2px}
+ #bar button:focus-visible,#rail .navlink:focus-visible,#transport button:focus-visible{outline-offset:-3px}
+ #modal h2,#stage .page .heading h1{font-family:var(--display)}
+ #modal .menurow{min-height:39px}
+ #mini .wash>.art{display:none}
+ #mini .transport button{filter:none}
+ #mini #open{min-width:34px;min-height:34px}
+}
+@media(max-width:1110px){
+ :root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]){
+  #upcoming #mixDock{margin-inline:14px}
+  #upcoming .qfoot{padding-inline:14px}
+  #upcoming .qscroll{padding-inline:9px}
+  #upcoming .qtop{padding-inline:15px}
+  #transport .extra{gap:4px}
+  #transport .extra input{max-width:73px}
+  #bar:has(#busy:not(:empty)) kbd{display:none}
+  #shell #upcoming .qtop small{font:500 12px/1.35 DM,sans-serif;letter-spacing:0}
+  #bar #find kbd{display:none}
+ }
+}
+
+/* Ventanas de la nueva serie. El buscador conserva la zona de arrastre de
+   macOS y los mandos no se encogen cuando cambia la longitud del título. */
+:root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]){
+ --q:clamp(265px,24vw,368px);
+ #shell #transport{padding:0 clamp(14px,1.9vw,35px);gap:clamp(10px,1.3vw,26px)}
+ #transport .deck{gap:clamp(5px,1vw,18px)}
+ #transport .extra{justify-content:flex-end}
+ #upcoming .qscroll .srow{padding:9px 10px}
+ #upcoming .qtop{padding-top:18px}
+ #upcoming .qscroll .group{letter-spacing:.06em}
+ #mini .wash{display:none}
+ #mini #sleeve{box-shadow:none}
+ #mini #open{margin-right:0}
+ #mini .transport button.ib[data-act=toggle]{color:var(--onaccent);background:var(--accent)}
+}
+:root:is([data-skin=cyber],[data-skin=pixel],[data-skin=linde]){
+ #rail :is(.counter,.listIndex,.group){display:none}
+ #rail .listShelf{display:flex}
+}
+:root:is([data-skin=pixel],[data-skin=linde]){
+ #shell #bar{padding-left:98px}
+ #shell #rail{flex-flow:row nowrap;align-items:center;border:0;overflow:visible;padding:0 1.7vw}
+ #rail .topgap{display:none}
+ #rail #links{display:flex;align-items:center;height:100%}
+ #rail #lists{height:100%;padding:0;flex:none}
+ #rail #railbottom{border:0;padding:0;margin:0 0 0 auto;height:100%}
+ #rail .navlink{width:auto;height:100%;padding-inline:clamp(8px,1.12vw,23px);gap:7px;border-radius:0;margin:0}
+ #rail #brand{margin:0 2.4vw 0 0;letter-spacing:0}
+ #rail .navlink svg{width:17px;height:17px}
+}
+@media(max-width:1160px){
+ :root:is([data-skin=pixel],[data-skin=linde]) #rail .navlink svg{display:none}
+ :root:is([data-skin=pixel],[data-skin=linde]) #rail .navlink{padding-inline:1.15vw}
+}
+@media(max-width:1000px){
+ :root:is([data-skin=pixel],[data-skin=linde]) #rail .navlink{padding-inline:1vw}
+ :root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]){
+  #transport .extra .ib{width:31px}
+  #transport .dockArt{gap:8px}
+  #transport .deck{gap:5px}
+ }
+}
+
+/* Cyberpunk. La barra de control se lee como una franja continua de tinta. */
+:root[data-skin=cyber]{
+ --w:clamp(102px,8.2vw,130px);--dock:clamp(73px,10.3vh,95px);
+ #shell{grid-template-rows:54px minmax(0,1fr) var(--dock)}
+ #rail{padding:0;background:var(--bg)}
+ #rail .topgap{min-height:42px}
+ #rail #brand{margin:0 0 16px;justify-content:center;font:400 33px/1.1 Volt;letter-spacing:.025em}
+ #rail #brand svg{display:none}
+ #rail .navlink{height:clamp(44px,7.15vh,83px);display:flex;flex-direction:column;justify-content:center;padding:0;gap:4px;border-radius:0;font:500 12px/1.22 DM}
+ #rail .navlink.active{color:var(--accent);background:none;box-shadow:inset 4px 0}
+ #rail .navlink.active svg{stroke-width:2.6}
+ #rail #lists{padding:0}
+ #rail #railbottom{padding:0}
+ #bar #find{background:transparent;border:0;border-radius:0;padding-left:0}
+ #bar :is(kbd,.ib),#upcoming :is(.art,.srow,.ib,.chip,.meter,.switch,.switch:before){border-radius:0}
+ #bar #query{font-family:var(--instrument)}
+ #upcoming{background:var(--bg)}
+ #upcoming .qtop{padding-block:17px 13px;border-bottom:1px solid var(--line)}
+ #upcoming .qtop h2{font:400 34px/.95 Volt;letter-spacing:.03em}
+ #upcoming .qtop small{font:400 12px/1.5 var(--instrument);margin-top:7px}
+ #upcoming .qscroll .group{font-family:var(--instrument);color:var(--muted)}
+ #upcoming .qscroll .srow{gap:9px}
+ #upcoming .qscroll .trackNumber{display:block;font:400 12px/1 var(--instrument)}
+ #upcoming .qscroll .art{width:39px}
+ #upcoming .qscroll .current{background:var(--panel);border-left:3px solid var(--accent);padding-left:7px}
+ #upcoming .qscroll .current .info b{color:var(--accent)}
+ #upcoming .qfoot .chip{background:transparent;padding-inline:0;justify-content:start}
+ #upcoming #mixDock .meter{background:none}
+ #transport{
+  --text:#151311;--muted:#32201c;--line:#17151677;--accent:#101011;--onaccent:#fff8ef;--soft:#16141515;
+  background:#ff5e44;color:var(--text);border:none;
+  grid-template-columns:minmax(160px,1fr) auto minmax(180px,1.7fr) minmax(181px,1fr)
+ }
+ #transport .transportKeys{display:contents}
+ #transport .timeline{max-width:none;margin:0;font-family:var(--instrument);color:var(--text)}
+ #transport .ib{border-radius:0;color:var(--text)}
+ #transport .active{background:var(--soft)}
+ #transport .deck .play{width:clamp(53px,5.5vw,87px);height:48px;color:var(--onaccent)}
+ #transport .dockArt .art{border-radius:0}
+ #transport .dockArt .info b{font:400 21px/1.1 Volt;letter-spacing:.01em}
+ #transport .dockArt .info small{font:400 13px/1.4 var(--instrument)}
+ #mini{border-radius:0;background:var(--bg);padding:15px 17px 0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:76px 37px 1fr}
+ #mini #sleeve,#mini #sleeve .art{width:76px;height:76px;border-radius:0}
+ #mini :is(#track-title,.popupName){font:400 27px/1.08 Volt;letter-spacing:.01em}
+ #mini :is(#track-artist,.popupSinger,.timeline){font-family:var(--instrument)}
+ #mini .timeline{margin:0;align-self:center}
+ #mini .transport{background:#ff5e44;margin-inline:-17px;padding-inline:15px;--accent:#111;--text:#151311;--onaccent:#fff}
+ #mini .transport button.ib{border-radius:0;color:#151311;height:43px}
+ #mini .transport button.ib[data-act=toggle]{width:74px;color:white}
+}
+
+/* Brisa. Índice lateral de papel, hilo de lectura y controles ligeros. */
+:root[data-skin=brisa]{
+ --w:clamp(159px,15.4vw,230px);--dock:clamp(84px,11.6vh,103px);
+ #shell{grid-template-rows:56px minmax(0,1fr) var(--dock);grid-template-areas:'rail bar bar' 'rail stage queue' 'rail dock dock'}
+ #rail{padding:0 clamp(9px,1.15vw,20px)}
+ #rail #brand{font:italic 400 33px/1.1 Folio;margin:2px 7px 17px;gap:7px}
+ #rail .group{font:italic 400 16px/1.3 Folio;letter-spacing:0;text-transform:none;margin:18px 8px 7px}
+ #rail #links .group:first-child{display:none}
+ #rail .navlink{padding-inline:10px;gap:9px;font:700 14px/1.2 var(--friendly);border-radius:9px}
+ #rail .navlink.active{background:var(--soft)}
+ #rail #lists{min-height:92px;padding:0;overflow:auto}
+ #railbottom{border:0}
+ #bar{border-bottom:0}
+ #bar #find{background:var(--sidebar);border:1px solid var(--line);border-radius:22px}
+ #upcoming{background:var(--bg)}
+ #upcoming .qtop h2{font:italic 400 31px/1.15 Folio;letter-spacing:-.03em}
+ #upcoming :is(.srow,.qfoot,.qtop small,#mixDock){font-family:var(--friendly)}
+ #upcoming .qscroll .group{font:italic 400 16px/1.23 Folio;letter-spacing:0;text-transform:none}
+ #upcoming .qscroll .srow{border-radius:0;padding-block:10px}
+ #upcoming .qscroll .srow .art{width:48px;border-radius:5px}
+ #upcoming .qscroll .current{background:none}
+ #upcoming .qscroll .current .info b{color:var(--accent)}
+ #upcoming .qscroll .current .art{width:57px}
+ #upcoming .qfoot .chip{background:transparent;padding-inline:0;justify-content:start}
+ #transport{grid-template-columns:minmax(160px,1fr) minmax(211px,1.55fr) minmax(144px,.94fr)}
+ #transport .dockArt .art{border-radius:5px}
+ #transport .dockArt .info b{font:italic 400 18px/1.22 Folio}
+ #transport .deck .play{width:45px;height:45px}
+ #transport .timeline{margin-top:3px}
+ #mini{background:var(--bg);border-radius:18px;padding:17px 21px}
+ #mini #sleeve,#mini #sleeve .art{width:71px;height:71px;border-radius:6px}
+ #mini :is(#track-title,.popupName){font:italic 400 23px/1.22 Folio}
+ #mini :is(#track-artist,.popupSinger){font:700 14px/1.3 var(--friendly)}
+ #mini .timeline{margin:9px 0}
+ #mini .transport button.ib[data-act=toggle]{width:47px;height:47px}
+}
+@media(max-height:723px){
+ :root[data-skin=brisa] #rail .group{margin-block:9px 4px}
+ :root[data-skin=brisa] #rail .navlink{height:33px}
+}
+@media(max-width:1120px){
+ :root[data-skin=brisa] #transport .deck .ib:not(.play){width:31px}
+ :root[data-skin=brisa] #transport .extra{display:grid;grid-template-columns:repeat(3,32px);grid-auto-rows:26px;column-gap:10px}
+ :root[data-skin=brisa] #transport .extra #volume{grid-column:1/-1;width:100%;max-width:none}
+ :root[data-skin=brisa] #rail .navlink{padding-inline:7px;gap:8px}
+}
+
+/* 8 bits. Ranura de navegación inferior y controles de plástico. */
+:root[data-skin=pixel]{
+ --dock:clamp(80px,11vh,110px);--hw-button:inset 0 1px 1px #fff3,0 3px 0 #15151b,0 5px 4px #1112;
+ #shell{grid-template-columns:minmax(0,1fr) var(--q);grid-template-rows:54px minmax(0,1fr) var(--dock) 48px;grid-template-areas:'bar bar' 'stage queue' 'dock dock' 'rail rail'}
+ #shell #rail{background:var(--sidebar);border-top:1px solid var(--line)}
+ #rail #brand{font:400 17px/1.3 Chip}
+ #rail #brand svg{display:none}
+ #rail .navlink{font:600 13px/1.1 DM}
+ #rail .navlink.active{color:var(--text);box-shadow:inset 0 -4px var(--accent);background:none}
+ #bar{border-bottom:0}
+ #find{background:var(--sidebar);border-radius:6px;box-shadow:inset 0 1px 2px #0c0c1817}
+ #upcoming{background:var(--bg);border-left:1px solid var(--line)}
+ #upcoming .qtop h2{font:400 19px/1.3 Chip;letter-spacing:0}
+ #upcoming .qtop small,#upcoming .qscroll .group{font-family:var(--instrument)}
+ #upcoming .qtop small{margin-top:5px}
+ #upcoming .qscroll .srow{border-radius:4px}
+ #upcoming .qscroll .current{--text:var(--lcd-ink,#112f2a);--muted:var(--text);--accent:var(--text);background:var(--lcd);color:var(--text);box-shadow:inset 0 2px 2px #12341c33}
+ #upcoming .qscroll .srow .art{border-radius:2px}
+ #upcoming .qscroll .info b{font:600 14px/1.3 DM}
+ #upcoming .qfoot .chip,#upcoming #mixDock .meter{background:var(--card);border-radius:5px}
+ #transport{grid-template-columns:minmax(193px,1fr) minmax(210px,1.6fr) minmax(180px,.95fr)}
+ #transport .timeline{font-family:var(--instrument);margin-top:7px}
+ #transport .dockArt .art{border-radius:4px}
+ #transport .dockArt .info b{font:400 14px/1.5 Chip;letter-spacing:0}
+ #transport .deck .ib:not(.mode),#mini .transport button.ib:not([data-act=like],[data-act=shuffle]){border-radius:50%;box-shadow:var(--hw-button);background:#33343e;color:#fffdf8;width:38px;height:38px}
+ #transport .deck .ib.play,#mini .transport button.ib[data-act=toggle]{width:44px;height:44px;color:white;background:#bb1851;box-shadow:inset 0 2px #ffffff26,0 3px 0 #620c2d,0 5px 4px #1113}
+ #transport .deck .ib:not(.mode):hover{filter:brightness(1.28)}
+ #transport .deck .ib:active,#mini .transport button.ib:active{transform:translateY(2px);box-shadow:none}
+ #mini{border-radius:14px 14px 38px 14px;background:var(--bg);padding:12px 16px}
+ #mini .track-info{--text:var(--lcd-ink,#112f2a);--muted:var(--text);--accent:var(--text);background:var(--lcd);border:6px solid #32333a;border-radius:7px 7px 19px 7px;padding:6px 8px;gap:11px;color:var(--text);box-shadow:inset 0 2px 3px #12341c44}
+ #mini #sleeve,#mini #sleeve .art{width:59px;height:59px;border-radius:1px}
+ #mini :is(#track-title,.popupName){font:400 15px/1.35 Chip;letter-spacing:0}
+ #mini :is(#track-artist,.popupSinger){font:400 13px/1.3 var(--instrument)}
+ #mini .timeline{margin:6px 0;font-family:var(--instrument)}
+}
+
+/* Linde. Índice de capítulos y lomo de la cola en el margen derecho. */
+:root[data-skin=linde]{
+ --dock:clamp(70px,9.7vh,96px);
+ #shell{grid-template-columns:minmax(0,1fr) var(--q);grid-template-rows:51px 50px minmax(0,1fr) var(--dock);grid-template-areas:'bar bar' 'rail rail' 'stage queue' 'dock dock'}
+ #bar{border:none}
+ #find{border:0;border-radius:0;padding-inline:2px;background:none}
+ #find #query{font:italic 400 15px/1.2 Folio}
+ #shell #rail{border-block:1px solid var(--line);background:var(--bg)}
+ #rail #brand{font:700 30px/1 Elder;color:var(--accent);font-variant:small-caps}
+ #rail #brand svg{width:25px}
+ #rail .navlink{font:700 18px/1.12 Elder}
+ #rail .navlink.active{box-shadow:inset 0 -2px var(--accent);background:none}
+ #upcoming{background:var(--sidebar)}
+ #upcoming .qtop h2{font:700 30px/1 Elder;color:var(--accent);letter-spacing:.018em;font-variant:small-caps}
+ #upcoming .qtop small{margin-top:5px}
+ #upcoming .qscroll .srow{padding-block:12px;border-radius:0}
+ #upcoming .qscroll .trackNumber{display:block;font:400 12px/1 Folio}
+ #upcoming .qscroll .group{font:italic 400 15px/1.2 Folio;text-transform:none;letter-spacing:0;color:var(--muted)}
+ #upcoming .qscroll .current{background:transparent}
+ #upcoming .qscroll .current .info b{color:var(--accent)}
+ #upcoming .qscroll .srow .info b{font:700 18px/1.24 Elder;letter-spacing:0}
+ #upcoming .qscroll .art,#transport .dockArt .art{border-radius:50%}
+ #upcoming .qfoot .chip,#upcoming #mixDock .meter{font-family:Folio;background:none;color:var(--accent);padding-inline:0;justify-content:start}
+ #transport{grid-template-columns:minmax(168px,1fr) minmax(168px,1.4fr) auto minmax(184px,.96fr)}
+ #transport .transportKeys{display:contents}
+ #transport .deck{grid-column:3;grid-row:1}
+ #transport .timeline{margin:0;grid-column:2;grid-row:1;font-family:Folio}
+ #transport .deck .play{width:42px;height:42px;border:1px solid var(--accent);background:none;color:var(--accent)}
+ #transport .dockArt .info b{font:700 19px/1.2 Elder}
+ #mini{background:var(--bar);border-radius:6px;padding:17px 21px;outline:1px solid var(--line);outline-offset:-5px}
+ #mini #sleeve,#mini #sleeve .art{width:70px;height:70px;border-radius:50%}
+ #mini #sleeve{outline:1px solid var(--accent);outline-offset:2px}
+ #mini :is(#track-title,.popupName){font:700 23px/1.12 Elder}
+ #mini :is(#track-artist,.popupSinger){font:italic 400 14px/1.25 Folio}
+ #mini .timeline{margin:10px 0}
+ #mini .transport button.ib[data-act=toggle]{width:42px;height:42px;border:1px solid var(--accent);background:none;color:var(--accent)}
+}

@@ -1,0 +1,66 @@
+/* Cada transición ocupa el espacio del tema. El gesto sigue perteneciendo a la
+   portada, y los botones, la barra de tiempo y el foco permanecen fijos. */
+.mixWheel:is(.grow,.info) {position:relative;isolation:isolate}
+.mixWheel > :not(.wheelPort,.stackPlace) {opacity:0!important}
+.wheelPort,.wheelFace {position:absolute;inset:0;overflow:hidden;pointer-events:none;user-select:none}
+.wheelPort {isolation:isolate;border-radius:inherit}
+.wheelFace {backface-visibility:hidden;will-change:transform,opacity}
+.wheelLabel .wheelFace> :last-child {will-change:opacity}
+.wheelLabel h1.wheelShort {display:block!important;white-space:nowrap!important;text-overflow:ellipsis;overflow:hidden}
+.wheelLabel .credits .artist {font:inherit}
+.wheelArt,.wheelThumb {background:var(--bg,#131216)}
+.wheelArt .wheelFace > :is(.heroArt,.art) {box-shadow:none}
+.wheelThumb .wheelFace>:is(.cover,.art) {display:block;width:100%!important;height:100%!important;border-radius:0!important;margin:0;box-shadow:none!important}
+:root[data-skin=classic] .wheelArt {background:color-mix(in srgb,var(--bg,#131216),#090a0c 46%)}
+:root:is([data-skin=surco],[data-skin=pulso],[data-skin=cinta]):not([data-compact-cover=yes]) .wheelArt {background:transparent;border-radius:0}
+:root[data-skin=surco]:not([data-compact-cover=yes]) .mixWheel>.platter {opacity:1!important}
+:root[data-skin=surco]:not([data-compact-cover=yes]) .wheelArt {z-index:2}
+:root[data-skin=surco]:not([data-compact-cover=yes]) .wheelArt .wheelFace {transform-origin:47.5% 50%}
+:root[data-skin=cinta] :is(.wheelArt,.wheelThumb) .wheelOut {transform-origin:50% 100%}
+:root[data-skin=cinta] :is(.wheelArt,.wheelThumb) .wheelIn {transform-origin:50% 0}
+.wheelLabel .wheelFace {transform-origin:0 0}
+:root[data-skin=prisma] .wheelArt {border-radius:0}
+:root[data-skin=prisma] .wheelArt .film {z-index:1}
+/* Los cuatro marcos se quedan en su sitio durante el cambio de pista. */
+:root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) .mixWheel>.skinDecor {opacity:1!important}
+:root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) .wheelArt {background:transparent}
+:root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) .wheelArt .wheelFace>:is(.heroArt,.art) {
+ position:absolute!important;inset:0!important;display:block!important;margin:0!important;
+ width:100%!important;height:100%!important;aspect-ratio:auto!important;max-width:none!important;max-height:none!important;
+ box-shadow:none!important;clip-path:none!important;border:0!important;border-radius:0!important
+}
+@media (prefers-reduced-motion:no-preference) {
+ .wheelPort[data-effect=cyber]:not(.wheelLabel)::before,.wheelPort[data-effect=cyber]:not(.wheelLabel)::after {
+   content:"";position:absolute;inset:0;z-index:1;background:#121213;clip-path:var(--ink-cut,inset(100%))
+ }
+ .wheelPort[data-effect=cyber]:not(.wheelLabel)::after {background:#ff5c46;clip-path:var(--red-cut,inset(100%))}
+ .wheelPort[data-effect=brisa]:not(.wheelLabel) .wheelIn {
+   mask-image:linear-gradient(90deg,transparent 44%,black 57%),
+     radial-gradient(ellipse 10% 36% at 50% 8%,#000 48%,transparent 100%),
+     radial-gradient(ellipse 10% 27% at 48% 43%,#000 41%,transparent 100%),
+     radial-gradient(ellipse 12% 49% at 52% 80%,#000 48%,transparent 100%);
+   mask-repeat:no-repeat;mask-size:300% 100%;mask-position:0 50%
+ }
+ .wheelPort[data-effect=brisa]:not(.wheelLabel)::after {
+   content:"";position:absolute;inset:0;transform:translateX(var(--wind,100%));
+   background:radial-gradient(ellipse 28% 29% at 43% 15%,#fff9e983,transparent 98%),
+     radial-gradient(ellipse 27% 23% at 30% 44%,#f7fbff81,transparent 99%),
+     radial-gradient(ellipse 32% 41% at 42% 85%,#eaf6ff79,transparent 99%)
+ }
+ .wheelPort[data-effect=pixel]:not(.wheelLabel)::after {
+   content:"";position:absolute;inset:0;background:var(--lcd,#c3db95);clip-path:var(--lcd-step,inset(100%))
+ }
+ .wheelPort[data-effect=pixel]:not(.wheelLabel) .wheelIn {z-index:1}
+ /* En Chromium por software, aislar las dos caras del eclipse en capas
+    compuestas puede recortar también el fondo fuera de la orla. */
+ .wheelPort[data-effect=linde]:not(.wheelLabel) .wheelFace {will-change:auto;backface-visibility:visible}
+ .wheelPort[data-effect=linde]:not(.wheelLabel)::after {
+   content:"";position:absolute;inset:0;transform:scale(var(--iris,0));opacity:var(--halo,0);
+   border-radius:50%;border:2px solid #ffe7b8;
+   box-shadow:0 0 0 4px #271528b8,0 0 0 5px #e9ca8bde,0 0 16px #170a28a1
+ }
+ .wheelThumb[data-effect=linde]::after {border-width:1px;box-shadow:0 0 0 2px #271528b8}
+}
+@media (prefers-reduced-motion:reduce) {
+ .wheelFace,.wheelLabel .wheelFace>:last-child {will-change:auto}
+}

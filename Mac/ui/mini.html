@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' blob:; form-action 'none'; base-uri 'none'">
+  <title>Minirreproductor de Ondia</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="mini.css">
+  <link rel="stylesheet" href="scenes.css">
+  <link rel="stylesheet" href="world.css">
+<link rel="stylesheet" href="identity.css"><link rel="stylesheet" href="frame.css">
+
+  <link rel="stylesheet" href="roller.css">
+  <link rel="stylesheet" href="titles.css">
+  <script defer src="icons.js"></script>
+  <script defer src="common.js"></script>
+  <script defer src="scenes.js"></script>
+  <script defer src="roller.js"></script>
+  <script defer src="press.js"></script><script defer src="wings.js"></script><script defer src="sleeves.js"></script><script defer src="mini.js"></script>
+  <script defer src="titles.js"></script>
+<link rel="stylesheet" href="sleeves.css"><link rel="stylesheet" href="mac-win.css"></head>
+<body>
+  <main id="mini" aria-label="Minirreproductor de Ondia">
+    <div class="wash" aria-hidden="true"></div>
+    <div class="track-info">
+      <button id="sleeve" data-act="reveal" title="Abrir Ondia" aria-label="Abrir Ondia"></button>
+      <div class="grow" aria-live="polite">
+        <h1 class="ell" id="track-title"></h1>
+        <p class="ell" id="track-artist"></p>
+      </div>
+      <button id="open" class="ib" data-act="reveal" title="Abrir Ondia" aria-label="Abrir Ondia"></button>
+    </div>
+    <div class="timeline">
+      <span id="elapsed">0:00</span>
+      <input id="scrub" type="range" min="0" max="1" value="0" step="1" aria-label="Posición en la canción" title="Ir a otro punto de la canción">
+      <span id="total">0:00</span>
+    </div>
+    <div class="transport" role="group" aria-label="Controles de reproducción"></div>
+  </main>
+</body>
+</html>

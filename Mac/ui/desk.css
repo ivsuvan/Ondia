@@ -1,0 +1,275 @@
+/* Ajustes y Mi DJ. El índice responde al ancho útil de la columna central. */
+#stage :is(.settingsIndex,.djPage){max-width:975px}
+#stage .deskHead{display:flex;align-items:center;gap:16px;justify-content:space-between;flex-wrap:wrap}
+#stage .deskHead .prefSearch{flex:1 1 202px;max-width:340px;min-width:0;height:40px}
+#stage :is(.deskHead,.djPage .heading,.settingsDetail .heading) h1{
+ font:700 clamp(31px,5.4cqw,44px)/1.06 var(--display);letter-spacing:-.046em
+}
+#settingCount:not(:empty){margin-top:18px;font-size:13px;color:var(--muted)}
+#settingRows{display:grid;grid-template-columns:minmax(0,1fr);column-gap:clamp(20px,4cqw,44px)}
+#settingRows>.empty,#settingRows>.jumpGroup:only-child{grid-column:1/-1}
+#settingRows .jumpGroup{min-width:0}
+#settingRows .jumpGroup>.group{margin:30px 0 8px;color:var(--muted);font-size:11px;letter-spacing:.13em}
+#settingRows .jumpGroup>div{background:none;box-shadow:none;border-radius:0;border:none;counter-reset:entry}
+#settingRows .jumpRow{align-items:center;gap:13px;padding:13px 2px;background:none;min-height:68px;border-top:1px solid var(--line);counter-increment:entry}
+#settingRows .jumpRow:is(:hover,:focus-visible){background:var(--soft)}
+#settingRows .jumpRow:before,#settingRows .jumpRow>svg{display:none}
+#settingRows .jumpIcon{width:26px;background:none;border:0;color:var(--accent);box-shadow:none;flex-shrink:0}
+#settingRows .jumpRow .info :is(b,small){white-space:normal;overflow-wrap:anywhere;line-height:1.3}
+#settingRows .jumpRow .info b{font-size:15px;font-weight:620}
+#settingRows .jumpRow .info small{font-size:12.5px;margin-top:4px}
+#settingRows #beatBadge{margin:0;font-size:12px;white-space:normal;color:var(--accent)}
+#stage .deskBody{min-width:0}
+#stage .deskBody>.card:first-child{margin-top:0}
+#stage .djPage .heading p{font-size:16px;margin-top:4px;overflow-wrap:anywhere}
+#stage .djPage .heading .chip{white-space:normal;text-align:left}
+#stage .djPage .sectionNav{gap:4px}
+#stage .djPage .sectionNav button{height:auto;min-height:39px;padding:6px 9px}
+#stage #studio{overflow-wrap:anywhere}
+#stage #studio .row p{font-size:13px;margin-top:5px}
+#stage #studio h3{font:700 22px/1.16 var(--display);letter-spacing:-.03em}
+#stage #studio blockquote{font-size:15px;line-height:1.52}
+#stage #studio blockquote small{display:block;font:600 12px/1.5 DM;letter-spacing:normal;color:var(--muted);margin-bottom:6px}
+#stage #studio[data-live=off] .bubble{color:var(--muted);background:var(--fog)}
+#stage #studio[data-live=speaking] .bubble{outline:3px solid var(--soft);outline-offset:3px}
+#stage :is(.deskBody,.settingsDetail)>.card>h3{font:700 19px/1.3 var(--display);letter-spacing:-.027em}
+#stage :is(.deskBody,.settingsDetail) .pref{overflow-wrap:anywhere}
+#stage :is(.deskBody,.settingsDetail) .pref>.actions{flex-wrap:wrap;max-width:63%}
+@container (min-width:685px){
+ #settingRows{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container (max-width:684px){
+ #stage .djPage .sectionNav button{padding-inline:4px}
+}
+@container (max-width:432px){
+ #stage .djPage .sectionNav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #stage .djPage .sectionNav button{justify-content:center}
+ #stage .deskHead .prefSearch{max-width:none}
+ #stage :is(.deskBody,.settingsDetail) .pref{flex-wrap:wrap}
+ #stage :is(.deskBody,.settingsDetail) .pref>.actions{max-width:100%}
+}
+/* Original. Mandos en línea, cabina abierta. */
+:root[data-skin=classic] #stage .sectionNav{background:none;padding:0;border-radius:0;border-bottom:1px solid var(--line)}
+:root[data-skin=classic] #stage .sectionNav button{border-radius:0;color:var(--muted);border-bottom:3px solid transparent}
+:root[data-skin=classic] #stage .sectionNav button[aria-current=page]{background:none;box-shadow:none;color:var(--accent);border-color:currentColor}
+:root[data-skin=classic] #stage .sectionNav button:hover{color:var(--text)}
+:root:is([data-skin=classic],[data-skin=surco],[data-skin=pulso]) #stage .deskBody>.card:not(#studio){
+ border:0;background:none;box-shadow:none;padding:20px 0 0;border-radius:0;border-top:1px solid var(--line);margin-bottom:26px
+}
+/* Surco. Un índice de pistas con números y cabeceras de sección en cursiva. */
+:root[data-skin=surco] #stage .deskPage h1{font-weight:400;font-style:italic;font-size:clamp(42px,7cqw,56px)}
+:root[data-skin=surco] #stage :is(#studio blockquote,.deskBody>.card>h3,.settingsDetail>.card>h3){font:400 22px/1.4 var(--editorial)}
+:root[data-skin=surco] #stage #studio blockquote{font-size:17px;font-style:italic}
+:root[data-skin=surco] #settingRows{grid-template-columns:minmax(0,1fr)}
+:root[data-skin=surco] #settingRows .jumpGroup{display:grid;align-items:start;gap:18px;margin-top:30px;border-top:3px double var(--trim)}
+:root[data-skin=surco] #settingRows .jumpGroup>.group{color:var(--accent);font:italic 400 22px/1.25 var(--editorial);text-transform:none;letter-spacing:-.025em;margin:15px 0 0}
+:root[data-skin=surco] #settingRows .jumpRow{gap:18px;padding-block:12px}
+:root[data-skin=surco] #settingRows .jumpRow:first-child{border-top:none}
+:root[data-skin=surco] #settingRows .jumpIcon svg{display:none}
+:root[data-skin=surco] #settingRows .jumpIcon:after{content:counter(entry,decimal-leading-zero);font:400 16px var(--editorial);color:var(--muted)}
+:root[data-skin=surco] #settingRows .jumpRow .info b{font:400 18px/1.12 var(--editorial);letter-spacing:-.02em}
+:root[data-skin=surco] #stage .sectionNav{background:none;box-shadow:none;border-radius:0;padding:0}
+:root[data-skin=surco] #stage .sectionNav button{border-radius:0;font:400 15px/1.2 var(--editorial);letter-spacing:-.02em}
+:root[data-skin=surco] #stage .sectionNav button[aria-current=page]{color:var(--accent);box-shadow:none;background:none;font-style:italic;border-block:1px solid}
+@container(min-width:685px){
+ :root[data-skin=surco] #settingRows .jumpGroup{grid-template-columns:24% minmax(0,1fr)}
+ :root:is([data-skin=surco],[data-skin=cinta]) #stage .deskLayout{display:grid;grid-template-columns:144px minmax(0,1fr);align-items:start;gap:24px}
+ :root:is([data-skin=surco],[data-skin=cinta]) #stage .sectionNav{position:sticky;top:18px;flex-direction:column}
+ :root:is([data-skin=surco],[data-skin=cinta]) #stage .sectionNav button{justify-content:start;min-height:46px}
+ :root[data-skin=surco] #stage .sectionNav button{padding-left:0;font-size:18px}
+}
+/* Pulso. Cartel a dos columnas. */
+:root[data-skin=pulso] #stage .deskPage h1{font-size:clamp(44px,7cqw,62px);letter-spacing:-.025em;text-transform:uppercase}
+:root[data-skin=pulso] #stage :is(.deskHead,.djPage .heading){border-bottom:3px solid;padding-bottom:13px}
+:root[data-skin=pulso] #settingRows{grid-template-columns:1fr}
+:root[data-skin=pulso] #settingRows .group{display:flex;gap:9px;align-items:center;color:var(--accent)}
+:root[data-skin=pulso] #settingRows .group:before{content:'';background:var(--stripe);width:36px;height:9px}
+:root[data-skin=pulso] #settingRows .jumpGroup>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--line)}
+:root[data-skin=pulso] #settingRows .jumpRow{padding:16px 18px 19px;align-items:start}
+:root[data-skin=pulso] #settingRows .jumpRow:nth-child(odd){border-right:1px solid var(--line)}
+:root[data-skin=pulso] #settingRows .jumpRow:nth-child(-n+2){border-top:0}
+:root[data-skin=pulso] #settingRows .jumpRow:last-child:nth-child(odd){grid-column:1/-1;border-right:0}
+:root[data-skin=pulso] #settingRows .jumpIcon{display:none}
+:root[data-skin=pulso] #settingRows .jumpRow .info b,:root[data-skin=pulso] #stage :is(.deskPage section.card>h3,#studio h3){font:700 clamp(21px,3cqw,25px)/1 var(--condensed);letter-spacing:0;text-transform:uppercase}
+:root[data-skin=pulso] #stage .sectionNav button{font:700 17px/1.2 var(--condensed);text-transform:uppercase}
+:root[data-skin=pulso] #stage #studio{background:none;padding:8px 0 0;box-shadow:none;border:none}
+/* Prisma. Texto amplio y controles a la derecha en una superficie por grupo. */
+:root[data-skin=prisma] #stage .deskPage h1{font-weight:400;letter-spacing:-.055em;font-size:clamp(40px,6.4cqw,62px)}
+:root[data-skin=prisma] #settingRows .jumpGroup>div{border:1px solid var(--line);background:var(--fog);border-radius:23px;padding:2px 17px}
+:root[data-skin=prisma] #settingRows .jumpRow:first-child{border-top:none}
+:root[data-skin=prisma] #settingRows .jumpRow:is(:hover,:focus-visible){background:transparent}
+:root[data-skin=prisma] #settingRows .jumpRow:is(:hover,:focus-visible) b{color:var(--accent)}
+:root[data-skin=prisma] #settingRows .jumpGroup>.group{margin-left:13px;color:var(--accent);font:400 18px/1.3 var(--cinema);text-transform:none;letter-spacing:0}
+:root[data-skin=prisma] #settingRows .jumpIcon{order:1}
+:root[data-skin=prisma] #settingRows .jumpRow .info b{font:400 17px/1.18 var(--cinema)}
+:root[data-skin=prisma] #stage :is(.deskBody>.card>h3,.settingsDetail>.card>h3){font-size:22px;font-weight:400}
+/* Cinta. Teclas mecánicas, volumen y lectura de estado en el visor. */
+:root[data-skin=cinta] #stage .deskPage h1{font:400 clamp(30px,4.3cqw,40px)/1.17 var(--instrument);letter-spacing:-.06em}
+:root[data-skin=cinta] #stage :is(.deskBody>.card>h3,.settingsDetail>.card>h3,#studio h3){font-weight:400;font-size:17px}
+:root[data-skin=cinta] #settingRows .jumpGroup>.group{display:flex;align-items:center;gap:8px;font:400 12px/1.3 var(--instrument);letter-spacing:0}
+:root[data-skin=cinta] #settingRows .group:before{content:'';width:10px;height:5px;background:var(--accent)}
+:root[data-skin=cinta] #settingRows .jumpGroup>div{background:var(--panel);border-radius:4px;box-shadow:var(--keyedge)}
+:root[data-skin=cinta] #settingRows .jumpRow{padding-inline:13px}
+:root[data-skin=cinta] #settingRows .jumpIcon{background:var(--bg);width:35px}
+:root[data-skin=cinta] #settingRows .jumpRow .info small{font-family:var(--instrument);font-size:12px}
+/* A la hora de escribir se conserva la tipografía de cada edición. */
+#stage .deskBody #djSoul{font-size:15px;line-height:1.6;min-height:168px;border-radius:var(--round)}
+:root[data-skin=surco] #stage #djSoul{font:400 17px/1.68 var(--editorial);border-block:3px double var(--trim);border-inline:0;background:none;padding-inline:3px;border-radius:0}
+:root[data-skin=prisma] #stage #djSoul{font:400 17px/1.52 var(--cinema);padding:14px 19px}
+:root[data-skin=cinta] #stage #djSoul{font:400 14px/1.58 var(--instrument);color:#d6ffcf;background:#101914;box-shadow:inset 0 2px 6px #000a}
+:root[data-skin=cinta] #stage #djSoul::placeholder{color:#9cbea4}
+:root[data-skin=surco] #settingRows .jumpIcon{box-shadow:none;outline:none}
+@container (min-width:685px){
+ #stage #settingRows #beatBadge{max-width:36%}
+}
+
+/* Cyberpunk. Programa de sala. El inicio de cada bloque y el ajuste activo
+   se reconocen también sin color por el índice y la posición. */
+:root[data-skin=cyber] #stage .deskPage h1{font:400 clamp(47px,9cqw,83px)/.99 Volt,var(--condensed);letter-spacing:.005em;text-transform:uppercase}
+:root[data-skin=cyber] #stage .deskPage :is(.deskHead,.djPage .heading){border-bottom:5px solid var(--accent);align-items:end;padding-block:0 9px}
+:root[data-skin=cyber] #stage .deskPage .prefSearch{border-radius:0;background:var(--panel);border:1px solid var(--line)}
+:root[data-skin=cyber] #stage .deskPage .prefSearch:focus-within{border-color:var(--accent)}
+:root[data-skin=cyber] #settingRows{grid-template-columns:minmax(0,1fr);counter-reset:chapter}
+:root[data-skin=cyber] #settingRows .jumpGroup{display:grid;grid-template-columns:1fr;gap:7px;margin-top:24px}
+:root[data-skin=cyber] #settingRows .jumpGroup>.group{font:400 27px/1.04 Volt,var(--condensed);text-transform:uppercase;color:var(--text);letter-spacing:.018em;display:flex;align-items:baseline;gap:9px;margin:0}
+:root[data-skin=cyber] #settingRows .jumpGroup>.group:before{counter-increment:chapter;content:counter(chapter,decimal-leading-zero);color:var(--accent);font:400 31px/1 Volt,var(--condensed)}
+:root[data-skin=cyber] #settingRows .jumpRow{gap:12px;min-height:58px;padding:11px 4px}
+:root[data-skin=cyber] #settingRows .jumpRow>svg{display:block;color:var(--accent);flex:none}
+:root[data-skin=cyber] #settingRows .jumpIcon{display:none}
+:root[data-skin=cyber] #settingRows .jumpRow .info b{font-size:16px;line-height:1.3}
+:root[data-skin=cyber] #settingRows .jumpRow .info small{font:400 13px/1.38 var(--instrument);letter-spacing:-.02em}
+:root[data-skin=cyber] #settingRows .jumpRow:is(:focus-visible,:hover){color:var(--accent);background:none}
+:root[data-skin=cyber] #stage .deskPage :is(.chip,select,.switch,.mixNote,#djSoul,.bubble,.jumpRow,.sectionNav button,.sectionNav),:root[data-skin=cyber] #stage .deskPage .switch:after{border-radius:0;box-shadow:none}
+:root[data-skin=cyber] #stage .sectionNav{padding:0;background:none;border:1px solid var(--line);gap:0}
+:root[data-skin=cyber] #stage .sectionNav button{color:var(--text);font:400 21px/1.1 Volt,var(--condensed);letter-spacing:.018em}
+:root[data-skin=cyber] #stage .sectionNav button[aria-current=page]{background:var(--accent);color:var(--onaccent)}
+:root[data-skin=cyber] #stage .deskPage .card{border:0;border-top:1px solid var(--line);border-radius:0;padding:19px 0 0;box-shadow:none;background:none}
+:root[data-skin=cyber] #stage .deskPage .card h3{font:400 29px/1.08 Volt,var(--condensed);letter-spacing:.015em}
+:root[data-skin=cyber] #stage .deskPage .card h3 svg{display:none}
+:root[data-skin=cyber] #stage #studio{border-top:0;padding:7px 0 2px}
+:root[data-skin=cyber] #stage #studio .bubble{height:48px;width:48px;background:var(--text);color:var(--bg)}
+:root[data-skin=cyber] #stage #studio .row p{font:400 13px/1.46 var(--instrument)}
+:root[data-skin=cyber] #stage #studio .chip{font:400 20px/1.15 Volt,var(--condensed);letter-spacing:.014em;padding:10px 16px}
+:root[data-skin=cyber] #stage #djSoul{font:400 14px/1.66 var(--instrument);background:var(--panel);padding:15px}
+@container(min-width:660px){
+:root[data-skin=cyber] #settingRows .jumpGroup{grid-template-columns:minmax(147px,24%) minmax(0,1fr);gap:25px;align-items:start;margin-top:30px}
+:root[data-skin=cyber] #settingRows .jumpGroup>.group{flex-direction:column;gap:6px}
+:root[data-skin=cyber] #settingRows .jumpGroup>.group:before{font-size:clamp(56px,8cqw,86px)}
+:root[data-skin=cyber] #stage #studio{display:grid;grid-template-columns:1fr auto;gap:22px;align-items:center}
+:root[data-skin=cyber] #stage #studio>.actions{margin:0;max-width:252px}
+:root[data-skin=cyber] #stage #studio>blockquote{grid-column:1/-1}
+}
+@container(max-width:530px){
+:root[data-skin=cyber] #stage .sectionNav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+:root[data-skin=cyber] #modal{border-radius:0;border-top:4px solid var(--accent)}
+:root[data-skin=cyber] #modal .title h2{font:400 30px/1.1 Volt,var(--condensed);letter-spacing:.016em}
+:root[data-skin=cyber] #modal .menurow{border-radius:0;min-height:42px;border-bottom:1px solid var(--line)}
+
+/* Brisa. La ilustración tiene su propio espacio. La lectura comienza debajo. */
+:root[data-skin=brisa] #stage .deskPage :is(.deskHead,.djPage .heading){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:18px 14px;margin-inline:calc(-1 * var(--pad));padding-inline:var(--pad)}
+:root:where([style*="--playing-art"])[data-skin=brisa] #stage .deskPage :is(.deskHead,.djPage .heading):before{content:'';grid-column:1/-1;height:clamp(86px,17cqw,180px);margin-top:calc(-1 * clamp(23px,4.7cqw,39px));margin-inline:calc(-1 * var(--pad));background:var(--artwork) center 50%/cover}
+:root[data-skin=brisa] #stage .deskHead .prefSearch{width:min(31cqw,290px);background:var(--panel);border-radius:23px}
+:root[data-skin=brisa] #stage .deskPage h1{font:italic 400 clamp(35px,6.3cqw,55px)/1.16 var(--editorial);letter-spacing:-.052em}
+:root[data-skin=brisa] #stage .djPage .heading p{font:700 17px/1.3 var(--friendly)}
+:root[data-skin=brisa] #settingRows .jumpGroup>.group{color:var(--accent);font:italic 400 23px/1.23 var(--editorial);letter-spacing:-.03em;text-transform:none;margin:25px 0 7px;padding-bottom:9px;border-bottom:1px solid var(--line)}
+:root[data-skin=brisa] #settingRows .jumpRow{border:none;min-height:64px;padding-block:11px}
+:root[data-skin=brisa] #settingRows .jumpRow .info b{font:700 17px/1.22 var(--friendly)}
+:root[data-skin=brisa] #settingRows .jumpRow .info small{font-size:14px}
+:root[data-skin=brisa] #settingRows .jumpRow:is(:hover,:focus-visible){background:none;color:var(--accent)}
+:root[data-skin=brisa] #settingRows .jumpIcon{color:var(--accent);background:none}
+:root[data-skin=brisa] #stage .deskPage .sectionNav{padding:0;gap:6px;background:none}
+:root[data-skin=brisa] #stage .deskPage .sectionNav button{background:none;font:700 15px/1.27 var(--friendly);border-radius:26px}
+:root[data-skin=brisa] #stage .deskPage .sectionNav button[aria-current=page]{background:var(--accent);color:var(--onaccent);box-shadow:none}
+:root[data-skin=brisa] #stage .deskPage .card{background:none;border:0;box-shadow:none;padding:11px 0 0}
+:root[data-skin=brisa] #stage .deskPage .card h3{font:italic 400 24px/1.2 var(--editorial);letter-spacing:-.04em}
+:root[data-skin=brisa] #stage .deskPage #studio{padding:20px;background:var(--panel);border-radius:18px}
+:root[data-skin=brisa] #stage .deskPage #studio .chip,:root[data-skin=brisa] #stage .deskPage .heading .chip{border-radius:24px}
+:root[data-skin=brisa] #stage .deskPage .pref b{font:700 16px/1.24 var(--friendly)}
+:root[data-skin=brisa] #stage #djSoul{font:400 16px/1.56 DM,sans-serif;padding:16px 18px;border-radius:15px;background:var(--panel)}
+@container(max-width:563px){
+:root[data-skin=brisa] #stage .deskPage .deskHead{grid-template-columns:minmax(0,1fr)}
+:root[data-skin=brisa] #stage .deskHead .prefSearch{width:100%;max-width:none}
+:root[data-skin=brisa] #stage .deskPage .sectionNav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+:root[data-skin=brisa] #stage .djPage .heading .chip{max-width:39cqw}
+}
+:root[data-skin=brisa] #modal{border-radius:17px}
+:root[data-skin=brisa] #modal .title h2{font:italic 400 24px/1.22 var(--editorial);letter-spacing:-.04em}
+:root[data-skin=brisa] #modal .menurow{border-radius:20px;min-height:40px;font:700 15px/1.27 var(--friendly)}
+
+/* 8 bits. La pantalla LCD agrupa los datos informativos y las teclas
+   físicas mantienen un relieve coherente en toda la consola. */
+:root[data-skin=pixel] #stage .deskPage{--key-depth:0 3px #1315205e,inset 0 1px #fff3;--berry-key:#a21e50}
+:root[data-skin=pixel] #stage .deskPage h1{font:400 clamp(19px,3.8cqw,28px)/1.44 Chip,var(--instrument);letter-spacing:.01em;text-transform:uppercase;overflow-wrap:anywhere}
+:root[data-skin=pixel] #stage .deskPage :is(.deskHead,.djPage .heading){border:7px solid #343637;border-radius:10px 10px 27px 10px;background:var(--lcd);color:var(--lcd-ink,#112f2a);padding:17px 19px;box-shadow:inset 0 3px 5px #20372054,0 1px 1px #fff5}
+:root[data-skin=pixel] #stage .deskHead .prefSearch{border:1px solid;border-radius:4px;background:none;color:inherit;max-width:286px}
+:root[data-skin=pixel] #stage .deskHead .prefSearch input{color:inherit}
+:root[data-skin=pixel] #stage .deskHead .prefSearch input::placeholder{color:inherit;opacity:1}
+:root[data-skin=pixel] #stage .deskHead .prefSearch:focus-within{outline:2px solid var(--lcd-ink);outline-offset:2px}
+:root[data-skin=pixel] #stage .djPage .heading :is(.chip,p){font:400 14px/1.38 var(--instrument);color:inherit}
+:root[data-skin=pixel] #stage .djPage .heading .chip{background:none;border-radius:4px;border:1px solid}
+:root[data-skin=pixel] #stage .djPage .heading .chip:focus-visible{outline-color:var(--lcd-ink)}
+:root[data-skin=pixel] #settingRows .jumpGroup>.group{font:400 15px/1.4 var(--instrument);letter-spacing:.045em;color:var(--text);margin-top:24px}
+:root[data-skin=pixel] #settingRows .jumpGroup>div{background:var(--panel);border-radius:7px 7px 24px 7px;padding-inline:15px;border:1px solid var(--line);box-shadow:var(--key-depth)}
+:root[data-skin=pixel] #settingRows .jumpRow{min-height:63px;gap:12px;padding-block:11px}
+:root[data-skin=pixel] #settingRows .jumpRow:first-child{border-top:0}
+:root[data-skin=pixel] #settingRows .jumpRow .info b{font:400 15px/1.3 var(--instrument);letter-spacing:-.034em}
+:root[data-skin=pixel] #settingRows .jumpIcon{width:21px;height:21px}
+:root[data-skin=pixel] #stage .deskPage .sectionNav{background:none;padding:0;gap:9px}
+:root[data-skin=pixel] #stage .deskPage .sectionNav button,:root[data-skin=pixel] #stage #studio .chip{
+ font:400 14px/1.26 var(--instrument);letter-spacing:-.05em;border:1px solid var(--line);border-radius:6px;
+ background:var(--panel);color:var(--text);box-shadow:var(--key-depth)
+}
+:root[data-skin=pixel] #stage .deskPage .sectionNav button[aria-current=page],:root[data-skin=pixel] #stage #studio .chip.primary{background:var(--berry-key);border-color:transparent;color:#fff}
+:root[data-skin=pixel] #stage .deskPage :is(.sectionNav button,#studio .chip):active{translate:0 2px;box-shadow:inset 0 2px 3px #0003}
+:root[data-skin=pixel] #stage .deskPage :is(.sectionNav button,#studio .chip):is(:hover,:focus-visible){border-color:var(--text)}
+:root[data-skin=pixel] #stage .deskPage .card{border:none;border-top:1px solid var(--line);border-radius:0;box-shadow:none;background:none;padding:19px 0 0}
+:root[data-skin=pixel] #stage .deskPage .card h3{font:400 17px/1.32 var(--instrument);letter-spacing:-.015em;text-transform:uppercase}
+:root[data-skin=pixel] #stage .deskPage #studio{border:0;padding:10px 0 4px}
+:root[data-skin=pixel] #stage .deskPage #studio .bubble{width:38px;height:38px;border-radius:50%;background:var(--berry-key);color:#fff}
+:root[data-skin=pixel] #stage .deskPage #studio blockquote,:root[data-skin=pixel] #stage .deskBody #djSoul{font:400 15px/1.54 var(--instrument);border-radius:6px;background:var(--lcd);color:var(--lcd-ink,#112f2a);padding:14px;box-shadow:inset 0 2px 4px #0004}
+:root[data-skin=pixel] #stage .deskPage #studio blockquote small,:root[data-skin=pixel] #stage #djSoul::placeholder{color:var(--lcd-ink,#112f2a)}
+@container(max-width:635px){
+:root[data-skin=pixel] #stage .deskPage .sectionNav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+:root[data-skin=pixel] #stage .deskHead .prefSearch{max-width:none}
+}
+:root[data-skin=pixel] #modal{border-radius:9px 9px 26px 9px}
+:root[data-skin=pixel] #modal .title h2{font:400 16px/1.44 Chip,var(--instrument);letter-spacing:.015em;text-transform:uppercase}
+:root[data-skin=pixel] #modal .menurow{border-radius:6px;min-height:41px;font:400 14px/1.3 var(--instrument);letter-spacing:-.04em}
+
+/* Linde. Índice del cancionero con emblemas redondos y columnas de texto. */
+:root[data-skin=linde] #stage .deskPage h1{font:700 clamp(45px,7.6cqw,70px)/1.06 Elder,serif;letter-spacing:-.035em;text-align:center}
+:root[data-skin=linde] #stage .deskHead,:root[data-skin=linde] #stage .deskPage.djPage .heading{display:flex;flex-direction:column;gap:13px;align-items:center;justify-content:center;text-align:center}
+:root[data-skin=linde] #stage .deskHead .prefSearch{border-radius:0;border-width:0 0 1px;padding-inline:2px;background:none;color:var(--muted);width:min(100%,365px);max-width:none;flex:none}
+:root[data-skin=linde] #stage .djPage .heading p{font:italic 400 18px/1.3 var(--editorial)}
+:root[data-skin=linde] #stage .djPage .heading .chip{font:700 19px Elder,serif;color:var(--accent);background:none;padding:0}
+:root[data-skin=linde] #stage .djPage .heading .chip svg{width:33px;height:33px;padding:7px;border:1px solid var(--line);border-radius:50%}
+:root[data-skin=linde] #settingRows{column-gap:clamp(37px,6cqw,60px)}
+:root[data-skin=linde] #settingRows .jumpGroup>.group{display:flex;align-items:center;justify-content:center;gap:16px;color:var(--accent);font:italic 400 22px/1.3 var(--editorial);text-transform:none;letter-spacing:-.025em}
+:root[data-skin=linde] #settingRows .jumpGroup>.group:after,:root[data-skin=linde] #settingRows .jumpGroup>.group:before{content:'';height:1px;background:var(--line);flex:1}
+:root[data-skin=linde] #settingRows .jumpRow{border:0;gap:15px;padding:12px 1px;min-height:64px}
+:root[data-skin=linde] #settingRows .jumpRow .info b{font:700 21px/1.1 Elder,serif;letter-spacing:-.015em}
+:root[data-skin=linde] #settingRows .jumpRow .info small{font-size:13.5px;margin-top:4px}
+:root[data-skin=linde] #settingRows .jumpIcon{width:42px;height:42px;background:none;color:var(--accent);border-radius:50%;border:1px solid var(--line)}
+:root[data-skin=linde] #settingRows .jumpRow:is(:hover,:focus-visible){background:none;color:var(--accent)}
+:root[data-skin=linde] #settingRows .jumpRow:is(:hover,:focus-visible) .jumpIcon{background:var(--accent);color:var(--onaccent)}
+:root[data-skin=linde] #stage .deskPage .sectionNav{gap:5px;background:none;padding:0;border-radius:0;border-block:1px solid var(--line)}
+:root[data-skin=linde] #stage .deskPage .sectionNav button{border-radius:0;color:var(--muted);font:700 19px/1.2 Elder,serif}
+:root[data-skin=linde] #stage .deskPage .sectionNav button[aria-current=page]{color:var(--accent);background:none;box-shadow:inset 0 -2px currentColor}
+:root[data-skin=linde] #stage .deskPage .card{background:none;box-shadow:none;border:0;padding:12px 0 0}
+:root[data-skin=linde] #stage .deskPage .card h3{font:700 27px/1.15 Elder,serif;letter-spacing:-.02em}
+:root[data-skin=linde] #stage .deskPage #studio .bubble{width:48px;height:48px;background:none;border:1px solid var(--line);color:var(--accent);border-radius:50%}
+:root[data-skin=linde] #stage .deskPage #studio blockquote{font:italic 400 18px/1.56 var(--editorial);text-align:center;padding:18px 25px}
+:root[data-skin=linde] #stage #djSoul{font:400 17px/1.67 var(--editorial);background:none;border-radius:0;border-inline:0;border-block:1px solid var(--line);padding:12px 3px}
+@container(min-width:710px){
+:root[data-skin=linde] #stage .deskPage .deskLayout{display:grid;grid-template-columns:162px minmax(0,1fr);column-gap:clamp(26px,5cqw,50px);align-items:start}
+:root[data-skin=linde] #stage .deskPage .sectionNav{position:sticky;top:20px;flex-direction:column;border-bottom:0;gap:0}
+:root[data-skin=linde] #stage .deskPage .sectionNav button{justify-content:start;border-bottom:1px solid var(--line);min-height:50px;font-size:20px}
+}
+@container(max-width:530px){
+:root[data-skin=linde] #stage .deskPage .sectionNav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+:root[data-skin=linde] #modal{border-radius:5px;border:1px solid var(--line)}
+:root[data-skin=linde] #modal .title h2{font:700 26px/1.18 Elder,serif}
+:root[data-skin=linde] #modal .menurow{min-height:43px;border-radius:0}
+:root[data-skin=linde] #modal .menurow svg{color:var(--accent)}

@@ -1,0 +1,294 @@
+/* La chapa violeta comparte el relieve de los tres módulos de escucha. */
+:root[data-skin=winamp]{
+ --wa-face:#35354f;--wa-edge:#74748d;--wa-base:#222238;--wa-tint:#10101c;--wa-black:#080811;
+ --wa-bevel:inset 1px 1px var(--wa-edge),inset -1px -1px var(--wa-black),inset 2px 2px #4e4e67,inset -2px -2px #1c1c2a;
+ --wa-sink:inset 1px 1px #05050c,inset -1px -1px var(--wa-edge),inset 2px 2px #151524;
+ --wa-raised:inset 1px 1px #f4f6ff,inset -1px -1px #252731,inset 2px 2px #d5d9e3,inset -2px -2px #747c90,0 0 0 1px #171823;
+ --wa-gold:repeating-linear-gradient(to bottom,#3f331b 0 1px,#fbdfa0 1px 2px,#ba883f 2px 3px,#191928 3px 4px);
+ --wa-silver:linear-gradient(#cdd3e0,#a8afc2);--wa-name:Chip,"Courier New",monospace;
+ --wa-screen:#00ff00;--wa-active:#0000aa;--wa-key:#1b2233;
+ --bg:#181827;--panel:var(--wa-face);--sidebar:var(--wa-face);--bar:var(--wa-face);--card:#292941;--soft:#383863;
+ --text:#e2e4ed;--muted:#c0c4d2;--faint:#a5a6bf;--line:#52526b;--fog:#28283e;--shadow:none;
+ --display:Tahoma,Geneva,Arial,sans-serif;--round:0px;--onaccent:#060609;
+ --w:clamp(144px,14vw,196px);--q:clamp(241px,23vw,324px);--dock:88px;
+}
+:root[data-skin=winamp][data-accent=auto]{--accent:#f1ce7b!important}
+:root[data-skin=winamp][data-theme=light]{
+ --wa-face:#c0c0cb;--wa-edge:#f1f1ff;--wa-base:#a7a7ba;--wa-tint:#9b9bad;--wa-black:#39394a;
+ --wa-bevel:inset 1px 1px #fafaff,inset -1px -1px #38384b,inset 2px 2px #d8d8e7,inset -2px -2px #757592;
+ --bg:#adafc0;--card:#d2d3dd;--soft:#cdcede;--text:#101025;--muted:#303043;--faint:#3c3e54;
+ --line:#89899f;--fog:#b1b2c4;--onaccent:#fff
+}
+:root[data-skin=winamp][data-accent=auto][data-theme=light]{--accent:#222477!important}
+:root[data-skin=winamp] body{font-family:var(--display);font-size:13px}
+:root[data-skin=winamp] :is(#shell,#modal,#audioPicker,#mini) :is(button,input,select,textarea,[tabindex]):focus-visible{
+ outline:2px solid #ffd362;outline-offset:-3px
+}
+:root[data-skin=winamp] :is(#shell,#modal,#mini) :is(button,input,select,textarea){transition:none}
+:root[data-skin=winamp] #shell{grid-template-rows:55px minmax(0,1fr) var(--dock)}
+:root[data-skin=winamp] #shell:has(#stage[data-page=radio]){
+ grid-template-columns:var(--w) minmax(0,1fr);grid-template-rows:55px minmax(0,1fr);
+ grid-template-areas:'rail bar' 'rail stage'
+}
+:root[data-skin=winamp] #shell:has(#stage[data-page=radio]) :is(#upcoming,#transport,#utilities [data-act=queue]){display:none}
+:root[data-skin=winamp] #shell #stage[data-page=radio]{
+ background:#151522;min-width:0;min-height:0;padding:0;overflow:auto
+}
+:root[data-skin=winamp] :is(#rail,#bar,#upcoming,#transport,#stage:not([data-page=radio]),#modal,#audioPicker,#toast){
+ background:var(--wa-face);color:var(--text);box-shadow:var(--wa-bevel);border:0;border-radius:0
+}
+:root[data-skin=winamp] #shell #bar{padding:0 12px;gap:12px}
+:root[data-skin=winamp] #bar #navbuttons,
+:root[data-skin=winamp] #bar #utilities,
+:root[data-skin=winamp] #bar #audioTools{gap:2px}
+:root[data-skin=winamp] #shell #bar #find,
+:root[data-skin=winamp] #stage .deskHead .prefSearch{
+ height:33px;padding:0 8px;gap:6px;border-radius:0;box-shadow:var(--wa-sink);border:0;background:#000;color:var(--wa-screen)
+}
+:root[data-skin=winamp] #bar #find input,
+:root[data-skin=winamp] #stage .deskHead .prefSearch input{
+ font:13px/1.3 var(--display);background:none;color:inherit;padding:0 4px;caret-color:#fff
+}
+:root[data-skin=winamp] #shell :is(#find,.prefSearch) input::placeholder{color:#8fcb95;opacity:1}
+:root[data-skin=winamp] #shell #find kbd{
+ border-radius:0;color:white;background:#20212f;border:1px solid #55576e;font:11px/1.35 var(--instrument)
+}
+:root[data-skin=winamp] #shell #rail{padding:0 7px;overflow:hidden}
+:root[data-skin=winamp] #rail .topgap{min-height:49px}
+:root[data-skin=winamp] #shell #brand{
+ font:400 15px/1.1 var(--wa-name);letter-spacing:1px;text-transform:uppercase;
+ color:white;background:#292941;padding:5px 5px 4px;margin:0 0 6px;text-shadow:1px 1px #000;
+ display:flex;align-items:center;justify-content:center;gap:6px;box-shadow:var(--wa-sink)
+}
+:root[data-skin=winamp] #brand>svg{display:none}
+:root[data-skin=winamp] #shell :is(#brand,.heading h1,.deskHead h1,.qtop h2,.card>h3,.modalBody h3,#links .group)::after,
+:root[data-skin=winamp] #shell :is(#brand,.heading h1,.deskHead h1,.qtop h2,#links .group)::before,
+:root[data-skin=winamp] :is(#modal .title,#audioPicker header) h2::after{
+ content:"";height:11px;flex:auto;background:var(--wa-gold);min-width:8px
+}
+:root[data-skin=winamp] #shell #rail .group{
+ display:flex;align-items:center;justify-content:center;gap:5px;line-height:1.2;
+ font:600 10.5px/1 var(--display);letter-spacing:.065em;color:var(--text);margin:14px 1px 7px;text-transform:uppercase
+}
+:root[data-skin=winamp] #shell #rail .navlink{
+ display:flex;align-items:center;justify-content:flex-start;gap:7px;border-radius:0;box-shadow:var(--wa-bevel);
+ background:var(--wa-face);padding:0 8px;color:var(--text);height:34px;
+ font:600 12.5px/1.25 var(--display);margin:0
+}
+:root[data-skin=winamp] #shell #rail .listShelf{display:none}
+:root[data-skin=winamp] #shell #rail .navlink svg{width:16px;height:16px;flex:none}
+:root[data-skin=winamp] #shell #rail .navlink:hover{background:var(--wa-base)}
+:root[data-skin=winamp] #shell #rail .navlink.active{
+ color:var(--wa-screen);background:#020205;box-shadow:var(--wa-sink)
+}
+:root[data-skin=winamp] #shell #railbottom{border:0;padding:7px 0}
+:root[data-skin=winamp] #shell #lists{overflow:auto;padding:0 0 9px;margin:2px 0 0}
+:root[data-skin=winamp] #shell #lists .listIndex .group{justify-content:space-between;margin:9px 4px 2px}
+:root[data-skin=winamp] #lists .listIndex .group button.ib{margin:0;width:28px;height:28px}
+:root[data-skin=winamp] :is(#shell,#mini) :is(.art,.art img,.info,.tag),
+:root[data-skin=winamp] :is(#modal,.modalBody) .art{border-radius:0;box-shadow:none}
+:root[data-skin=winamp] #shell :is(#upcoming,#stage:not([data-page=radio]),#transport) .art{outline:1px solid #09090d}
+:root[data-skin=winamp] :is(#shell,#modal,#audioPicker,#mini) button:not(:disabled):active{transform:none}
+:root[data-skin=winamp] #shell :is(#rail,#bar,#upcoming,#stage:not([data-page=radio]),#transport) :is(.chip,.ghost,.sectionNav button,.tab,.ol-btn,.ol-icon),
+:root[data-skin=winamp] #shell :is(#bar,#upcoming .qtop,#upcoming .qfoot,#transport) .ib,
+:root[data-skin=winamp] :is(#mini,#audioPicker,#modal) :is(.ib,.chip,#castScan,#castStop,#castClose,.ol-btn){
+ border:0;border-radius:0;box-shadow:var(--wa-raised);color:var(--wa-key);background:var(--wa-silver);text-shadow:0 1px #fff5;
+ font:600 12px/1.2 var(--display);transition:none
+}
+:root[data-skin=winamp] #shell :is(#bar,#upcoming .qtop,#upcoming .qfoot,#transport) .ib{
+ width:35px;height:32px;min-width:30px;margin:0;flex-shrink:0
+}
+:root[data-skin=winamp] #shell :is(#bar,#upcoming,#stage:not([data-page=radio]),#transport) button:is(.chip,.ib,.tab,.ol-btn,.ol-icon,.ghost):not(:disabled):hover,
+:root[data-skin=winamp] :is(#modal,#mini,#audioPicker) :is(.ib,.chip,#castScan,#castStop):not(:disabled):hover{filter:brightness(1.13)}
+:root[data-skin=winamp] #shell :is(#bar,#upcoming,#stage:not([data-page=radio]),#transport) :is(.ib,.tab,.chip,.sectionNav button,.ol-btn):is(:active,.active,.selected,[aria-current=page],[aria-pressed=true],[aria-expanded=true]),
+:root[data-skin=winamp] :is(#mini,#modal,#audioPicker) :is(.ib,.chip):is(:active,[aria-pressed=true],.live){
+ background:#222331;box-shadow:var(--wa-sink);color:var(--wa-screen);text-shadow:none
+}
+:root[data-skin=winamp] :is(#transport,#mini) :is(.active,[aria-pressed=true])::after,
+:root[data-skin=winamp] #shell .collection .tab::after{display:none}
+:root[data-skin=winamp] #bar button#sendAudio[aria-expanded=true],:root[data-skin=winamp] #bar button#sendAudio.transmitting{color:var(--wa-screen);background:#000}
+:root[data-skin=winamp] #shell #stage:not([data-page=radio]){padding:4px;overflow:auto}
+:root[data-skin=winamp] #shell #stage .page{padding:6px 6px 18px;max-width:none;min-height:100%}
+:root[data-skin=winamp] #shell #stage :is(.heading,.deskHead){
+ width:100%;margin:0 0 10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap
+}
+:root[data-skin=winamp] #shell #stage :is(.heading>div:first-child,.deskHead>h1){flex:1 1 152px;min-width:0}
+:root[data-skin=winamp] #shell #stage :is(.heading,.deskHead) h1,
+:root[data-skin=winamp] #shell #upcoming .qtop h2,
+:root[data-skin=winamp] :is(#modal .title,#audioPicker header) h2{
+ font:400 13px/1.35 var(--wa-name);text-transform:uppercase;display:flex;align-items:center;gap:7px;
+ letter-spacing:.03em;color:white;background:#292941;text-shadow:1px 1px #000;padding:5px 6px;margin:0;
+ box-shadow:var(--wa-sink)
+}
+:root[data-skin=winamp] #stage .heading p{font-size:12px;margin:6px 2px 0}
+:root[data-skin=winamp] #shell #stage .collection .tabs{border:0;margin:6px 0;gap:6px}
+:root[data-skin=winamp] #shell #stage .collection .tabs .row{gap:2px}
+:root[data-skin=winamp] #shell #stage .collection .tabs .tab{height:30px;padding:5px 10px}
+:root[data-skin=winamp] #shell #stage .collection .tabs select{font-size:12px;max-width:100%;min-height:30px}
+:root[data-skin=winamp] #shell :is(.tracklist,.qscroll,.albums,.ol-scroll,#settingRows,.sourceList,.skinGallery){
+ background:#000;box-shadow:var(--wa-sink);color:var(--wa-screen);margin:0;border:0;border-radius:0;padding:5px;
+ --text:#00ff00;--muted:#afd8ab;--faint:#96b893;--soft:#181a42;--line:#28283f;--accent:#ffdc80;--onaccent:#111;
+ color-scheme:dark
+}
+:root[data-skin=winamp] #shell #stage .tracklist{counter-reset:catalog;min-height:36vh}
+:root[data-skin=winamp] #shell .srow,
+:root[data-skin=winamp] #shell #upcoming .qscroll .srow{
+ padding:4px 6px;gap:9px;min-height:39px;border:0;border-radius:0;background:none;color:var(--wa-screen);line-height:1.2
+}
+:root[data-skin=winamp] #shell .srow .art{width:31px;height:31px}
+:root[data-skin=winamp] #shell .srow :is(.ib,.albumTitle,.tail,.catalogDuration,.info small,.info b){font-family:var(--display);font-size:12px;color:inherit}
+:root[data-skin=winamp] #shell .srow :is(.info b,.info small){font-weight:500;line-height:1.32}
+:root[data-skin=winamp] #shell .srow :is(.info small,.albumTitle){color:var(--muted)}
+:root[data-skin=winamp] #shell .srow:is(:hover,:focus-within){background:#151549}
+:root[data-skin=winamp] #shell .srow.current,
+:root[data-skin=winamp] #shell #upcoming .qscroll .srow.current{
+ background:var(--wa-active);color:white;--muted:#d0d4ff;--text:white;--accent:white
+}
+:root[data-skin=winamp] #shell :is(.srow.drop,#upcoming .qscroll .srow.drop){box-shadow:inset 0 2px #fac755}
+:root[data-skin=winamp] #shell #stage .song::before{
+ content:counter(catalog) ".";text-align:right;width:3.3ch;flex:none;font:12px/1 var(--instrument)
+}
+:root[data-skin=winamp] #shell #upcoming .qscroll .trackNumber{
+ display:inline-block;color:inherit;font:11px/1.1 var(--instrument);text-align:right
+}
+:root[data-skin=winamp] #shell #upcoming{padding:0 8px;min-width:0}
+:root[data-skin=winamp] #shell #upcoming .qtop{padding:10px 0 7px;gap:6px}
+:root[data-skin=winamp] #shell #upcoming .qtop>div{flex:1;min-width:0}
+:root[data-skin=winamp] #shell #upcoming .qtop small{margin:5px 0 0;font-size:12px}
+:root[data-skin=winamp] #shell #upcoming .qscroll .group{
+ margin:7px 0 2px;padding:4px 5px;background:#1f1f32;color:#e4e5f4;letter-spacing:.05em;font-size:10px
+}
+:root[data-skin=winamp] #shell #upcoming .qscroll .srow{gap:6px;padding-inline:3px}
+:root[data-skin=winamp] #shell #upcoming .qscroll .srow .art{width:28px;height:28px}
+:root[data-skin=winamp] #shell #upcoming .qfoot{padding:6px 0 10px;gap:4px}
+:root[data-skin=winamp] #shell #upcoming #mixDock{margin:4px 0;padding:6px 1px;border-radius:0;border:0}
+:root[data-skin=winamp] #shell #upcoming #mixDock .meter{border-radius:0;background:transparent}
+:root[data-skin=winamp] #shell #transport{
+ grid-template-columns:minmax(178px,1fr) minmax(230px,1.52fr) minmax(210px,1fr);padding:8px 12px;gap:15px
+}
+:root[data-skin=winamp] #shell #transport .dockArt{
+ color:var(--wa-screen);background:#000;box-shadow:var(--wa-sink);padding:5px 6px;gap:10px;border-radius:0;
+ --muted:#b3dfab;--text:var(--wa-screen)
+}
+:root[data-skin=winamp] #shell #transport .dockArt .art{height:46px;width:46px}
+:root[data-skin=winamp] #shell #transport .dockArt .info b{font:400 12px/1.35 var(--wa-name)}
+:root[data-skin=winamp] #shell #transport .dockArt .ib{background:none;box-shadow:none;color:inherit}
+:root[data-skin=winamp] #shell #transport .dockArt .favorite{color:#f7d15c}
+:root[data-skin=winamp] #shell #transport .deck,
+:root[data-skin=winamp] #shell #transport .extra{gap:2px}
+:root[data-skin=winamp] #shell #transport .deck .ib{width:42px}
+:root[data-skin=winamp] #shell #transport #volume{margin-left:7px}
+:root[data-skin=winamp] :is(#shell #transport,#mini) .timeline{
+ color:var(--wa-screen);font:400 11px/1.1 var(--wa-name);max-width:540px;gap:7px;background:black;
+ padding:3px 8px;box-shadow:var(--wa-sink)
+}
+:root[data-skin=winamp] :is(#transport,#mini,#stage:not([data-page=radio]),#modal) input[type=range]{
+ background:none;box-shadow:none;border:0;height:20px;appearance:none
+}
+:root[data-skin=winamp] :is(#transport,#mini,#stage:not([data-page=radio]),#modal) input[type=range]::-webkit-slider-runnable-track{
+ height:8px;border-radius:0;background:linear-gradient(90deg,#d9ab4e var(--value),#1a1b2d var(--value));box-shadow:var(--wa-sink)
+}
+:root[data-skin=winamp] :is(#transport,#mini,#stage:not([data-page=radio]),#modal) input[type=range]::-webkit-slider-thumb{
+ -webkit-appearance:none;width:15px;height:14px;margin-top:-3px;border-radius:0;background:var(--wa-silver);box-shadow:var(--wa-raised);opacity:1
+}
+:root[data-skin=winamp] :is(#transport,#mini) input[type=range]:disabled::-webkit-slider-thumb{opacity:0}
+:root[data-skin=winamp] #mini #open svg{color:inherit}
+:root[data-skin=winamp] #mini #open:not(.live){color:var(--wa-key)}
+:root[data-skin=winamp] #shell #stage .collection{display:flex;flex-direction:column}
+:root[data-skin=winamp] #shell #stage .collection .tracklist{flex:auto}
+:root[data-skin=winamp] #shell #stage #settingRows{
+ margin-top:8px;column-gap:8px;padding:8px;grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr))
+}
+:root[data-skin=winamp] #shell #settingRows .jumpGroup>.group{
+ background:#24243a;font:400 11px/1.35 var(--wa-name);color:#e2e4ed;letter-spacing:.04em;margin:4px 0;padding:4px 8px
+}
+:root[data-skin=winamp] #shell #settingRows .jumpRow{
+ gap:10px;padding:7px;min-height:54px;border:0;border-bottom:1px solid var(--line);border-radius:0;color:var(--text)
+}
+:root[data-skin=winamp] #shell #settingRows .jumpIcon{color:#c3c6d9;border-radius:0}
+:root[data-skin=winamp] #shell #settingRows .jumpRow .info b{font:500 14px/1.25 var(--display)}
+:root[data-skin=winamp] #shell #settingRows .jumpRow .info small{font-size:12px}
+:root[data-skin=winamp] #shell #settingRows .jumpRow:is(:hover,:focus-visible),
+:root[data-skin=winamp] #shell .editions .skinOption:is(:hover,:focus-visible,[aria-pressed=true]){
+ background:var(--wa-active);--text:#fff;--muted:#dbdee7
+}
+:root[data-skin=winamp] #shell #stage .card,
+:root[data-skin=winamp] #shell #stage .sourcecard{
+ margin:8px 0;padding:12px 14px;border:0;border-radius:0;box-shadow:var(--wa-bevel);background:var(--card)
+}
+:root[data-skin=winamp] #shell #stage .card>h3{
+ margin:0 0 6px;font:400 12px/1.6 var(--wa-name);letter-spacing:.035em;text-transform:uppercase
+}
+:root[data-skin=winamp] #shell #stage .sectionNav{
+ gap:2px;box-shadow:none;background:none;border:0;padding:0;margin:6px 0;flex-wrap:wrap
+}
+:root[data-skin=winamp] #shell #stage .sectionNav button{min-width:max-content;height:32px}
+:root[data-skin=winamp] :is(#shell #stage,#modal) :is(.notice,.bubble,.prefSearch,.jumpRow,.mixNote,.footnote,.tag,.jumpIcon,.swatch,.field,.beatMeter,.ol-offset,.ol-note,.trial,.elevenNote,.voiceLine,.ol-settings,.pick,.accentBox,.djCard,#labSample,#labSample .cut,#soulSummary span,.meter,.status,.stationOverview){
+ border-radius:0;box-shadow:none
+}
+:root[data-skin=winamp] #shell #stage .card .pref{padding-block:10px}
+:root[data-skin=winamp] :is(#shell #stage,#modal) :is(select,input:not([type=range],[type=search],[type=checkbox],[type=radio]),textarea){
+ border:0;border-radius:0;background:#000;box-shadow:var(--wa-sink);
+ color:var(--wa-screen);color-scheme:dark;caret-color:white
+}
+:root[data-skin=winamp] :is(#shell #stage,#modal) :is(input:not([type=range]),textarea)::placeholder{color:#afd8ab}
+:root[data-skin=winamp] :is(#shell,#modal) .switch{border-radius:0;background:#191924;box-shadow:var(--wa-sink);height:22px}
+:root[data-skin=winamp] :is(#shell,#modal) .switch[aria-checked=true]{background:#04bd13}
+:root[data-skin=winamp] :is(#shell,#modal) .switch::after{
+ border-radius:0;background:var(--wa-silver);box-shadow:var(--wa-raised);height:15px;transition:none
+}
+:root[data-skin=winamp] #shell #stage .skinGallery.editions{margin:8px 0;padding:6px}
+:root[data-skin=winamp] #shell #stage .skinGallery.editions .skinOption{padding:7px;border-radius:0}
+:root[data-skin=winamp] #shell #stage .skinGallery.editions .skinWords b{font:600 14px/1.25 var(--display);letter-spacing:0}
+:root[data-skin=winamp] #shell #stage .skinGallery.editions .skinWords small{font-size:12px}
+:root[data-skin=winamp] #shell #stage .skinGallery.editions .skinPreview{border-radius:0}
+:root[data-skin=winamp] #shell #stage #lyricView{padding:4px 6px}
+:root[data-skin=winamp] #shell #stage #lyricView .ol-head{padding:5px 1px 9px;border:0}
+:root[data-skin=winamp] #shell #stage #lyricView .ol-meta strong{font:400 13px/1.35 var(--wa-name);letter-spacing:0}
+:root[data-skin=winamp] #shell #stage #lyricView .ol-scroll{padding-inline:13px;--ol-dim:#71b974;mask:none}
+:root[data-skin=winamp] #shell #stage #lyricView .ol-scroll .ol-line{font-family:var(--display);letter-spacing:0}
+:root[data-skin=winamp] #shell #stage #lyricView .ol-scroll .ol-current{color:var(--wa-screen)}
+:root[data-skin=winamp] :is(#modal,#audioPicker){border:4px solid var(--wa-face);outline:1px solid #060607}
+:root[data-skin=winamp] #modal .title{background:var(--wa-face);padding:10px;gap:8px}
+:root[data-skin=winamp] :is(#modal .title,#audioPicker header) h2{flex:1}
+:root[data-skin=winamp] #modal .modalBody{padding:4px 12px 12px}
+:root[data-skin=winamp] #modal .menurow{border-radius:0;font:500 13px/1.25 var(--display)}
+:root[data-skin=winamp] #modal .menurow:hover{background:#000093;color:white}
+:root[data-skin=winamp] #audioPicker :is(button,#castState,#castError,#castResults){border-radius:0}
+:root[data-skin=winamp] #toast{color:#fff;background:#242440;border:1px solid #aeb1c8}
+:root[data-skin=winamp] :is(#shell,#modal,#audioPicker) :is(#stage:not([data-page=radio]),#lists,.qscroll,.ol-scroll,.modalBody,textarea){
+ scrollbar-width:auto;scrollbar-color:#9696b0 #101017
+}
+:root[data-skin=winamp] #mini{
+ background:#33334d;color:white;box-shadow:var(--wa-bevel);border-radius:0;border:1px solid #040407;padding:5px 10px 8px;
+ display:grid;grid-template-rows:17px minmax(0,1fr) 25px 42px;gap:5px;
+ --wa-edge:#74748d;--wa-black:#080811;--wa-bevel:inset 1px 1px var(--wa-edge),inset -1px -1px var(--wa-black),inset 2px 2px #4e4e67,inset -2px -2px #1c1c2a
+}
+:root[data-skin=winamp] #mini::before{
+ content:"ONDIA";display:block;width:100%;text-align:center;letter-spacing:.085em;color:white;text-shadow:1px 1px #000;
+ font:400 13px/17px var(--wa-name);background:var(--wa-gold) left center/39% 11px no-repeat,var(--wa-gold) right center/39% 11px no-repeat;
+ -webkit-app-region:drag
+}
+:root[data-skin=winamp] #mini .wash{display:none}
+:root[data-skin=winamp] #mini .track-info{
+ background:#000;box-shadow:var(--wa-sink);height:100%;padding:5px 7px;gap:10px;color:var(--wa-screen)
+}
+:root[data-skin=winamp] #mini :is(#sleeve,#sleeve .art){border-radius:0;width:54px;height:54px}
+:root[data-skin=winamp] #mini #track-title{color:inherit;font:400 12px/1.5 var(--wa-name);letter-spacing:.035em}
+:root[data-skin=winamp] #mini #track-artist{font:13px/1.25 var(--display);color:#d7e8d5}
+:root[data-skin=winamp] #mini #open{margin:0;width:31px;height:31px}
+:root[data-skin=winamp] #mini .timeline{margin:0;height:100%}
+:root[data-skin=winamp] #mini .transport{gap:2px;margin:0}
+:root[data-skin=winamp] #mini .transport .ib{width:auto;height:39px;flex:1;filter:none}
+:root[data-skin=winamp] #mini .transport .ib:is([data-act=like],[data-act=shuffle]){flex:.75}
+@container(max-width:540px){
+ :root[data-skin=winamp] #shell #stage .collection .tabs{flex-wrap:wrap}
+ :root[data-skin=winamp] #shell #stage .collection .tabs .row .tab{flex:1}
+ :root[data-skin=winamp] #shell #stage .collection .tabs select{width:100%}
+ :root[data-skin=winamp] #shell #stage .collection .heading>div:first-child{flex-basis:100%}
+}
+:root[data-skin=winamp] #shell #stage .wa-mac input[type=range]::-webkit-slider-thumb{opacity:1;transition:none}
+:root[data-skin=winamp] #shell #stage .wa-mac input[type=range]:disabled::-webkit-slider-thumb{opacity:.55}
+:root[data-skin=winamp] #shell #stage .wa-mac .wa-credits{min-width:0}
+:root[data-skin=winamp] #shell #stage .wa-mac .wa-row.drop{box-shadow:inset 0 2px #ffc753}
+:root[data-skin=winamp] #shell #stage .wa-mac .wa-row[aria-current=true]:hover{color:white;background:#0000c6}

@@ -1,0 +1,198 @@
+/* El escenario se mide dentro de #stage. Cerrar la cola o redimensionar la
+   ventana redistribuye el mismo título, la portada y los controles de mezcla. */
+.arcadeIndex,.folioEntry{display:flex;align-items:center;width:100%;min-width:0;gap:10px}
+:root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) #stage .hero{
+ --space:clamp(18px,4cqw,58px);--foot:clamp(55px,10cqh,76px);
+ --head:clamp(42px,9cqh,74px);--read:100%;
+ padding:0 var(--space);gap:0;background:var(--bg);
+ .wash{display:none}
+ .heroTop{height:100%;border:0;gap:10px}
+ .heroTop .dot{box-shadow:none}
+ .heroTop .eyebrow{letter-spacing:.08em;font-size:11px}
+ .mainart{width:var(--side);height:var(--side);margin:0;isolation:isolate;overflow:visible;border-radius:0}
+ .mainart:after{display:none}
+ .mainart .art{display:block;height:100%;width:100%;border-radius:0;box-shadow:none}
+ .airMeta{min-height:32px;height:auto;border:0}
+ .airContext .recordName{flex:1}
+ .htitle{padding:0;align-items:center;align-self:center;gap:4px}
+ .htitle .ib{margin:0}
+ .credits{margin-top:4px}
+ .heroActions{display:flex;align-self:center;gap:10px;flex-wrap:nowrap}
+ .heroActions .chip{padding:8px 12px;gap:7px}
+ #strip{min-height:0;height:100%;padding:0;gap:8px}
+ #strip .info{min-width:0;overflow:hidden;flex:1}
+ #strip .info small{font-size:13px}
+ #strip .tag{background:transparent;border-radius:0;width:26px}
+}
+@container studio (max-width:548px){
+ :root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) #stage .hero .heroTop>.ell{display:none}
+}
+
+/* Si el álbum ya figura bajo el título, el acceso a la cola sólo muestra el índice. */
+:root:is([data-skin=brisa],[data-skin=linde]) #stage .hero{
+ .folioEntry{margin-left:15px;padding-left:15px;border-left:1px solid var(--line);max-width:25cqw}
+ .folioEntry .recordName{display:none}
+}
+:root:is([data-skin=cyber],[data-skin=pixel]) #stage .heroTop>.ell{display:none}
+
+/* Cartel de club. El número de pista abre el bloque tipográfico. */
+:root[data-skin=cyber] #stage .hero{
+ --side:min(100cqh - var(--foot) - var(--head) - 183px,100cqw - 2 * var(--space));
+ grid-template-areas:'top' 'art' 'meta' 'song' 'tools' 'dj';
+ grid-template-columns:minmax(0,1fr);
+ grid-template-rows:var(--head) minmax(0,1fr) 32px 88px 52px var(--foot);
+ .heroTop{border-bottom:2px solid var(--text);font-family:var(--instrument)}
+ .heroTop .editionSwitch{font:400 28px/1 Volt;letter-spacing:.02em}
+ .heroTop .eyebrow{color:var(--accent);font-family:var(--instrument)}
+ .heroTop .dot{border-radius:0}
+ .arcadeIndex,.arcadeIndex .cutNo{font:400 13px/1.3 var(--instrument);text-transform:uppercase}
+ .arcadeIndex{color:var(--accent)}
+ .arcadeIndex .recordName{color:var(--muted)}
+ .htitle h1{font:400 clamp(38px,8cqw,52px)/1.01 Volt;letter-spacing:0}
+ .htitle .credits{font:500 17px/1.25 DM,sans-serif;color:var(--muted)}
+ .htitle .artist{color:var(--text)}
+ .heroActions .chip{border-radius:0;background:transparent;border:1px solid var(--line);font:400 18px/1 Volt;letter-spacing:.045em}
+ .heroActions .chip:hover{border-color:var(--accent);color:var(--accent)}
+ #strip{border-top:1px solid var(--text)}
+ #strip .info b{font:400 21px/1 Volt;letter-spacing:.02em}
+ #strip .info{display:flex;gap:13px;align-items:center}
+ #strip .info b{flex:none}
+ #strip .switch,#strip .switch:before{border-radius:0}
+}
+@container studio (min-width:635px){
+ :root[data-skin=cyber] #stage .hero{
+  --side:min(46cqw,100cqh - var(--head) - var(--foot) - 46px);
+  grid-template-columns:var(--side) minmax(0,1fr);
+  grid-template-areas:'top top' 'art meta' 'art song' 'art tools' 'dj dj';
+  grid-template-rows:var(--head) minmax(0,1fr) auto minmax(0,1fr) var(--foot);
+  column-gap:4cqw;
+  .airContext{align-self:end;padding-bottom:2.1cqh}
+  .airMeta{border-bottom:1px solid var(--line);padding-bottom:6px}
+  .arcadeIndex .cutNo{font:400 23px/1 Volt;color:var(--accent)}
+  .htitle{position:relative}
+  .htitle>.ib{position:absolute;bottom:0;right:0}
+  .htitle>.ib[data-act=like]{right:38px}
+  .htitle h1{font-size:clamp(48px,min(9cqw,13.7cqh),124px);line-height:.96}
+  .htitle .credits{margin-top:9px;min-height:36px;padding-right:81px;font-size:clamp(16px,2.2cqw,25px)}
+  .heroActions{align-self:start;padding-top:3.5cqh}
+ }
+}
+
+/* La ilustración se extiende de un borde a otro. El pie se lee como una
+   página de álbum y mantiene el enlace al artista junto al título. */
+:root[data-skin=brisa] #stage .hero{
+ --space:clamp(17px,3.9cqw,56px);
+ --song:clamp(82px,14.5cqh,136px);
+ grid-template-areas:'top meta' 'art art' 'song song' 'tools tools' 'dj dj';
+ grid-template-rows:var(--head) minmax(0,1fr) var(--song) 44px var(--foot);
+ grid-template-columns:minmax(0,1fr) auto;
+ .editionSwitch{font:italic 400 27px/1 Folio}
+ .mainart{width:100cqw;aspect-ratio:auto;height:100%}
+ .heroTop,.heroActions .chip,.credits,#strip .info,.folioEntry{font-family:var(--friendly)}
+ .folioEntry{font-size:14px;color:var(--muted)}
+ .folioEntry .recordName{text-align:left}
+ .folioEntry .cutNo{font:700 13px/1.3 var(--friendly)}
+ .htitle h1{font:italic 400 clamp(29px,min(7.6cqw,7.6cqh),76px)/1.14 Folio;letter-spacing:-.036em;white-space:nowrap;display:block}
+ .htitle .credits{font-size:clamp(15px,2.2cqw,21px);color:var(--muted)}
+ .heroActions .chip{background:none;border:0;padding-inline:0;color:var(--accent)}
+ .heroActions .chip:hover{text-decoration:underline;text-underline-offset:4px}
+ .heroActions{gap:21px}
+ #strip .tag{background:var(--soft);border-radius:50%;width:37px}
+ #strip .info{display:flex;align-items:center;gap:15px}
+ #strip .info b{flex:none;font-size:15px}
+}
+@container studio (min-width:645px){
+ :root[data-skin=brisa] #stage .hero{
+  grid-template-areas:'top top meta' 'art art art' 'song song song' 'tools dj dj';
+  grid-template-rows:var(--head) minmax(0,1fr) var(--song) var(--foot);
+  grid-template-columns:minmax(240px,32%) minmax(0,1fr) auto;
+  .heroActions{border-top:1px solid var(--line);height:100%}
+  #strip .info{justify-content:flex-start}
+  #strip{padding-left:2cqw}
+ }
+}
+
+/* Consola. El hueco de la pantalla y el bisel se adaptan juntos al tamaño
+   de la ventana. El mando y los dos botones se quedan fuera del cristal. */
+:root[data-skin=pixel] #stage .hero{
+ --space:clamp(14px,3.4cqw,44px);--screenEdge:clamp(14px,2.4cqw,35px);
+ --inside:calc(var(--space) + var(--screenEdge));
+ --side:min(100cqh - var(--head) - var(--foot) - 189px,100cqw - var(--inside) * 2);
+ grid-template-areas:'top' 'art' 'meta' 'song' 'tools' 'dj';
+ grid-template-columns:minmax(0,1fr);
+ grid-template-rows:var(--head) minmax(0,1fr) 34px 77px 60px var(--foot);
+ padding-inline:var(--inside);
+ &:before{content:'';z-index:-1;grid-column:1;grid-row:2/5;align-self:stretch;margin-inline:calc(-1 * var(--screenEdge));background:var(--lcd);border:9px solid #303138;border-radius:12px 12px 26px 12px;box-shadow:inset 0 3px 5px #142e264d,0 1px 1px #fff4}
+ .heroTop{margin-inline:calc(-1 * var(--screenEdge));width:auto}
+ .heroTop .editionSwitch{font:400 17px/1.3 Chip;letter-spacing:.02em}
+ .heroTop .eyebrow{font-family:var(--instrument)}
+ .heroTop .dot{background:#db2464}
+ .mainart{margin-top:14px}
+ .airContext,.htitle{--text:var(--lcd-ink,#112f2a);--muted:var(--lcd-ink,#112f2a);--accent:var(--lcd-ink,#112f2a);color:var(--lcd-ink,#112f2a);padding-inline:9px}
+ .arcadeIndex,.arcadeIndex .cutNo{font:400 12px/1.3 Chip;letter-spacing:.02em}
+ .htitle{padding-bottom:19px}
+ .htitle h1{font:400 clamp(20px,4.2cqw,28px)/1.3 Chip;letter-spacing:.01em}
+ .htitle .credits{font:400 15px/1.15 var(--instrument);color:inherit}
+ .heroActions .chip{background:var(--panel);color:var(--text);box-shadow:0 2px 0 var(--line),inset 0 1px #ffffff38;border:1px solid var(--line);font:600 13px DM;border-radius:20px}
+ .heroActions .chip:active{transform:translateY(2px);box-shadow:none}
+ .heroActions .chip svg{color:var(--accent)}
+ #strip .info b{font:400 13px/1.3 Chip;letter-spacing:0}
+ #strip .switch,#strip .switch:before{border-radius:5px}
+}
+@container studio (min-width:610px){
+ :root[data-skin=pixel] #stage .hero{
+  --side:min(37cqw,100cqh - var(--head) - 159px);
+  grid-template-columns:var(--side) minmax(0,1fr);
+  grid-template-areas:'top top' 'art meta' 'art song' 'tools dj';
+  grid-template-rows:var(--head) minmax(0,1fr) minmax(0,1.55fr) clamp(80px,15cqh,110px);
+  column-gap:4cqw;
+  &:before{grid-column:1/-1;grid-row:2/4;border-width:12px;border-bottom-right-radius:48px}
+  .mainart{margin:0}
+  .airContext{align-self:end;padding:0 0 1.8cqh}
+  .airMeta{border-bottom:2px solid var(--lcd-ink,#112f2a)}
+  .htitle{align-self:start;padding:0;display:flex;flex-wrap:wrap;gap:7px 3px}
+  .htitle .grow{flex:1 1 100%}
+  .htitle h1{font-size:clamp(20px,min(4cqw,6.5cqh),53px);line-height:1.26}
+  .htitle .credits{font-size:clamp(15px,2cqw,21px);margin:9px 0 0}
+  #strip{border:none}
+ }
+}
+@container studio (min-width:610px) and (max-width:729px){
+ :root[data-skin=pixel] #stage .hero .heroActions .chip{padding-inline:10px}
+}
+
+/* Linde. Medallón centrado, con el título en el mismo eje óptico. */
+:root[data-skin=linde] #stage .hero{
+ --song:clamp(78px,14cqh,134px);
+ --side:min(100cqw - var(--space) * 2,100cqh - var(--head) - var(--foot) - var(--song) - 60px);
+ grid-template-areas:'top meta' 'art art' 'song song' 'tools tools' 'dj dj';
+ grid-template-columns:minmax(0,1fr) auto;
+ grid-template-rows:var(--head) minmax(0,1fr) var(--song) 42px var(--foot);
+ .heroTop .editionSwitch{font:700 25px/1 Elder;letter-spacing:.03em;font-variant:small-caps;color:var(--accent)}
+ .airContext{align-self:center}
+ .folioEntry{color:var(--muted);font:italic 400 15px/1.28 Folio}
+ .folioEntry .recordName{text-align:left}
+ .folioEntry .cutNo{font:400 14px/1.1 Folio}
+ .htitle{position:relative;justify-self:center;padding-inline:46px;text-align:center}
+ .htitle .ib{position:absolute;right:0}
+ .htitle .ib[data-act=like]{right:auto;left:0}
+ .htitle h1{font:700 clamp(33px,min(7.8cqw,7.8cqh),84px)/1.04 Elder;letter-spacing:-.018em;display:block;white-space:nowrap}
+ .htitle .credits{font:italic 400 clamp(15px,2cqw,21px)/1.28 Folio;justify-content:center;margin-top:3px}
+ .heroActions{justify-content:center;gap:22px}
+ .heroActions .chip{background:transparent;border:0;font:700 18px/1.1 Elder;color:var(--accent);padding-inline:0}
+ .heroActions .chip:hover{text-decoration:underline;text-underline-offset:4px}
+ #strip .info b{font:700 19px/1.15 Elder}
+ #strip .tag{color:var(--accent)}
+ #strip .info{display:flex;gap:14px;align-items:center}
+ #strip .info b{flex:none}
+}
+@container studio (min-width:621px){
+ :root[data-skin=linde] #stage .hero{
+  --side:min(100cqw - var(--space) * 2,100cqh - var(--head) - var(--foot) - var(--song) - 21px);
+  grid-template-columns:minmax(226px,38%) minmax(0,1fr) auto;
+  grid-template-areas:'top top meta' 'art art art' 'song song song' 'tools dj dj';
+  grid-template-rows:var(--head) minmax(0,1fr) var(--song) var(--foot);
+  .heroActions{height:100%;justify-content:start;border-top:1px solid var(--line)}
+  #strip{padding-left:2cqw}
+ }
+}

@@ -1,0 +1,285 @@
+/* Biblioteca, búsquedas, listas y favoritas comparten el orden y los atajos de teclado. */
+.collection .heading h1{font-family:var(--display)}
+.collection .tabs{margin-bottom:18px}
+.collection .tabs>.row{row-gap:8px}
+.collection .tabs select{min-height:32px}
+.collection .tracklist{counter-reset:catalog;margin-bottom:20px}
+.collection .srow.song{counter-increment:catalog;min-width:0}
+.collection .song .catalogDuration{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.collection .song .ib{height:32px;width:32px}
+.collection .song .info b{font-size:15px;line-height:1.32}
+.collection .album .info b{font-size:15px}
+.collection .current .info b{color:var(--accent)}
+.collection .song:focus-visible{outline-offset:2px}
+@container(max-width:540px){
+ .collection .tabs select{max-width:100%;order:-1}
+ .collection .tabs .row{justify-content:space-between;width:100%;column-gap:9px}
+ .collection .tabs .tab.active::after{bottom:-8px}
+ .collection .srow.song{gap:7px}
+}
+:root[data-skin=classic] .collection .song .art{width:49px;border-radius:7px}
+:root[data-skin=classic] .collection .song:not(:last-child){border-bottom:1px solid var(--line)}
+:root[data-skin=classic] .collection .song.current{box-shadow:inset 3px 0 var(--accent)}
+
+/* Surco · estantería de discos y fichas de catálogo. */
+:root[data-skin=surco] .collection .tabs .tab{font:400 16px/1 var(--display)}
+:root[data-skin=surco] .collection .tab.active{font-style:italic}
+:root[data-skin=surco] .collection :is(.tracklist,.albums){
+ display:grid;grid-template-columns:repeat(auto-fill,minmax(min(173px,100%),1fr));gap:24px 20px;margin:24px 0
+}
+:root[data-skin=surco] .collection .tracklist .song{
+ display:grid;grid-template-columns:minmax(0,1fr) 32px 32px;gap:0;
+ position:relative;isolation:isolate;padding:0 0 5px;background:none;border-bottom:1px solid var(--trim)
+}
+:root[data-skin=surco] .collection .song::before{
+ content:'';position:absolute;z-index:-1;left:15%;top:0;width:80%;aspect-ratio:1;border-radius:50%;
+ background:repeating-radial-gradient(circle,#09090c44 1px,#12111799 2px,#12121255 3px),
+ conic-gradient(from 24deg,#111,#858384 14%,#171717 22%,#080808 40%,#747475 52%,#181818 70%,#111);
+ box-shadow:1px 2px 4px #0006;transition:transform .22s ease
+}
+:root[data-skin=surco] .collection .song:is(:hover,:focus-visible,.current)::before{transform:translateX(6%)}
+:root[data-skin=surco] #stage .collection .song>.art::after{content:none}
+:root[data-skin=surco] #stage .collection .song>.art{
+ width:80%;grid-column:1/-1;border-radius:1px;box-shadow:2px 3px 5px #0006;margin-bottom:13px
+}
+:root[data-skin=surco] .collection .song .info{grid-column:1/-1}
+:root[data-skin=surco] .collection :is(.song,.album) .info b{font:400 19px/1.32 var(--display);letter-spacing:-.035em}
+:root[data-skin=surco] .collection .song .albumTitle{display:none}
+:root[data-skin=surco] .collection .song.current{border-bottom:2px solid var(--accent)}
+:root[data-skin=surco] .collection .song.current .catalogDuration{color:var(--accent)}
+
+/* Pulso · números grandes y títulos de cartel. */
+:root[data-skin=pulso] .collection .tabs .tab{font:700 17px/1.1 var(--display);text-transform:uppercase}
+:root[data-skin=pulso] .collection .tracklist .song{gap:clamp(6px,1.8cqw,17px);border-radius:0;padding-block:14px}
+:root[data-skin=pulso] .collection .song::before{
+ content:counter(catalog,decimal-leading-zero);font:700 clamp(27px,5.7cqw,42px)/1 var(--display);
+ min-width:1.1em;letter-spacing:-.055em;color:var(--muted)
+}
+:root[data-skin=pulso] .collection .song .art{order:1;width:clamp(45px,10cqw,79px)}
+:root[data-skin=pulso] .collection .song .info{order:0}
+:root[data-skin=pulso] .collection .song :is(.albumTitle,.catalogDuration,.ib){order:2}
+:root[data-skin=pulso] .collection .song .albumTitle{width:18%}
+:root[data-skin=pulso] .collection :is(.song,.album) .info b{
+ font:700 clamp(21px,3.75cqw,30px)/1.15 var(--display);letter-spacing:-.022em;text-transform:uppercase
+}
+:root[data-skin=pulso] .collection .song.current::before{color:var(--accent)}
+
+/* Cinta · índice impreso en líneas continuas. */
+:root[data-skin=cinta] .collection .tracklist{border-block:2px solid var(--text);margin-inline:0}
+:root[data-skin=cinta] .collection .tracklist .song{padding-block:8px;border-radius:0}
+:root[data-skin=cinta] .collection .song+.song{border-top:1px dashed color-mix(in srgb,var(--muted) 48%,transparent)}
+:root[data-skin=cinta] .collection .song::before{
+ content:counter(catalog,decimal-leading-zero);font:400 14px/1.4 var(--display);
+ color:var(--muted);padding-right:10px;border-right:1px solid var(--line)
+}
+:root[data-skin=cinta] .collection .song .art{width:35px;border-radius:1px}
+:root[data-skin=cinta] .collection :is(.song,.album) .info b{font:400 15px/1.4 var(--display);letter-spacing:-.025em}
+:root[data-skin=cinta] .collection .song .catalogDuration{font-family:var(--display)}
+:root[data-skin=cinta] .collection .song.current::before{color:var(--accent)}
+
+/* Prisma · carteles a sangre, texto siempre sobre fondo velado. */
+:root[data-skin=prisma] .collection .tracklist{
+ display:grid;grid-template-columns:repeat(auto-fill,minmax(min(218px,100%),1fr));gap:15px;margin-inline:0
+}
+:root[data-skin=prisma] #shell .collection .tracklist .song{
+ display:grid;position:relative;isolation:isolate;overflow:hidden;
+ grid-template-columns:minmax(0,1fr) 33px 33px;grid-template-rows:auto 1fr auto;
+ gap:0;padding:12px;aspect-ratio:1.23;border-radius:15px;color:white;border:0;background:#12121c
+}
+:root[data-skin=prisma] .collection .song .art{
+ position:absolute;top:50%;left:0;width:100%;border-radius:0;transform:translateY(-50%);z-index:-2;transition:scale .35s
+}
+:root[data-skin=prisma] .collection .song:hover .art{scale:1.05}
+:root[data-skin=prisma] .collection .song::after{
+ content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(#080817c9,transparent 39%,#0808172b 47%,#080817d6 81%,#080817f5)
+}
+:root[data-skin=prisma] .collection .song .info{grid-column:1/-1;grid-row:3;padding-inline:4px}
+:root[data-skin=prisma] .collection .song .albumTitle{display:none}
+:root[data-skin=prisma] .collection .song .catalogDuration{padding-left:4px}
+:root[data-skin=prisma] .collection .song :is(.info small,.info b,.catalogDuration,.ib:not(.active)){color:#fff;text-shadow:0 1px 5px #080817b3}
+:root[data-skin=prisma] .collection .song .info b{font:700 clamp(20px,3.3cqw,28px)/1.13 var(--display)}
+:root[data-skin=prisma] .collection .song .info small{font-size:14px}
+:root[data-skin=prisma] .collection .song .ib:is(:hover,.active){background:#0d0d1acc;color:#ead4ff}
+:root[data-skin=prisma] .collection .song.current::after{box-shadow:inset 0 -4px #d9bdff}
+:root[data-skin=prisma] .collection .song.current .info b{color:#ead4ff}
+:root[data-skin=prisma] .collection .album:not(.artist) .art{border-radius:15px}
+
+/* Cyberpunk. Portadilla asimétrica con la primera pista en grande y
+   contrapunto de números de índice en las siguientes. El orden se mantiene. */
+:root[data-skin=cyber] #stage .collection .heading{
+ align-items:flex-end;border-top:7px solid var(--text);padding-top:13px;margin-bottom:17px
+}
+:root[data-skin=cyber] #stage .collection .heading h1{
+ font:400 clamp(48px,9cqw,88px)/1 Volt,var(--condensed);text-transform:uppercase;letter-spacing:-.022em
+}
+:root[data-skin=cyber] .collection .heading p{font:400 14px/1.2 var(--instrument)}
+:root[data-skin=cyber] .collection .heading :is(.primary,.ghost),:root[data-skin=cyber] .collection .tabs select{border-radius:0}
+:root[data-skin=cyber] .collection .tabs{border-bottom:2px solid var(--text)}
+:root[data-skin=cyber] .collection .tabs .row{gap:19px}
+:root[data-skin=cyber] .collection .tabs .tab{font:400 21px/1.2 Volt,var(--condensed);letter-spacing:.012em;text-transform:uppercase}
+:root[data-skin=cyber] .collection .tabs .tab.active::after{height:4px}
+:root[data-skin=cyber] .collection .tracklist{
+ display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);gap:0 clamp(17px,3cqw,38px);
+ margin-inline:0;align-items:stretch
+}
+:root[data-skin=cyber] .collection .tracklist .song{
+ padding:14px 0;gap:10px;border-radius:0;border-bottom:1px solid var(--line);background:none;position:relative
+}
+:root[data-skin=cyber] .collection .tracklist .song:is(:hover,:focus-visible){background:var(--soft)}
+:root[data-skin=cyber] .collection .tracklist .song::before{
+ content:counter(catalog,decimal-leading-zero);color:var(--muted);font:400 17px/1.1 var(--instrument)
+}
+:root[data-skin=cyber] .collection .tracklist .song.current::before{color:var(--accent)}
+:root[data-skin=cyber] .collection .tracklist .song.current .art::after{
+ content:'';position:absolute;inset:0;z-index:2;background:var(--accent);clip-path:polygon(0 0,24% 0,0 24%)
+}
+:root[data-skin=cyber] .collection .tracklist .song .art{width:clamp(55px,8.3cqw,84px);border-radius:0}
+:root[data-skin=cyber] .collection :is(.song,.album) .info b{
+ font:700 clamp(19px,2.45cqw,24px)/1.1 var(--condensed);letter-spacing:0;text-transform:uppercase
+}
+:root[data-skin=cyber] .collection .song .albumTitle{display:none}
+:root[data-skin=cyber] .collection .song .catalogDuration{font:400 12px/1.3 var(--instrument)}
+:root[data-skin=cyber] .collection .tracklist .song:first-child{
+ display:grid;grid-template-columns:minmax(0,1fr) 32px 32px;grid-template-rows:auto auto auto;gap:9px 3px;
+ grid-row:span 3;align-content:start;padding:0 0 14px
+}
+:root[data-skin=cyber] .collection .tracklist .song:first-child::before{
+ grid-column:1/2;grid-row:3;align-self:center;font:400 25px/1 Volt,var(--condensed)
+}
+:root[data-skin=cyber] .collection .song:first-child .catalogDuration{grid-area:3/1;justify-self:end;margin-right:9px}
+:root[data-skin=cyber] .collection .tracklist .song:first-child .art{grid-column:1/-1;width:100%}
+:root[data-skin=cyber] .collection .tracklist .song:first-child .info{grid-column:1/-1}
+:root[data-skin=cyber] .collection .song:first-child .info b{font:400 clamp(30px,4.8cqw,45px)/1.11 Volt,var(--condensed)}
+:root[data-skin=cyber] .collection .tracklist .song:nth-child(n+5){grid-column:1/-1}
+:root[data-skin=cyber] .collection .tracklist .song:nth-child(n+5) .albumTitle{display:block}
+:root[data-skin=cyber] .collection .tracklist .song:nth-child(3):last-child{grid-row:span 2}
+:root[data-skin=cyber] .collection .album .art{border-radius:0}
+:root[data-skin=cyber] .collection .album .info{padding-top:7px;border-top:3px solid var(--text)}
+@container(max-width:650px){
+ :root[data-skin=cyber] .collection .tracklist{display:block}
+ :root[data-skin=cyber] .collection .tracklist .song:first-child{
+  grid-template-columns:minmax(0,.9fr) minmax(0,1fr) 32px 32px;gap:5px 5px
+ }
+ :root[data-skin=cyber] .collection .tracklist .song:first-child .art{grid-area:1/1/4/2;width:94%}
+ :root[data-skin=cyber] .collection .tracklist .song:first-child .info{grid-area:2/2/3/-1}
+ :root[data-skin=cyber] .collection .tracklist .song:first-child::before{
+  grid-area:1/2/2/-1;font-size:34px;padding-top:5px;border-top:3px solid var(--text)
+ }
+ :root[data-skin=cyber] .collection .tracklist .song:first-child .catalogDuration{grid-area:3/2;justify-self:start}
+ :root[data-skin=cyber] .collection .tracklist .song:nth-child(n+5) .albumTitle{display:none}
+}
+
+/* Brisa. El paisaje procede del álbum activo, igual que en móvil. */
+:root[data-skin=brisa] .collection .heading{
+ margin-top:calc(-1 * clamp(23px,4.7cqw,39px));margin-inline:calc(-1 * var(--pad));
+ padding:clamp(73px,14cqw,145px) var(--pad) 9px;align-items:flex-end;
+ background:linear-gradient(0deg,var(--bg),color-mix(in srgb,var(--bg) 90%,transparent) 30%,transparent 98%),var(--artwork) center 44%/cover
+}
+:root[data-skin=brisa] #stage .collection .heading h1{
+ font:italic 400 clamp(37px,6.6cqw,65px)/1.15 var(--editorial);letter-spacing:-.05em
+}
+:root[data-skin=brisa] .collection .heading .ghost{border-radius:50%;background:var(--panel)}
+:root[data-skin=brisa] .collection .heading .primary{border-radius:24px}
+:root[data-skin=brisa] .collection .tabs .tab{font:700 15px/1.25 var(--friendly)}
+:root[data-skin=brisa] .collection .tab.active:after{border-radius:5px;height:3px}
+:root[data-skin=brisa] .collection .tracklist{
+ display:grid;grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr));gap:7px 29px;margin-inline:0
+}
+:root[data-skin=brisa] .collection .tracklist .song{gap:8px;padding:7px 0}
+:root[data-skin=brisa] .collection .tracklist .song.current{background:none}
+:root[data-skin=brisa] .collection .song .art{
+ width:clamp(68px,10cqw,97px);margin-right:6px;border-radius:4px 17px 4px 4px;box-shadow:0 2px 6px #12323223
+}
+:root[data-skin=brisa] .collection .song.current .art{outline:3px solid var(--accent);outline-offset:1px}
+:root[data-skin=brisa] .collection .song .info b{font:700 18px/1.28 var(--friendly);letter-spacing:-.03em}
+:root[data-skin=brisa] .collection .song .info small{font-size:14px;margin-top:3px}
+:root[data-skin=brisa] .collection .song .albumTitle{display:none}
+:root[data-skin=brisa] .collection .albums{gap:27px}
+:root[data-skin=brisa] .collection .album .art{border-radius:4px 24px 4px 4px}
+:root[data-skin=brisa] .collection .album:nth-child(even){position:relative;top:13px}
+:root[data-skin=brisa] .collection .album .info b{font:italic 400 20px/1.3 var(--editorial)}
+@container(min-width:595px) and (max-width:772px){
+ :root[data-skin=brisa] .collection .song .albumTitle{display:block}
+}
+
+/* 8 bits. El visor muestra el recuento de la biblioteca o la búsqueda.
+   El espacio de cada cartucho se adapta al ancho que deja la cola. */
+:root[data-skin=pixel] .collection .heading{
+ background:var(--lcd);color:var(--lcd-ink);padding:14px 18px;border:6px solid #282830;
+ border-radius:9px 9px 27px 9px;box-shadow:inset 0 3px #162c1f32,0 1px 0 #fff3
+}
+:root[data-skin=pixel] #stage .collection .heading h1{font:400 clamp(23px,3.8cqw,37px)/1.3 Chip,var(--instrument);letter-spacing:0}
+:root[data-skin=pixel] .collection .heading p{font:400 13px/1.3 var(--instrument);color:var(--lcd-ink);margin-top:8px}
+:root[data-skin=pixel] .collection .heading .ghost{background:transparent;border-radius:50%;border:2px solid var(--lcd-ink);color:var(--lcd-ink)}
+:root[data-skin=pixel] .collection .heading .primary,:root[data-skin=pixel] .collection .heading .ghost:hover{border-radius:18px;background:var(--lcd-ink);color:var(--lcd)}
+:root[data-skin=pixel] .collection .heading button:focus-visible{outline-color:var(--lcd-ink);outline-offset:2px}
+:root[data-skin=pixel] .collection .tabs{border-bottom:none;padding-bottom:0}
+:root[data-skin=pixel] .collection .tabs .row{gap:7px}
+:root[data-skin=pixel] .collection .tabs .tab{
+ padding-inline:14px;font:700 14px var(--studio);background:var(--panel);border-radius:6px;
+ box-shadow:0 2px #0005,inset 0 1px 1px #fff3
+}
+:root[data-skin=pixel] .collection .tab.active{background:var(--accent);color:var(--onaccent);box-shadow:inset 0 2px 3px #20081777}
+:root[data-skin=pixel] .collection .tabs .tab.active:after{display:none}
+:root[data-skin=pixel] .collection :is(.tracklist,.albums){
+ display:grid;grid-template-columns:repeat(auto-fill,minmax(min(167px,100%),1fr));gap:21px;margin:27px 0
+}
+:root[data-skin=pixel] .collection .tracklist .song,:root[data-skin=pixel] .collection .album{
+ display:grid;grid-template-columns:minmax(0,1fr) 32px 32px;gap:8px 3px;background:var(--panel);
+ border:1px solid var(--line);border-radius:5px 5px 20px 5px;padding:12px;
+ box-shadow:0 2px #0006,inset 0 1px 1px #fff4
+}
+:root[data-skin=pixel] .collection .tracklist .song.current{border-color:var(--accent);box-shadow:0 2px var(--accent),inset 0 0 0 2px var(--accent)}
+:root[data-skin=pixel] .collection :is(.song,.album)::before{
+ content:'';height:5px;grid-column:1/-1;background:linear-gradient(var(--line) 1px,transparent 1px 4px,var(--line) 4px);margin-inline:16%
+}
+:root[data-skin=pixel] .collection :is(.song,.album) .art{grid-column:1/-1;width:100%;border-radius:0}
+:root[data-skin=pixel] .collection :is(.song,.album) .info{grid-column:1/-1;margin:0}
+:root[data-skin=pixel] .collection :is(.song,.album) .info b{font:700 16px/1.3 var(--studio);letter-spacing:-.03em}
+:root[data-skin=pixel] .collection .song .albumTitle{display:none}
+:root[data-skin=pixel] .collection .song .catalogDuration{font:400 13px var(--instrument)}
+:root[data-skin=pixel] .collection .song .ib{background:var(--accent);color:var(--onaccent);border-radius:50%;box-shadow:0 2px #2d0b1e80}
+:root[data-skin=pixel] .collection :is(.song,.album):is(:focus-visible,:hover){border-color:var(--text)}
+@container(max-width:550px){
+ :root[data-skin=pixel] .collection .tabs .tab{font-size:13px;padding-inline:8px}
+}
+
+/* Linde. La portadilla abre el cancionero y cada canción reúne un
+   medallón, el título y el intérprete. La duración cierra la línea. */
+:root[data-skin=linde] .collection .heading{flex-direction:column;text-align:center;gap:14px}
+:root[data-skin=linde] #stage .collection .heading h1{
+ font:700 clamp(43px,7cqw,64px)/1.15 Elder,var(--editorial);letter-spacing:-.045em
+}
+:root[data-skin=linde] .collection .heading p{font:italic 400 16px/1.35 var(--editorial);margin-top:5px}
+:root[data-skin=linde] .collection .heading .ib{border-radius:50%;border:1px solid var(--line);background:none}
+:root[data-skin=linde] .collection .heading .chip{border-radius:30px}
+:root[data-skin=linde] .collection .tabs{border-block:1px solid var(--line);border-bottom-color:var(--accent);padding-block:9px}
+:root[data-skin=linde] .collection .tabs .tab{font:700 20px/1 Elder,var(--editorial);letter-spacing:-.015em}
+:root[data-skin=linde] .collection .tab.active::after{left:calc(50% - 4px);width:8px;height:8px;bottom:-13px;rotate:45deg}
+:root[data-skin=linde] .collection .tracklist{margin-inline:0}
+:root[data-skin=linde] .collection .tracklist .song{gap:10px;padding:15px 6px}
+:root[data-skin=linde] .collection .tracklist .song.current{background:none}
+:root[data-skin=linde] .collection :is(.song,.album) .art{
+ border-radius:50%;outline:1px solid var(--line);outline-offset:4px
+}
+:root[data-skin=linde] .collection .song .art{width:clamp(53px,8.1cqw,77px);margin-right:9px}
+:root[data-skin=linde] .collection .song.current .art{outline-color:var(--accent)}
+:root[data-skin=linde] .collection .song .info{display:flex;align-items:center;flex-wrap:wrap}
+:root[data-skin=linde] .collection :is(.song,.album) .info b{max-width:100%;font:700 23px/1.25 Elder,var(--editorial)}
+:root[data-skin=linde] .collection .song .info:after{content:'';flex:1;border-bottom:2px dotted var(--line);margin:8px 0 0 11px}
+:root[data-skin=linde] .collection .song .info small{
+ flex-basis:100%;order:2;font:italic 400 14px/1.35 var(--editorial)
+}
+:root[data-skin=linde] .collection .song .albumTitle{display:none}
+:root[data-skin=linde] .collection .song .catalogDuration{font:400 15px/1.3 var(--editorial);transform:translateY(-8px)}
+:root[data-skin=linde] .collection .album{padding:7px}
+:root[data-skin=linde] .collection .album .info{margin-top:15px;text-align:center}
+@container(min-width:827px){
+ :root[data-skin=linde] .collection .tracklist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 36px}
+ :root[data-skin=linde] .collection .song .art{width:57px}
+}
+
+:root[data-skin=pixel] .collection .tab.active:focus-visible,
+:root:is([data-skin=cyber],[data-skin=brisa],[data-skin=linde]) .collection .heading .primary:focus-visible{
+ outline:2px solid var(--onaccent);outline-offset:-4px
+}

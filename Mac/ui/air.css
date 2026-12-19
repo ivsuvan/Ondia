@@ -1,0 +1,228 @@
+/* Composiciones de escucha. Se mide el escenario, no la ventana entera.
+   Al cerrar la cola puede aparecer la segunda columna sin recargar la pista. */
+#stage:has(>.hero){container:studio / size}
+#stage .hero {
+ --space:clamp(18px,4.7cqw,64px);
+ --side:min(67cqw,calc(100cqh - 271px),530px);
+ --read:min(100%,max(425px,var(--side)));
+ display:grid;place-content:center;grid-template-columns:minmax(0,var(--read));
+ grid-template-areas:'top' 'art' 'meta' 'song' 'dj';
+ grid-template-rows:44px minmax(0,1fr) auto auto 63px;
+ align-items:center;gap:0;min-height:0;height:100%;padding:1.5cqh var(--space) 1.8cqh
+}
+#stage .hero>*{min-width:0}
+#stage .heroTop{grid-area:top;align-self:center;padding:0;gap:14px;width:100%;margin:0;border:0}
+#stage .heroTop .editionSwitch{display:inline-flex;align-items:center;gap:6px;flex:none;color:var(--text);font:700 16px/1.15 var(--display);letter-spacing:-.03em;min-height:33px}
+#stage .heroTop .editionSwitch svg{color:var(--accent)}
+#stage .heroTop .eyebrow{margin-left:auto;white-space:nowrap;flex:none;letter-spacing:1.1px}
+#stage .heroTop>.ell {flex:0 1 auto;max-width:34%;color:var(--muted);font-weight:500}
+#stage .heroTop .sessionMood {max-width:28%;font-size:12px}
+#stage .hero .htitle{grid-area:song;width:100%;align-items:center;margin:0;padding-block:10px 15px;gap:4px}
+#stage .hero .htitle h1{font:700 clamp(24px,5cqw,36px)/1.11 var(--display);letter-spacing:-.047em;display:block;white-space:nowrap}
+#stage .hero .credits{font-size:16px;margin-top:5px}
+#stage .hero .htitle .ib {margin:0;flex:none}
+#stage .hero .mainart{grid-area:art;justify-self:center;align-self:center;aspect-ratio:1}
+#stage .hero .heroActions {grid-area:tools;align-self:center;margin:0;gap:8px}
+#stage .hero .heroActions .chip {min-height:36px;font-size:14px}
+#stage .hero .airContext{grid-area:meta}
+#stage .hero .airMeta{min-height:31px}
+#stage .hero .airContext .recordName{flex:0 1 auto}
+#stage .hero .sleeveCaption:before{content:"";height:1px;flex:1;background:var(--line);order:1}
+#stage .hero .sleeveCaption .recordName{order:2}
+#stage .hero #strip{grid-area:dj;align-self:center;margin:0;min-height:55px;width:100%;background:none;border-width:1px 0 0;border-radius:0;border-color:var(--line);box-shadow:none;padding:10px 0 4px;gap:10px}
+#stage .hero #strip .openStrip{display:flex;align-items:center;text-align:left;min-height:36px}
+#stage .hero #strip .openStrip:hover b {text-decoration:underline;text-underline-offset:3px}
+#stage .hero #strip .tag{width:36px;height:36px;display:grid;place-items:center;flex:none}
+#stage .hero #strip .info{min-width:0}
+#stage .hero #strip .info b{font-size:14px}
+#stage .hero #strip .ib {flex:none}
+#stage .hero #strip .switch{flex:none}
+:root[data-skin=classic] #stage .hero .mainart{isolation:isolate}
+:root[data-skin=classic] #stage #strip .tag{background:var(--accent);color:var(--onaccent);border-radius:50%}
+:root[data-skin=classic] #stage .hero .wash .art{opacity:.24}
+:root[data-skin=surco] #stage .hero{
+ --side:min(78cqw,calc(100cqh - 275px),530px);
+ grid-template-areas:'top' 'song' 'art' 'meta' 'dj';
+ grid-template-rows:44px auto minmax(0,1fr) 40px 60px
+}
+:root[data-skin=surco] #stage .heroTop{border-bottom:1px solid var(--line)}
+:root[data-skin=surco] #stage .editionSwitch{font-style:italic;font-weight:400;font-size:22px}
+:root[data-skin=surco] #stage .hero .htitle h1{font-weight:400;letter-spacing:-.04em;line-height:1.15}
+:root[data-skin=surco] #stage .hero .airContext{align-self:center}
+:root[data-skin=surco] #stage .hero #strip .tag{border-radius:50%;background:transparent;border:1px solid var(--line)}
+:root[data-skin=surco] #stage .hero #strip .info b{font:400 18px/1.2 var(--editorial)}
+:root[data-skin=surco] #stage .hero .heroActions .chip {border-radius:3px;font-weight:500;padding-inline:12px}
+:root[data-skin=pulso] #stage .hero{
+ --side:min(70cqw,calc(100cqh - 255px),560px);
+ grid-template-areas:'top' 'song' 'art' 'dj';grid-template-rows:44px auto minmax(0,1fr) 68px
+}
+:root[data-skin=pulso] #stage .hero .heroTop{border-bottom:2px solid;padding-bottom:3px}
+:root[data-skin=pulso] #stage .hero .editionSwitch{font-size:22px;letter-spacing:.01em;text-transform:uppercase}
+:root[data-skin=pulso] #stage .hero .htitle h1{font-size:clamp(33px,7.4cqw,49px);line-height:1;letter-spacing:-.026em}
+:root[data-skin=pulso] #stage .hero .credits{font-size:18px;letter-spacing:-.02em;font-weight:600}
+:root[data-skin=pulso] #stage .hero #strip{border-top:2px solid var(--line)}
+:root[data-skin=pulso] #stage .hero :is(#strip .tag,.heroActions .chip){border-radius:0}
+:root[data-skin=pulso] #stage .hero .heroActions .chip{font:700 17px/1 var(--condensed);text-transform:uppercase;padding:10px 12px}
+:root[data-skin=pulso] #stage .hero [data-act=beatSettings]{background:var(--accent);color:var(--onaccent)}
+:root[data-skin=cinta] #stage .hero{--side:min(74cqw,calc((100cqh - 267px)*1.37),530px)}
+:root[data-skin=cinta] #stage .hero .editionSwitch {font:italic 700 17px/1 var(--studio)}
+:root[data-skin=cinta] #stage .hero .mainart{aspect-ratio:1.41}
+:root[data-skin=cinta] #stage .hero .mainart:before,:root[data-skin=cinta] #stage .hero .mainart:after{display:none}
+:root[data-skin=cinta] #stage .hero .mainart .tapeShell{top:calc(50% - 33cqw);height:65cqw}
+:root[data-skin=cinta] #stage .hero .mainart .art{top:calc(50% - 27.7cqw);height:13.5cqw}
+:root[data-skin=cinta] #stage .hero .htitle{border-radius:0 0 6px 6px;border-top:0;box-shadow:0 1px #fff3;padding:6px 14px 13px}
+:root[data-skin=cinta] #stage .hero .htitle h1{font:400 clamp(20px,4cqw,30px)/1.23 var(--instrument);letter-spacing:-.05em}
+:root[data-skin=cinta] #stage .hero .credits{font:400 14px/1.35 var(--instrument)}
+:root[data-skin=cinta] #stage .hero .tapeCounter {height:36px;border-radius:6px 6px 0 0;box-shadow:inset 0 3px 6px #0007;border:1px solid black;border-bottom:0;background:#101817;padding-inline:14px}
+:root[data-skin=cinta] #stage .hero .tapeClock{margin-left:auto}
+:root[data-skin=cinta] #stage .hero #strip{border:0}
+:root[data-skin=cinta] #stage .hero .heroActions .chip {border-radius:3px;font:700 16px/1 var(--condensed);text-transform:uppercase;letter-spacing:.04em}
+@container studio (min-width:710px){
+ #stage .hero{
+  --side:min(38cqw,74cqh,510px);
+  grid-template-columns:var(--side) minmax(0,min(40cqw,520px));
+  grid-template-areas:'top top' 'art song' 'art tools' 'meta dj';
+  grid-template-rows:54px minmax(0,1fr) minmax(0,1fr) 78px;
+  gap:0 min(8.5cqw,112px);padding:3cqh var(--space)
+ }
+ #stage .hero .heroTop{height:100%;border-bottom:1px solid var(--line);font-size:14px}
+ #stage .hero .editionSwitch{font-size:20px}
+ #stage .hero .htitle {align-self:end;align-items:start;padding-bottom:22px}
+ #stage .hero .htitle h1{font-size:clamp(32px,min(4.97cqw,7.9cqh),66px);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere;white-space:normal}
+ #stage .hero .htitle .ib {margin-top:3px}
+ #stage .hero .credits{font-size:clamp(16px,1.95cqw,22px);margin-top:10px}
+ #stage .hero .heroActions {display:flex;align-self:start;flex-wrap:wrap}
+ #stage .hero #strip {min-height:65px;padding:12px 0}
+ #stage .hero .airMeta {height:65px;border-top:1px solid var(--line)}
+ #stage .hero .sleeveCaption:before{background:none}
+ :root[data-skin=classic] #stage .hero{--side:min(37.2cqw,100cqh - 178px,530px)}
+ :root[data-skin=classic] #stage .hero .mainart{left:1.3cqw}
+ :root[data-skin=classic] #stage .hero .wash .art{left:-29%;top:-7%;opacity:.26}
+ :root[data-skin=surco] #stage .hero{
+  --side:min(47cqw,100cqh - 136px,638px);
+  grid-template-columns:minmax(0,min(37cqw,475px)) var(--side);
+  grid-template-areas:'top top' 'meta art' 'song art' 'tools art' 'dj art';
+  grid-template-rows:57px minmax(0,1fr) auto auto minmax(0,1fr);column-gap:min(6cqw,85px)
+ }
+ :root[data-skin=surco] #stage .hero .airContext{align-self:end}
+ :root[data-skin=surco] #stage .hero .airMeta{border-top:0;height:43px;border-bottom:1px solid var(--line)}
+ :root[data-skin=surco] #stage .hero .sleeveCaption{font-size:18px}
+ :root[data-skin=surco] #stage .hero .htitle{padding-block:17px 25px}
+ :root[data-skin=surco] #stage .hero #strip{align-self:start;margin-top:28px}
+ :root[data-skin=pulso] #stage .hero{
+  --side:min(42cqw,76cqh,610px);
+  grid-template-areas:'top art' 'song art' 'tools art' 'dj art';
+  grid-template-columns:minmax(0,min(42cqw,530px)) var(--side);
+  grid-template-rows:minmax(0,1fr) auto auto minmax(0,1fr);column-gap:5cqw;
+ }
+ :root[data-skin=pulso] #stage .hero .heroTop{align-self:end;height:49px}
+ :root[data-skin=pulso] #stage .heroTop .ell{display:none}
+ :root[data-skin=pulso] #stage .hero .htitle{padding-block:21px 25px}
+ :root[data-skin=pulso] #stage .hero .htitle h1{font-size:clamp(48px,min(7.1cqw,11cqh),103px);line-height:.98}
+ :root[data-skin=pulso] #stage .hero #strip{align-self:start;margin-top:26px}
+ :root[data-skin=cinta] #stage .hero{
+  --side:min(48cqw,90cqh,677px);
+  grid-template-areas:'top top' 'art meta' 'art song' 'art tools' 'dj dj';
+  grid-template-columns:var(--side) minmax(0,min(38cqw,490px));
+  grid-template-rows:53px minmax(0,1fr) auto minmax(0,1fr) 70px;column-gap:4cqw
+ }
+ :root[data-skin=cinta] #stage .hero .airContext{align-self:end}
+ :root[data-skin=cinta] #stage .hero .airMeta{height:auto;border-top:0}
+ :root[data-skin=cinta] #stage .hero .heroActions {padding-top:16px}
+ :root[data-skin=cinta] #stage .hero #strip {border-top:1px solid var(--line)}
+ :root[data-skin=cinta] #stage .hero #strip .openStrip .info{display:flex;gap:12px;align-items:center}
+}
+/* Prisma deja una ventana limpia entre la cabecera y los créditos. */
+:root[data-skin=prisma] #stage .hero{
+ display:grid;grid-template-areas:'top' 'view' 'song' 'tools' 'meta' 'dj';
+ grid-template-rows:40px minmax(0,1fr) auto auto auto 69px;grid-template-columns:minmax(0,1fr);
+ padding:3.2cqh var(--space);background:#0d0a16;--muted:#eeeaf5
+}
+:root[data-skin=prisma] #stage .hero .mainart{grid-area:auto;position:absolute;width:100%;height:100%;aspect-ratio:auto;z-index:-1}
+:root[data-skin=prisma] #stage .hero .mainart .art.sample{min-height:0;height:max(100cqh,100cqw);width:max(100cqh,100cqw);left:50%;transform:translate(-50%,-50%)}
+:root[data-skin=prisma] #stage .hero .mainart:after{background:linear-gradient(180deg,#0c0719b8,transparent 26%,#0d081737 38%,#0d091ac2 67%,#0c0917ed)}
+:root[data-skin=prisma] #stage .hero .heroTop{border:0;align-items:center;height:100%}
+:root[data-skin=prisma] #stage .heroTop .editionSwitch{font:400 23px/1 var(--cinema);letter-spacing:.07em}
+:root[data-skin=prisma] #stage .heroTop .eyebrow{padding:0;background:none;border:0;backdrop-filter:none}
+:root[data-skin=prisma] #stage .hero .htitle{padding-block:0 13px;align-items:center}
+:root[data-skin=prisma] #stage .hero .htitle h1{font:400 clamp(33px,min(8cqw,10cqh),106px)/1.1 var(--cinema);letter-spacing:-.035em;text-shadow:0 1px 16px #0005;-webkit-line-clamp:2}
+:root[data-skin=prisma] #stage .hero .credits{font:400 clamp(16px,min(3.4cqh,2.7cqw),28px)/1.3 var(--cinema);margin-top:4px}
+:root[data-skin=prisma] #stage .hero .heroActions{padding:0 0 10px}
+:root[data-skin=prisma] #stage .hero .heroActions .chip{background:transparent;border:0;border-radius:4px;padding:0 12px 0 0}
+:root[data-skin=prisma] #stage .hero .heroActions .chip:hover{text-decoration:underline;text-underline-offset:3px}
+:root[data-skin=prisma] #stage .hero #strip{backdrop-filter:none;background:none;border:0}
+:root[data-skin=prisma] #stage .hero .airMeta{height:40px;border-top:1px solid var(--line)}
+:root[data-skin=prisma] #stage .hero .sceneTitle{font:400 19px var(--cinema)}
+:root[data-skin=prisma] #stage .nextScene:after {content:'';width:8px;height:8px;margin:0 3px 0 auto;border-right:1.5px solid;border-bottom:1.5px solid;transform:rotate(-45deg);flex:none}
+@container studio (min-width:710px){
+ :root[data-skin=prisma] #stage .hero{
+  grid-template-areas:'top top' 'view view' 'song song' 'tools tools' 'meta dj';
+  grid-template-columns:minmax(0,1fr) minmax(285px,.8fr);grid-template-rows:44px minmax(0,1fr) auto auto 70px;column-gap:4cqw
+ }
+ :root[data-skin=prisma] #stage .hero .airMeta,:root[data-skin=prisma] #stage .hero #strip{height:65px;border-top:1px solid var(--line)}
+}
+@container studio (max-width:440px){
+ #stage .hero .heroTop .ell{display:none}
+ #stage .hero .heroTop {gap:10px}
+}
+@container studio (max-width:709px) and (max-height:530px){
+ #stage .hero{padding-block:3px}
+ :root[data-skin=cinta] #stage .hero{--side:min(70cqw,calc((100cqh - 254px)*1.42))}
+ :root[data-skin=pulso] #stage .hero{--side:min(66cqw,calc(100cqh - 228px))}
+ :root[data-skin=prisma] #stage .hero .htitle h1{font-size:clamp(29px,6.1cqw,43px)}
+}
+
+.mixMonitor .tempoPair>div:has(.beatChoices){
+ display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:1fr auto;align-self:stretch
+}
+.mixMonitor .tempoPair .info{min-width:0}
+.mixMonitor .tempoPair .info b+small{font-size:12px}
+.mixMonitor .beatChoices{grid-column:1/-1}
+.mixMonitor .beatChoices button{background:var(--card);min-height:42px}
+.mixMonitor #beatGuide{margin-top:5px;color:var(--muted);font-size:13px}
+@container (max-width:525px){
+ .mixMonitor .tempoPair:has(.beatChoices){grid-template-columns:1fr;gap:11px}
+ .mixMonitor .tempoPair:has(.beatChoices)>svg{display:none}
+}
+:root[data-skin=winamp] .mixMonitor .tempoPair{border-radius:0;box-shadow:var(--ws-inset,var(--wa-sink))}
+.beatChoices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;line-height:1}
+.beatChoices button{
+ display:grid;place-items:center;justify-content:stretch;align-content:center;gap:3px;
+ min-width:0;padding:4px 1px;border-radius:6px;box-shadow:inset 0 0 0 1px var(--line);
+ color:var(--text);font-variant-numeric:tabular-nums;letter-spacing:0
+}
+.beatChoices button span{font-size:12px;font-weight:550}
+.beatChoices button strong{font:700 15px/1.05 var(--instrument,Arial),sans-serif}
+.beatChoices button:disabled{opacity:.55;cursor:default}
+.beatChoices button:not(:disabled):hover{box-shadow:inset 0 0 0 1px var(--accent)}
+:is(#beatReading,.mixMonitor,.tempoPanel) .beatChoices button[aria-pressed=true]{
+ color:var(--on-accent,var(--onaccent));background:var(--accent);box-shadow:none
+}
+.beatChoices button[aria-pressed=true] strong{text-decoration:underline;text-underline-offset:2px}
+.beatChoices button:focus-visible{outline:2px solid var(--text);outline-offset:1px}
+:root:is([data-skin=cyber],[data-skin=pixel],[data-skin=pulso]) .beatChoices button{border-radius:0}
+:root[data-skin=winamp] :is(#beatReading,.mixMonitor,.tempoPanel) .beatChoices button{
+ border-radius:0;color:#171829;background:var(--ws-key,var(--wa-silver));box-shadow:var(--ws-raised,var(--wa-raised))
+}
+:root[data-skin=winamp] :is(#beatReading,.mixMonitor,.tempoPanel) .beatChoices button:is([aria-pressed=true],:active){
+ color:#0f0;background:#000;box-shadow:var(--ws-inset,var(--wa-sink))
+}
+:root[data-skin=winamp] :is(#beatReading,.mixMonitor,.tempoPanel) .beatChoices button:disabled{opacity:.68}
+
+.tempoPanel{padding:10px 0 2px}
+.tempoPanel .tempoValue{display:flex;align-items:baseline;justify-content:space-between;margin:9px 0 14px;gap:8px;flex-wrap:wrap}
+.tempoPanel .tempoValue small{font-size:14px;color:var(--muted)}
+.tempoPanel .tempoValue strong{font:700 29px/1.1 var(--instrument,Arial),sans-serif;letter-spacing:0;font-variant-numeric:tabular-nums}
+.tempoPanel .tempoValue em{font-size:14px;font-style:normal}
+.tempoPanel .beatChoices button{height:56px;gap:4px;background:var(--panel)}
+.tempoPanel .beatChoices button strong{font-size:19px}
+.tempoPanel .beatChoices button:disabled{opacity:.52}
+.tempoPanel .tempoBar{display:flex;justify-content:space-between;align-items:stretch;gap:8px;border-top:1px solid var(--line);padding-top:10px}
+.tempoBar button{min-height:44px;padding:6px;flex:1;font-size:14px;line-height:1.26;letter-spacing:0;font-weight:600;cursor:pointer}
+.tempoPanel p{color:var(--muted);font-size:14px;line-height:1.5;margin:12px 0}
+.tempoPanel .tempoSource{font-size:13px}
+.tempoPending{padding:22px 0;font-weight:600}
+:root[data-skin=winamp] :is(#modal,#sheet) .tempoPanel .tempoValue{background:black;color:#0f0;box-shadow:var(--ws-inset,var(--wa-sink));padding:10px}
+:root[data-skin=winamp] :is(#modal,#sheet) .tempoPanel .tempoValue strong{font:26px/1 Chip,monospace}
+:root[data-skin=winamp] :is(#modal,#sheet) .tempoPanel .tempoValue small{color:white}
+:root[data-skin=winamp] :is(#modal,#sheet) .tempoPanel .tempoBar button{color:#141523;background:var(--ws-key,var(--wa-silver));box-shadow:var(--ws-raised,var(--wa-raised));border:0;border-radius:0}
