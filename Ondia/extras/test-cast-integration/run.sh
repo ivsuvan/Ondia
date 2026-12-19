@@ -29,7 +29,7 @@ if [[ -n "${JUMP:-}" ]]; then
     ffmpeg -nostdin -v error -i ../../app/src/main/assets/voces/alex.wav \
         -af 'adelay=1500:all=1,apad=whole_dur=9' -ac 2 -ar 44100 -f f32le "$TEMP/voice.pcm"
     ENTRY=TestRadio
-    OPTIONAL=(TestRadio.java "$SRC"/{AirMixer,AirMp3,AirPcm}.java)
+    OPTIONAL=(TestRadio.java "$SRC"/{OndiaEngine,AirMixer,AirMp3,AirPcm}.java)
     JAR="$JAR:$JUMP"
 fi
 

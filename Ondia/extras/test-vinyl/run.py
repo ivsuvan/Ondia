@@ -14,5 +14,5 @@ with TemporaryDirectory() as root:
     target=Path(root)/'Probe.java'
     target.write_text((here/'Probe.java').read_text().replace('// @PLATE',plate))
     sp.run(['java','-m','jdk.compiler/com.sun.tools.javac.Main','-d',root,'-cp',sys.argv[1],
-            target,src/'VinylMotor.java',src/'RadioMix.java',os/'Handler.java',os/'Looper.java',os/'SystemClock.java'],check=True)
+            target,src/'OndiaEngine.java',src/'VinylMotor.java',src/'RadioMix.java',os/'Handler.java',os/'Looper.java',os/'SystemClock.java'],check=True)
     sp.run(['java','-ea','-cp',root+':'+sys.argv[1],'es.ivsu.ondia.Probe'],check=True)

@@ -76,6 +76,10 @@ final class AirMixer implements CastServer.Live, Closeable {
     private void render(float[] stereo){
         Arrays.fill(stereo,0f);
         for(Input source:inputs)source.mix(stereo,FRAMES);
+        if(OndiaEngine.available()){
+            float next=OndiaEngine.limit(stereo,ceiling);
+            if(next>=0){ceiling=next;return;}
+        }
         float peak=0;
         for(float value:stereo)peak=Math.max(peak,Math.abs(value));
         float target=peak>.955f?.955f/peak:1f;

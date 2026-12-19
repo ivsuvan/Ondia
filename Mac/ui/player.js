@@ -251,8 +251,11 @@ window.player=(()=>{
    // La suma se limita antes del mando general. El compresor controla los
    // picos sostenidos y la curva absorbe transitorios sin recortar a 0 dBFS.
    // La sección lineal conserva el nivel de las muestras hasta 0,82.
-   const headroom=ctx.createGain(),peak=ctx.createWaveShaper(),curve=new Float32Array(65537);
-   for(let i=0;i<curve.length;i++){
+   const headroom=ctx.createGain(),peak=ctx.createWaveShaper();
+   let nativeCurve;
+   try{nativeCurve=globalThis.OndiaEngine?.shape()}catch{}
+   const curve=nativeCurve||new Float32Array(65537);
+   if(!nativeCurve)for(let i=0;i<curve.length;i++){
      const x=(i-32768)/4096,a=Math.abs(x);
      curve[i]=a<=.82?x:Math.sign(x)*(.82+.16*Math.tanh((a-.82)/.16))
    }
@@ -1223,7 +1226,8 @@ window.player=(()=>{
      if(!Number.isFinite(onset)||onset<=0||!(p.duration>0)||!Number.isFinite(mic.duration)||mic.duration<=0)return;
      // Medir la voz ya sintetizada, no contar palabras. Una voz larga
      // conserva el fondo de cabina hasta que quepa su tramo final.
-     const available=(onset-1500)/speed;
+     let available=(onset-1500)/speed;
+     try{available=globalThis.OndiaEngine?.window(onset,p.duration,speed)??available}catch{}
      const left=(mic.duration-mic.currentTime)*1000/(mic.playbackRate||1);
      if(available<2000||left>available||left<500)return;
      line.overlap=true;
@@ -1234,7 +1238,8 @@ window.player=(()=>{
    }
    // Si la velocidad aumenta o una letra más precisa adelanta la entrada,
    // el cantante tiene prioridad. Reservar espacio para recuperar el nivel.
-   const until=(onset-p.ms)/speed-700;
+   let until=(onset-p.ms)/speed-700;
+   try{until=globalThis.OndiaEngine?.remaining(onset,p.ms,speed)??until}catch{}
    if(until<=0){finishVoice();return}
    protect(until/1000)
  }

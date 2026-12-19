@@ -113,7 +113,7 @@ beats=(src/'BeatIndex.java').read_text()
 grid=beats[beats.index("static final class Grid"):beats.index("private static final long RETRY")]
 with TemporaryDirectory() as d:
     out=Path(d)
-    files=[src/(name+'.java') for name in ['BeatMix','Sound','NextTrack','SessionGain','RadioMix','AmpSettings','AmpEqualizer','AmpFft','OutroFade']]
+    files=[src/(name+'.java') for name in ['OndiaEngine','BeatMix','Sound','NextTrack','SessionGain','RadioMix','AmpSettings','AmpEqualizer','AmpFft','OutroFade']]
     files.extend([fake/'Looper.java',fake/'SystemClock.java'])
     def add(name,code):
         file=out/(name+'.java')

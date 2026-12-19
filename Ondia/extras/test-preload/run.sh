@@ -27,7 +27,7 @@ fi
 
 OUT="$(mktemp -d)"
 trap 'rm -rf "$OUT"' EXIT
-sources=("$SRC/RadioDJ.java" "$SRC/Booth.java" "$SRC/Soul.java" "$SRC/SessionGain.java" "$SRC/RadioMix.java")
+sources=("$SRC/OndiaEngine.java" "$SRC/RadioDJ.java" "$SRC/Booth.java" "$SRC/Soul.java" "$SRC/SessionGain.java" "$SRC/RadioMix.java")
 while IFS= read -r -d '' path; do
     sources+=("$path")
 done < <(find "$TEST/src" -name '*.java' -print0)

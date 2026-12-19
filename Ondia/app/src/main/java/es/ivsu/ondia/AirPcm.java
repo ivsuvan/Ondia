@@ -14,7 +14,12 @@ final class AirPcm {
     private float step;
     private int[] gains;
     private Band[] eq;
+    private boolean nativeReady=OndiaEngine.available();
 
+    // Los índices circulares caben en un int. El desplazamiento devuelto
+    // se suma al reloj absoluto, que no da la vuelta al llegar al fin del anillo.
+    private static native int overlap(float[] samples,float[] block,int previous,
+                                      int from,int center,int span,int frames);
 
     void clear(){
         position=written=0;
@@ -63,11 +68,29 @@ final class AirPcm {
         long expected=Math.round(position);
         long start=Math.max(0,Math.min(written-n,expected));
         boolean join=position>0 && continuation!=start && continuation+n<=written;
+        boolean rendered=false;
         if(join&&speed!=1f){
             long from=Math.max(0,start-SEARCH),to=Math.min(written-n,start+SEARCH);
-            start=match(start,from,to,n,4);
-            start=match(start,Math.max(from,start-3),Math.min(to,start+3),n,1);
+            if(nativeReady){
+                try{
+                    int offset=overlap(samples,block,(int)continuation&MASK,(int)from&MASK,
+                            (int)(start-from),(int)(to-from),n);
+                    if(offset>=0 && offset<=to-from){start=from+offset;rendered=true;}
+                }catch(UnsatisfiedLinkError incompatible){nativeReady=false;}
+            }
+            if(!rendered){
+                start=match(start,from,to,n,4);
+                start=match(start,Math.max(from,start-3),Math.min(to,start+3),n,1);
+            }
         }
+        if(!rendered)readBlock(start,n,join);
+        if(eq!=null)for(Band filter:eq)filter.process(block,n);
+        continuation=start+n;
+        used=0;count=n;step=speed;
+        return true;
+    }
+
+    private void readBlock(long start,int n,boolean join){
         if(!join||start==continuation){
             int at=(int)start&MASK,first=Math.min(n,SIZE-at);
             System.arraycopy(samples,2*at,block,0,2*first);
@@ -79,10 +102,6 @@ final class AirPcm {
             block[2*i]=samples[a]+t*(samples[b]-samples[a]);
             block[2*i+1]=samples[a+1]+t*(samples[b+1]-samples[a+1]);
         }
-        if(eq!=null)for(Band filter:eq)filter.process(block,n);
-        continuation=start+n;
-        used=0;count=n;step=speed;
-        return true;
     }
 
     private long match(long center,long from,long to,int n,int stride){

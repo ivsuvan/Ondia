@@ -4,17 +4,19 @@ Para escuchar música basta con descomprimir la app y copiar **Ondia.app** a Apl
 
 ## Crear un ZIP nuevo
 
-La arquitectura de destino es arm64. El reproductor usa Electron para macOS 13 o posterior. El complemento de las voces locales está compilado para macOS 14. Para usar todas las funciones conviene tener macOS Sonoma 14 o posterior. Necesitas Python 3.10 o posterior, Node.js 24 con npm, curl, unzip y zip. Para firmar en un Mac se utiliza codesign. En Linux x86_64 se descarga el ejecutable de firma rcodesign 0.29.0.
+La arquitectura de destino es arm64. El reproductor usa Electron para macOS 13 o posterior. El complemento de las voces locales está compilado para macOS 14. Para usar todas las funciones conviene tener macOS Sonoma 14 o posterior. Necesitas Rust 1.90, Python 3.10 o posterior, Node.js 24 con npm, curl, unzip y zip. Para firmar en un Mac se utiliza codesign. En Linux x86_64 se descarga el ejecutable de firma rcodesign 0.29.0.
 
 Abre la terminal en la raíz del proyecto, junto a `package.json`, y ejecuta estos comandos.
 
 ```sh
+rustup target add wasm32-unknown-unknown
+bash ../engine/build-mac.sh
 npm ci --omit=dev
 python3 model-runtime/fetch.py
 python3 build/package.py
 ```
 
-El ZIP aparecerá junto a la carpeta del proyecto con el nombre `Ondia-Mac-1.16-arm64.zip`. Puedes cambiar la ruta mediante `--dest` y la carpeta de descarga con `--cache`. Si modificas `icon.svg`, instala Inkscape y añade `--new-icon` al comando de empaquetado. El proyecto ya trae `build/Ondia.icns` con los tamaños Retina.
+El ZIP aparecerá junto a la carpeta del proyecto con el nombre `Ondia-Mac-2.0.0-arm64.zip`. Puedes cambiar la ruta mediante `--dest` y la carpeta de descarga con `--cache`. Si modificas `icon.svg`, instala Inkscape y añade `--new-icon` al comando de empaquetado. El proyecto ya trae `build/Ondia.icns` con los tamaños Retina.
 
 Se descarga la [distribución oficial de Electron 45.7.0](https://github.com/electron/electron/releases/tag/v45.7.0) para Apple Silicon. El script comprueba la huella SHA-256 de la distribución antes de descomprimirla. En Linux aplica el mismo control a [Apple Codesign 0.29.0](https://github.com/indygreg/apple-platform-rs/releases/tag/apple-codesign%2F0.29.0). La caché se puede reutilizar en compilaciones posteriores.
 

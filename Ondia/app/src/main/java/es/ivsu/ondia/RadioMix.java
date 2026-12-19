@@ -18,7 +18,8 @@ final class RadioMix {
      * mezclan las últimas palabras. Una pista muy corta también limita la mezcla. */
     static int delay(int introMs,int songMs,int voiceMs,float rate){
         if(introMs<=0 || songMs<=0 || voiceMs<=0 || !(rate>=.8f && rate<=1.25f))return -1;
-        int available=(int)Math.floor((Math.min(introMs,songMs)-MARGIN)/rate);
+        int available=OndiaEngine.available()?(int)OndiaEngine.window(introMs,songMs,rate):
+                (int)Math.floor((Math.min(introMs,songMs)-MARGIN)/rate);
         if(available<MIN_WINDOW)return -1;
         return Math.max(0,voiceMs-available);
     }

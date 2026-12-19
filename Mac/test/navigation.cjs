@@ -28,6 +28,7 @@ async function run(width,height,theme){
    assert.ok(overflow<=1,label+' desbordamiento de '+overflow+' px');
   };
   await el('.mainart').waitFor();
+  assert.equal(await win.evaluate(()=>globalThis.OndiaEngine?.version),'2.0.0');
   await shot('radio');
   await nav('library');await shot('lib');
   await nav('dj');await shot('dj');
@@ -80,11 +81,14 @@ async function run(width,height,theme){
   await btn('nav','settings').click();
   await el('#searchSetting').fill('no existe');
   await btn('clearSetting').click();
-  assert.equal(await el('#stage .jumpGroup .jumpRow').count(),15);
-  for(const [id,sel] of [['connection','[data-opt=streamCache]'],['play','[data-tune=eq4]'],['look','[data-opt=shape]'],['models','[data-act=modelInstall]'],['lyrics','#lyricSettings .ol-settings'],['analysis','#analysis'],['about','.card>p'],['sources','.sourcecard'],['air','#studio'],['voice','#voice'],['station','[data-opt=station]'],['soul','#djSoul']]){
+  const settings=await el('#stage .jumpGroup .jumpRow').evaluateAll(rows=>rows.map(r=>r.dataset.id));
+  assert.deepEqual(settings,['beat','play','lyrics','timer','connection','sources','analysis','air','soul','voice','station','look','keys','backup','models','about']);
+  for(const [id,sel] of [['connection','[data-opt=streamCache]'],['play','[data-tune=eq4]'],['look','[data-opt=shape]'],['models','[data-act=modelInstall]'],['lyrics','#lyricSettings .ol-settings'],['analysis','#analysis'],['backup','[data-act=backupExport]'],['about','.card>p'],['sources','.sourcecard'],['air','#studio'],['voice','#voice'],['station','[data-opt=station]'],['soul','#djSoul']]){
     await nav('settings');
     await btn('setting',id).click();
     await verify(sel);
+    if(id==='about')assert.match(await el('#stage').innerText(),/Motor de audio · Rust 2[.]0/);
+    if(id==='backup')await verify('[data-act=backupImport]');
     if(['play','look','lyrics','sources','voice','soul'].includes(id))await shot(id);
   }
   await el('#djSoul').fill('Mi prueba de personalidad');

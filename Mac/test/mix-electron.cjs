@@ -22,7 +22,7 @@ async function host(){
  await app.whenReady();
  const data=[click(120,.17),click(114,.31)];
  const demos=[1,2,3].map(id=>fs.readFileSync(path.join(__dirname,'../ui/demo/'+id+'.mp3')));
- const scripts=['dj.js','beats.js','player.js','analyze.js'];
+ const scripts=['dj.js','ondia-engine.js','beats.js','player.js','analyze.js'];
  protocol.handle('ondia',async req=>{
     const route=new URL(req.url).pathname.slice(1);
     if(route==='index.html')

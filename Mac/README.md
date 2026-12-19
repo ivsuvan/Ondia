@@ -1,4 +1,4 @@
-# Ondia para Mac · 1.16
+# Ondia para Mac · 2.0.0
 
 Puedes escuchar música guardada en el Mac, un catálogo Subsonic y un servidor de Ondia desde la misma ventana.
 
@@ -6,7 +6,7 @@ Si ya usabas una versión anterior, cierra Ondia con **⌘ Q** y sustituye la ap
 
 ## Primera escucha
 
-1. Descomprime **Ondia-Mac-1.16-arm64.zip** en Finder y arrastra **Ondia.app** a **Aplicaciones**. Esta versión es para Mac con chip de Apple y macOS 13 o posterior. Los modelos locales descargables Piper y Kokoro requieren macOS 14 o posterior.
+1. Descomprime **Ondia-Mac-2.0.0-arm64.zip** en Finder y arrastra **Ondia.app** a **Aplicaciones**. Esta versión es para Mac con chip de Apple y macOS 13 o posterior. Los modelos locales descargables Piper y Kokoro requieren macOS 14 o posterior.
 2. Abre Ondia. Lleva firma ad hoc y carece de certificado Developer ID y de notarización de Apple. Si macOS avisa de que desconoce al desarrollador, consulta la [guía de Apple](https://support.apple.com/es-es/guide/mac-help/-mh40616/mac). Solo si confías en la descarga, después de intentar abrirla una vez, usa **Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente**. Si macOS indica que el archivo está dañado o que contiene software malicioso, detente.
 3. Pulsa **Reproducir** para escuchar las tres pistas de demostración. En **Mi DJ** puedes cambiar la voz, escuchar una muestra o pedirle que hable. El ajuste inicial utiliza una voz española instalada en el Mac. Si no tienes una, instálala en Accesibilidad o elige otro motor.
 4. Arrastra una carpeta de música a la ventana o elige **Fuentes → Añadir carpeta**. Las muestras se retiran de la vista al incorporar tu música y vuelven si vacías el catálogo. Para trasladar la configuración desde Android usa una copia de seguridad.

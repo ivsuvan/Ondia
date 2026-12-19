@@ -19,6 +19,7 @@ El diseño que recuerda al reproductor Winamp está implementado en la interfaz 
 
 ## Dependencias que se obtienen al preparar la aplicación
 
+- El [motor](engine/README.md) enlaza la biblioteca estándar de Rust 1.90. Se incluyen sus [avisos de atribución](Mac/licenses/rust-std-1.90.html) y el [texto MIT](Mac/licenses/rust-std-MIT.txt) en los paquetes de ambas plataformas. La interfaz nativa de Android usa las definiciones de jni-sys 0.3.0 con [licencia MIT](Ondia/app/src/main/assets/LICENSE-jni-sys.txt).
 - En Android, [Sherpa ONNX 1.12.20](Ondia/extras/fetch_sherpa.py), [Kotlin stdlib 1.9.24](Ondia/app/src/main/assets/LICENSE-kotlin.txt) y [nv-websocket-client 2.14](Ondia/app/src/main/assets/LICENSE-nv-websocket.txt). Se conservan las [licencias y atribuciones de voz](Ondia/app/src/main/assets/voces/AVISO-voz.txt).
 - La radio de Android usa [Jump3r 1.0.5](https://repo.maven.apache.org/maven2/de/sciss/jump3r/1.0.5/jump3r-1.0.5-sources.jar), una implementación Java de LAME. Se incluye el [aviso y la licencia LGPL 2.1 o posterior](Ondia/app/src/main/assets/LICENSE-jump3r.txt).
 - En Mac, [Electron y Chromium](Mac/build/LEEME.md), el [motor arm64](Mac/model-runtime/README.md) con Sherpa ONNX 1.13.8 y las dependencias fijadas en [package-lock.json](Mac/package-lock.json). Incluye el cliente Cast y el codificador [lamejs bajo LGPLv3](Mac/licenses/README.md).

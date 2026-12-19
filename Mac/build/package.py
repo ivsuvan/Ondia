@@ -142,6 +142,8 @@ def install_app(project, payload, icon, cache):
     for lib in ("libonnxruntime.dylib", "libsherpa-onnx-c-api.dylib", "sherpa-onnx.node"):
         if not (project / "model-runtime" / lib).is_file():
             raise ValueError(f"Falta {lib}. Ejecuta python3 model-runtime/fetch.py antes de empaquetar.")
+    if not (project / "ui" / "ondia-engine.js").is_file():
+        raise ValueError("Compila el motor de audio con bash ../engine/build-mac.sh antes de empaquetar.")
     target = resources / "app"
     shutil.copytree(project, target, ignore=ignored, symlinks=True)
     if not (target / package["main"]).is_file():
@@ -200,7 +202,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", type=Path, default=PROJECT)
     parser.add_argument("--cache", type=Path, default=HERE / "cache")
-    parser.add_argument("--dest", type=Path, default=PROJECT.parent / "Ondia-Mac-1.16-arm64.zip")
+    parser.add_argument("--dest", type=Path, default=PROJECT.parent / "Ondia-Mac-2.0.0-arm64.zip")
     parser.add_argument("--new-icon", action="store_true", help="Regenerar el icono con Inkscape")
     args = parser.parse_args()
     cache = args.cache.resolve()

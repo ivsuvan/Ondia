@@ -186,7 +186,7 @@ final class SubsonicClient {
         c.setConnectTimeout(10500);c.setReadTimeout(25000);
         c.setInstanceFollowRedirects(false);c.setUseCaches(false);
         c.setRequestProperty("Accept-Encoding","identity");
-        c.setRequestProperty("User-Agent","Ondia/1.26.1 (Android)");
+        c.setRequestProperty("User-Agent","Ondia/2.0.0 (Android)");
         if(post){
             c.setRequestMethod("POST");c.setDoOutput(true);
             c.setRequestProperty("Content-Type","application/x-www-form-urlencoded; charset=UTF-8");

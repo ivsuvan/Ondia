@@ -1,4 +1,4 @@
-# Ondia 1.26.1
+# Ondia 2.0.0
 
 Una emisora privada con la música del móvil, la de tu servidor y un DJ en español. Esta versión se ha preparado para Android 8 o posterior. Conviene tener Android System WebView actualizado.
 
@@ -414,6 +414,8 @@ En un ordenador con Python 3.12 abre el [asistente del servidor](servidor/README
 Se admite el servidor incluido, con HTTP en una red privada de confianza o HTTPS con certificado válido. HTTP transmite la música y el token sin cifrar. Para escuchar desde fuera de casa, usa una VPN a tu red doméstica. La app no copia la música del móvil al servidor.
 
 ## Código y compilación
+
+Para generar el motor Rust instala los cuatro destinos y configura el NDK como se indica en la [guía del motor de audio](../engine/README.md). Desde esta carpeta ejecuta `bash ../engine/build-android.sh` antes de abrir el proyecto de Android.
 
 El módulo `app` usa Java, un servicio Android para el audio y una vista WebView con recursos empaquetados. La interfaz no carga JavaScript remoto. La música y la voz usan reproductores independientes. En el modo OpenAI, la generación de guiones usa Responses y la voz usa Realtime con audio PCM a 24 kHz. El teléfono encapsula las intervenciones directas en WAV y el servidor propio responde en MP3.
 

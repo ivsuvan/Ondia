@@ -77,7 +77,7 @@ JAVA
 # Para comparar una versión anterior se puede pasar su AirPlayer.java.
 player="${1:-$src/AirPlayer.java}"
 java -m jdk.compiler/com.sun.tools.javac.Main -encoding UTF-8 -proc:none -d "$work" \
-    "$player" "$src"/{AirPcm,AirMixer,SessionGain,RadioMix}.java \
+    "$player" "$src"/{OndiaEngine,AirPcm,AirMixer,SessionGain,RadioMix}.java \
     "$stubs"/{os/Looper,os/Handler,content/Context,media/AudioAttributes,media/MediaDataSource,media/audiofx/LoudnessEnhancer}.java \
     "$work"/*.java *.java
 java -ea -cp "$work" es.ivsu.ondia.TestAirPlayer

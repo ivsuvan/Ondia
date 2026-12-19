@@ -18,6 +18,19 @@ final class BeatDetector {
     // El consenso representa sólo el tempo. Las fases de los extremos de
     // la pista son independientes, no se extrapolan desde el centro.
     static double consensus(BeatIndex.Grid... samples){
+        if(OndiaEngine.available() && samples.length>0 && samples.length<=32){
+            double[] readings=new double[4*samples.length];
+            int i=0;
+            for(BeatIndex.Grid g:samples){
+                if(g!=null){
+                    readings[i]=g.bpm;readings[i+1]=g.phaseMs;
+                    readings[i+2]=g.confidence;readings[i+3]=g.halfPhaseMs;
+                }
+                i+=4;
+            }
+            double tempo=OndiaEngine.consensus(readings);
+            if(Double.isFinite(tempo))return tempo;
+        }
         int valid=0,best=0;
         double weight=0,tempo=0;
         for(BeatIndex.Grid centre:samples){
@@ -40,6 +53,13 @@ final class BeatDetector {
 
     static BeatIndex.Grid measure(double[][] power,int n,int hz,double startMs){
         if(n<hz*6||hz!=100||!Double.isFinite(startMs)||Thread.currentThread().isInterrupted())return null;
+        if(OndiaEngine.available()){
+            double[] g=new double[4];
+            if(OndiaEngine.detect(power[0],power[1],power[2],n,hz,startMs,g)){
+                if(Thread.currentThread().isInterrupted()||g[0]==0)return null;
+                return new BeatIndex.Grid(g[0],g[1],g[2],g[3]);
+            }
+        }
         // La percusión grave da más información del pulso que las subdivisiones
         // de los platos. Usar cambios relativos evita depender de la ganancia.
         double[] rms=new double[3],weight={.60,.23,.17};

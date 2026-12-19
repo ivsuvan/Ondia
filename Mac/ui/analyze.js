@@ -30,6 +30,10 @@
     const mains=blocks.slice(1).filter(group=>group.length);
     const valid=(mains.length>=2?mains:blocks).flat();
     if(!valid.length)return 0;
+    try{
+      const db=globalThis.OndiaEngine?.gain(valid,peak);
+      if(Number.isFinite(db))return db;
+    }catch{}
     const mean=a=>a.reduce((s,n)=>s+n,0)/a.length;
     const floor=mean(valid)/10;
     const power=mean(valid.filter(x=>x>=floor));
@@ -74,6 +78,7 @@
       };
       return;
     }
+    try{importScripts('ondia-engine.js')}catch{}
     self.module={exports:{}};
     importScripts('dj.js');
     const rhythm=self.module.exports.analyse;

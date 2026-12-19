@@ -108,3 +108,5 @@ profiles/
 !Mac/ui/voces/santa.wav
 !Mac/ui/voces/luna.wav
 !Mac/studio/luna-ref.wav
+/engine/target/
+/Mac/ui/ondia-engine.js

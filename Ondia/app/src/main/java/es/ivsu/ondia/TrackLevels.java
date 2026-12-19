@@ -96,6 +96,23 @@ final class TrackLevels {
     static float gain(Window intro,Window body,Window late){
         boolean useBodyOnly=body!=null && late!=null && body.useful() && late.useful();
         Window[] windows={intro,body,late};
+        if(OndiaEngine.available()){
+            int count=0;double maximum=0;
+            for(Window part:windows){
+                if(part==null)continue;
+                maximum=Math.max(maximum,part.peak);
+                if(part!=intro||!useBodyOnly)count+=part.size();
+            }
+            if(count==0)return 0;
+            double[] blocks=new double[count];
+            int at=0;
+            for(Window part:windows){
+                if(part==null || part==intro&&useBodyOnly)continue;
+                for(int i=0;i<part.size();i++)blocks[at++]=part.block(i);
+            }
+            double level=OndiaEngine.gain(blocks,maximum);
+            if(Double.isFinite(level))return (float)level;
+        }
         double gate=ABS_GATE,mean=0,peak=0;
         for(int pass=0;pass<2;pass++){
             double sum=0;int n=0;

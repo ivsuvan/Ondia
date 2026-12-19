@@ -103,6 +103,10 @@ server.on('connection',socket=>{
   else socket.setNoDelay(true);
 });
 server.on('error',()=>finish('No se puede iniciar la emisión en la red local.'));
+// El limitador actúa sobre los dos canales antes de comprimir. Cada
+// emisión empieza con ganancia unidad y conserva su propia recuperación.
+let core=null,ceiling=1;
+try{core=require('./ui/ondia-engine.js')}catch{}
 const chunk=4608;
 parentPort.on('message',data=>{
   if(closed)return;
@@ -110,6 +114,7 @@ parentPort.on('message',data=>{
   if(!data.pcm){now(data);return}
   lastAudio=Date.now();
   if(streams.size&&encoder){
+    if(core)try{ceiling=core.limit(data.pcm,ceiling,rate)}catch{core=null}
     const bytes=encoder.encodeBuffer(data.pcm.subarray(0,chunk),data.pcm.subarray(chunk));
     if(bytes.length){
       const out=Buffer.from(bytes);

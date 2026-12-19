@@ -2,7 +2,11 @@
 
 Ondia convierte tu colección de música en una emisora de radio. Elige un disco, deja que el DJ monte una tanda o prepara varias horas de música para un viaje. Puedes escuchar tus archivos sin una cuenta de Ondia ni una clave de IA.
 
-## Descargas
+## Ondia 2.0 en pruebas
+
+Esta copia incorpora el [motor de audio compartido en Rust](engine/README.md). Los enlaces públicos corresponden a la edición anterior hasta que se publique la nueva versión.
+
+## Descargas públicas
 
 - **[Descargar para Android](https://github.com/ivsuvan/Ondia/releases/download/v1.26.0/Ondia-1.26-universal.apk)** · APK universal 1.26 para Android 8 o posterior.
 - **[Descargar para Mac](https://github.com/ivsuvan/Ondia/releases/download/v1.26.0/Ondia-Mac-1.16-arm64.zip)** · ZIP 1.16 para Apple Silicon con macOS 13 o posterior. [Cómo instalarlo](Mac/README.md#primera-escucha).
@@ -57,15 +61,17 @@ Este repositorio reúne los proyectos de Android y macOS y un servidor Python op
 
 ### Android 8 o posterior
 
-Necesitas JDK 17 y el SDK de Android 36. Los comandos descargan el AAR de Sherpa con verificación de integridad y generan un APK de desarrollo.
+Necesitas JDK 17, el SDK de Android 36, Rust 1.90 y el NDK r28c. Indica su directorio en `ANDROID_NDK_HOME`. Los comandos descargan el AAR de Sherpa con verificación de integridad y generan un APK de desarrollo.
 
 ```sh
+rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
+bash engine/build-android.sh
 cd Ondia
 python3 extras/fetch_sherpa.py
 sh gradlew :app:assembleDebug
 ```
 
-En Windows puedes usar `py` y `gradlew.bat`. El APK se genera en `Ondia/app/build/outputs/apk/debug/`. La compilación normal permite usar la voz del sistema, Piper, Kokoro y los proveedores configurados. Para añadir el módulo **OmniVoice** de ARM64, sigue la [guía del motor](Ondia/extras/omnivoice/README.md) antes de compilar el APK. Los pesos se descargan por separado y su licencia limita su uso a fines no comerciales.
+El script del motor admite macOS y Linux. Para compilar la app en Windows copia primero las bibliotecas generadas a las carpetas correspondientes de `jniLibs` y usa `py` y `gradlew.bat`. El APK se genera en `Ondia/app/build/outputs/apk/debug/`. La compilación normal permite usar la voz del sistema, Piper, Kokoro y los proveedores configurados. Para añadir el módulo **OmniVoice** de ARM64, sigue la [guía del motor](Ondia/extras/omnivoice/README.md) antes de compilar el APK. Los pesos se descargan por separado y su licencia limita su uso a fines no comerciales.
 
 [Manual de Android](Ondia/README.md) · [Pruebas del motor](Ondia/extras/test-dj/README.md) · [Diseño](Ondia/DESIGN.md)
 
@@ -74,6 +80,8 @@ En Windows puedes usar `py` y `gradlew.bat`. El APK se genera en `Ondia/app/buil
 Usa Node.js 24 con npm y las herramientas indicadas en la [guía de empaquetado](Mac/build/LEEME.md). El paquete de desarrollo usa firma ad hoc. El motor local de síntesis requiere macOS 14 o posterior.
 
 ```sh
+rustup target add wasm32-unknown-unknown
+bash engine/build-mac.sh
 cd Mac
 npm ci --omit=dev
 python3 model-runtime/fetch.py

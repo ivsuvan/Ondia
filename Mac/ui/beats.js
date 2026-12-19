@@ -2,8 +2,28 @@
 // Rejilla de pulso de los bordes de una grabación. El trabajador solo
 // recibe muestras PCM y devuelve un tempo y un ancla en segundos.
 (()=>{
+ // La ventana y el analizador ya pueden tener el módulo cargado. Los
+ // trabajadores independientes de entrada y salida lo cargan una sola vez.
+ let engine=globalThis.OndiaEngine;
+ if(engine===undefined){
+   try{
+     if(typeof importScripts==='function'){
+       importScripts('ondia-engine.js');
+       engine=globalThis.OndiaEngine;
+     }else if(typeof require==='function')engine=require('./ondia-engine.js');
+   }catch{engine=null}
+ }
+ // Una excepción en WebAssembly deja esta instancia en manos del motor
+ // anterior. Evitar nuevos intentos mientras se programa la misma curva.
+ function run(method,...args){
+   if(!engine)return;
+   try{return engine[method](...args)}
+   catch{engine=null}
+ }
  const mod=(x,n)=>x-n*Math.floor(x/n);
  const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
+ const figures=[[3,2],[2,3],[4,3],[3,4],[5,4],[4,5],[5,3],[3,5]];
+ const pattern=plan=>plan.wide?(plan.wide.figure?2:-1):(plan.sync?1:0);
  function peaks(channels,rate){
    const hop=Math.round(rate*.005),length=Math.floor(channels[0].length/hop);
    const env=new Float32Array(length),floor=[1e-4,1e-4,1e-4];
@@ -47,6 +67,20 @@
  function detect(channels,rate,tail=false){
    const duration=channels[0].length/rate;
    if(duration<5||duration>31||rate!==16000)return null;
+   if(engine){
+     // Rust recibe un canal y expresa la fase en ms. La salida se mide
+     // desde el final de la ventana, igual que en el reloj de Web Audio.
+     let mono=channels[0];
+     if(channels.length>1){
+       mono=new Float32Array(mono.length);
+       for(let i=0;i<mono.length;i++)mono[i]=.5*(channels[0][i]+channels[1][i]);
+     }
+     const grid=run('detect',mono,rate,tail?-duration*1000:0);
+     if(grid&&grid.length===4&&grid.every(Number.isFinite)&&grid[2]>=.48){
+       const [bpm,phase,confidence,halfPhase]=grid;
+       return {bpm,phase:phase/1000,confidence,halfPhase:halfPhase/1000};
+     }
+   }
    const ticks=peaks(channels,rate);
    if(ticks.length<8 || ticks.at(-1).time-ticks[0].time<4)return null;
    const interval=ticks.at(-1).time-ticks[0].time;
@@ -154,26 +188,37 @@
  function plan(outgoing,incoming,options){
    const speed=Number(options.speed)||1;
    const span=[4,8,12,16].includes(+options.mixSeconds)?+options.mixSeconds:8;
-   const limit=([4,8,12].includes(+options.mixLimit)?+options.mixLimit:8)/100;
+   const percent=[4,8,12].includes(+options.mixLimit)?+options.mixLimit:8;
+   const limit=percent/100;
    const basic={ratio:1,span:span*speed,sync:false,reason:'Fundido suave · Pulso incierto'};
    const valid=g=>g&&Number.isFinite(g.phase)&&(g.scale?g.bpm>=35&&g.bpm<=300:g.bpm>=60&&g.bpm<=190)&&g.confidence>=.48;
    if(!valid(incoming)||!valid(outgoing))return basic;
+   const soft=()=>({...basic,reason:'Fundido suave · Tempos alejados'});
+   const synced=(ratio,span,period)=>({ratio,span,sync:true,period,reason:'Pulsos sincronizados'});
+   function crossing(ratio,figure,point){
+     const label=figure?'Cruce '+figure.join('∶'):'Relevo al pulso';
+     const wide={outPeriod:60/outgoing.bpm,outPhase:outgoing.phase,
+       inPeriod:60/incoming.bpm/ratio,inPhase:incoming.phase/ratio,figure:figure?.slice(),label};
+     return {...(point||anchor(wide,span*speed)),ratio,sync:true,wide,period:wide.outPeriod,reason:label};
+   }
+   const result=run('mac_plan',outgoing.bpm,outgoing.phase,incoming.bpm,incoming.phase,
+     speed,span,percent,options.wideMix?1:0);
+   if(result&&result.length===5&&result.every(Number.isFinite)){
+     const [ratio,length,at,code,period]=result;
+     if(code===0)return soft();
+     if(code===1)return synced(ratio,length,period);
+     if(code===-1||figures[code-2])return crossing(ratio,figures[code-2],{span:length,at});
+   }
    const raw=outgoing.bpm/incoming.bpm;
    const ratio=[raw,raw*2,raw/2].sort((a,b)=>Math.abs(a-1)-Math.abs(b-1))[0];
    if(Math.abs(ratio-1)>limit+.00001){
-     if(!options.wideMix)return {...basic,reason:'Fundido suave · Tempos alejados'};
+     if(!options.wideMix)return soft();
      // Evitar estirar una canción un 30 o un 50 %. Buscamos una figura
      // sencilla: por ejemplo, tres golpes de la entrante por cada dos de
      // la saliente. Si ni siquiera así cabe en el margen, enlazar un único
      // acento sin variar el tempo. No se omite la entrada de la canción.
-     const figures=[[3,2],[2,3],[4,3],[3,4],[5,4],[4,5],[5,3],[3,5]];
      const figure=figures.find(([a,b])=>Math.abs(raw*a/b-1)<=limit+.00001);
-     const ratio=figure?raw*figure[0]/figure[1]:1;
-     const label=figure?'Cruce '+figure.join('∶'):'Relevo al pulso';
-     const wide={outPeriod:60/outgoing.bpm,outPhase:outgoing.phase,
-       inPeriod:60/incoming.bpm/ratio,inPhase:incoming.phase/ratio,figure,label};
-     const point=anchor(wide,span*speed);
-     return {...point,ratio,sync:true,wide,period:wide.outPeriod,reason:label};
+     return crossing(figure?raw*figure[0]/figure[1]:1,figure);
    }
    // Si un analizador oyó el doble de pulsos, hacer coincidir uno de
    // cada dos. El segundo cero del audio entrante se oye entero.
@@ -181,7 +226,7 @@
    const offset=incoming.phase/ratio-outgoing.phase;
    const duration=span*speed;
    const aligned=duration-mod(duration-offset+1e-8,period)+1e-8;
-   return {ratio,span:aligned,sync:true,period,reason:'Pulsos sincronizados'};
+   return synced(ratio,aligned,period);
  }
  // Tomar un ataque entrante próximo al centro y mover el inicio del
  // solape hasta que coincida con un ataque saliente. Si el oyente salta
@@ -200,6 +245,10 @@
  }
  function windowFor(plan,limit){
    if(limit>=plan.span)return {span:plan.span,at:plan.at??plan.span*.5};
+   const wide=plan.wide;
+   const result=run('mac_window',plan.span,plan.at??plan.span*.5,pattern(plan),plan.period??0,
+     wide?.outPhase??0,wide?.inPeriod??0,wide?.inPhase??0,limit);
+   if(result&&result.length===2&&result.every(Number.isFinite))return {span:result[0],at:result[1]};
    if(plan.wide)return anchor(plan.wide,limit);
    const span=plan.sync?plan.span-Math.ceil((plan.span-limit)/plan.period)*plan.period:limit;
    return {span,at:span*.5};
@@ -209,6 +258,8 @@
  // función recorre el ángulo del fundido de potencia constante y deja
  // silencio en los extremos solo en el plato que todavía no toca.
  function crossPosition(plan,span,at,time){
+   const position=run('mac_cross',pattern(plan),plan.wide?.outPeriod??0,plan.wide?.inPeriod??0,span,at,time);
+   if(Number.isFinite(position))return position;
    if(!plan.wide)return clamp(time/span,0,1);
    const {figure,outPeriod,inPeriod}=plan.wide;
    const width=Math.min(at,span-at,Math.max(outPeriod,inPeriod)*(figure?1.6:.72));
@@ -220,6 +271,8 @@
  // Una corrección pequeña de tempo recupera el retraso del decodificador
  // sin amputar el primer ataque ni superar el margen seleccionado.
  function compensate(ratio,error,budget,limit){
+   const adjusted=run('mac_compensate',ratio,error,budget,+limit||8);
+   if(Number.isFinite(adjusted))return adjusted;
    if(budget<.5||Math.abs(error)<.028)return ratio;
    const cap=([4,8,12].includes(+limit)?+limit:8)/100;
    return clamp(ratio+clamp(error/budget,-.025,.025),1-cap,1+cap)

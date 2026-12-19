@@ -60,6 +60,15 @@ final class BeatMix {
     static BeatMix plan(int outMs,int inMs,int position,float speed,int seconds,int limit,
                         BeatIndex.Grid out,BeatIndex.Grid in,boolean wide){
         if(outMs<=0||inMs<=0||position<0||position>=outMs||!(speed>=.70f&&speed<=1.41f))return null;
+        if(OndiaEngine.available()){
+            double[] p=new double[5];
+            if(OndiaEngine.plan(outMs,inMs,position,speed,seconds,limit,
+                    valid(out)?out.bpm:0,valid(out)?out.phaseMs:0,
+                    valid(in)?in.bpm:0,valid(in)?in.phaseMs:0,wide?1:0,p)){
+                if(p[1]==0)return null;
+                return new BeatMix((int)p[0],(int)p[1],p[2],(int)p[3],p[4]);
+            }
+        }
         int code=pattern(out,in,limit,wide);
         double r=code==1?ratio(out,in,limit):code>1?factor(out,in,code):1;
         double length=Math.min(Math.min(outMs/3d,inMs/(3*r)),seconds(seconds)*1000d*speed);
@@ -96,6 +105,7 @@ final class BeatMix {
     /** Concentrar la parte audible de los dos ritmos en el pulso compartido.
      * Cuando no hay relación útil se cede el primer plano en un relevo breve. */
     float envelope(int position){
+        if(OndiaEngine.available())return (float)OndiaEngine.envelope(start,end,pivot,pattern,position);
         if(pivot==0)return progress(position);
         double t=position<=pivot?(position-start)/(pivot-start):(end-position)/(end-pivot);
         t=Math.max(0,Math.min(1,t));
@@ -110,6 +120,7 @@ final class BeatMix {
     float correctionEnd(){return pivot==0?.5f:(float)((pivot-start)/(end-start));}
     double compensate(int at,int inside,int limit,BeatIndex.Grid in){
         if(!matched||in==null||inside<=0)return ratio;
+        if(OndiaEngine.available())return OndiaEngine.compensate(ratio,start,end,pivot,pattern,at,inside,limit,in.bpm);
         double budget=(pivot==0?.5*(end-start):pivot-start)-(at-start);
         if(budget<500)return ratio;
         double error=Math.IEEEremainder((at-start)*ratio-inside,in.periodMs());

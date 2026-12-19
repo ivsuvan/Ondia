@@ -5,5 +5,5 @@ cd "$(dirname "$0")"
 temp="$(mktemp -d)"
 trap 'rm -rf -- "$temp"' EXIT
 java -m jdk.compiler/com.sun.tools.javac.Main -encoding UTF-8 -proc:none -d "$temp" \
-    ../../app/src/main/java/es/ivsu/ondia/AirPcm.java TestAirPcm.java
+    ../../app/src/main/java/es/ivsu/ondia/{OndiaEngine,AirPcm}.java TestAirPcm.java
 java -ea -cp "$temp" es.ivsu.ondia.TestAirPcm
