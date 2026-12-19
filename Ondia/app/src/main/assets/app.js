@@ -1,6 +1,8 @@
 'use strict';
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
 const icons={
+backup:'<rect x="4" y="10" width="16" height="11" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v3"/>',
+upload:'<path d="M12 15V3m-5 5 5-5 5 5M4 16v4h16v-4"/>',
 storage:'<ellipse cx="12" cy="5" rx="8.5" ry="3"/><path d="M3.5 5v14a8.5 3 0 0 0 17 0V5M3.5 12a8.5 3 0 0 0 17 0"/>',
 castScreen:'<path d="M2 7V5.5A1.5 1.5 0 0 1 3.5 4h17A1.5 1.5 0 0 1 22 5.5v13a1.5 1.5 0 0 1-1.5 1.5H15M2 10a10 10 0 0 1 10 10M2 14a6 6 0 0 1 6 6"/><path fill="currentColor" stroke="none" d="M1 17a4 4 0 0 1 4 4H1Z"/><path class="castFill" fill="currentColor" stroke="none" d="M5 7h14v10h-4.3A13 13 0 0 0 5 7.3Z"/>',
 handset:'<rect x="5.5" y="2" width="13" height="20" rx="2.5"/><path d="M10 18.5h4"/>',
@@ -910,6 +912,7 @@ function preferences(){
     cardRow('sources','folder','Fuentes de música',away?'Archivos de la sesión':'Móvil, Subsonic y servidor de Ondia'),
     away?'':cardRow('connection','server','Conexión',diskUsage.hint()),
     cardRow('storage','storage','Almacenamiento','Música, modelos de IA y aplicación'),
+    cardRow('backup','backup','Copia de seguridad','Claves de API, listas y ajustes'),
     journey.entry(),!away&&window.LyricsSync?LyricsSync.row():'',
     away?'':cardRow('analysis','wave','Análisis musical',analyst())
  ])}
@@ -936,6 +939,7 @@ const prefHints={
  playSettings:'nivelar ecualizador volumen audio velocidad fundido pausa repetir cola deslizamiento gestos reanudar recordar doble toque normalizar normalizacion',
  connection:'precarga anticipar caché streaming datos descargar canciones buffer red servidor guardar límite',
  storage:'espacio libre ocupado memoria caché streaming descargar canciones borrar vaciar tamaño disco voces carátulas letras',
+ backup:'exportar importar copia cifrada restaurar contraseña favoritas favoritos fuentes dj emisora respaldo backup .ondia',
  beatPanel:'aleatorio ambientes sesion transiciones mezcla entre bpm diferentes saltos dj transiciones bpm ritmo tempo fundido entrada salida sincronizar canciones crossfade beatmatch',
  chipSettings:'notificaciones capsula pildora live activities tarjeta bloqueo panel android isla origin origin island originos vivo iqoo reproductor origin administrar fuentes de audio widget',
  timer:'dormir apagar descanso noche',
@@ -2124,7 +2128,7 @@ function modal(id,title,html,keep=false){
  if(sheet==='tripReview'&&id!=='tripReview')journey.closeReview();
  if(sheet==='omni'&&id!=='omni')send('cancelLara');
  let el=$('#sheet'),prev=keep?el.scrollTop:0;
- sheet=id;el.dataset.dialog=id;$('#overlay').hidden=false;
+ sheet=id;el.dataset.dialog=id;el.setAttribute('aria-label',title);$('#overlay').hidden=false;
  el.innerHTML=`<div class="between sheethead"><h2 class="ellipsis">${esc(title)}</h2>${button('close','x','Cerrar','pale small')}</div>`+html;el.scrollTop=prev;
 }
 function showQueue(keep=false){
@@ -2271,6 +2275,16 @@ document.addEventListener('click',e=>{
  case 'lyrics':hide();if(window.LyricView)window.LyricView.open();else toast('No se pudo abrir la letra.');break;
  case 'connection':connectionPanel();break;
  case 'storage':diskUsage.open();break;
+ case 'backup':{
+  const away=journey.active();
+  modal('backup','Copia de seguridad',
+   '<p>Guarda tus claves de API, fuentes, favoritos, listas y ajustes de Ondia y del DJ en un archivo .ondia cifrado con tu contraseña.</p>'+
+   rowbtn('backupExport','upload','Exportar copia')+rowbtn('backupImport','download','Importar copia',away?'disabled aria-describedby="backupHint"':'')+
+   '<p class="note" id="backupHint">'+(away?'Sal de la sesión sin conexión para importar una copia.':'Podrás revisar la copia antes de restaurarla.')+
+   ' La música, las sesiones sin conexión y los modelos de voz se guardan aparte.</p>');
+  break;
+ }
+ case 'backupExport':case 'backupImport':hide();send(a);break;
  case 'measureStorage':diskUsage.measure();break;
  case 'clearStreamsAsk':diskUsage.ask();break;
  case 'confirmStreams':diskUsage.finish(true);break;
