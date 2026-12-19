@@ -1,0 +1,234 @@
+/* Las superficies de cada diseño se comparten en biblioteca, preferencias,
+   emisión, sesiones, letras y hojas. No cambian los ejes de los gestos. */
+:root:is([data-skin=surco],[data-skin=cinta],[data-skin=pulso],[data-skin=prisma]){
+ --sheet:var(--surface);--search:var(--surface);--mini:var(--panel);--field:var(--card);
+ --nav-text:var(--muted);--filter:var(--card);--selected:var(--card);--well:var(--bg);
+ --icon:var(--muted);--segment-text:var(--muted);--placeholder:var(--muted);--field-text:var(--text);
+ --artist:var(--muted);--overline:var(--muted);--timing:var(--muted);--program-info:var(--muted);
+ --stroke:var(--line);--nav-bg:var(--bar);--faint:var(--muted);
+}
+:root:is([data-skin=surco],[data-skin=cinta],[data-skin=pulso],[data-skin=prisma]) #sheet :is(.skinOption,.skinPreview){
+ border-radius:var(--round)
+}
+:root:not([data-skin=classic]) .page .search input{background:transparent}
+:root:not([data-skin=classic]) .page .search:focus-within{outline:2px solid var(--accent);outline-offset:1px}
+
+/* SURCO. Madera con vetas horizontales, latón y etiquetas de discos. */
+:root[data-skin=surco]{
+ --wood:repeating-linear-gradient(178deg,#fff4c50a 0 1px,#0000 2px 5px,#280e041c 6px,#0000 7px 12px),
+  repeating-linear-gradient(2deg,#0000 0 3px,#160b0633 4px,#0000 5px 9px),
+  linear-gradient(118deg,#734830,#482d21 45%,#563524 75%,#322016);
+ --paper:linear-gradient(108deg,#bc8b4910,transparent 53%),var(--panel);
+ --rim:inset 0 1px #fff6dd15,0 2px 5px #0c080529;
+ --desk-glow:#bd6c2e29;
+}
+:root[data-skin=surco][data-theme=light]{
+ --paper:linear-gradient(100deg,#f4c68425,transparent 59%),var(--panel);
+ --rim:inset 0 1px #fff9,0 2px 7px #68432110;--desk-glow:#dc9d5430;
+}
+:root[data-skin=surco] :is(#shell,#lyricView){background:radial-gradient(ellipse 87% 38% at 8% 0,var(--desk-glow),transparent),var(--bg)}
+:root[data-skin=surco] :is(.page h1,#sheet .sheethead h2,.ly-welcome h2,.ly-pop h2){
+ font:italic 500 clamp(32px,9vw,42px)/1.1 var(--book);letter-spacing:-.04em
+}
+:root[data-skin=surco] :is(.tripPage h1,#sheet .sheethead h2){font-size:clamp(23px,7vw,29px)}
+:root[data-skin=surco] :is(#results .titlebar h2,.page .block>h3:first-child,.page .prefRow b,.track .grow b,.miniContent b,.ly-title,.ly-line,.tripJob h2,.tripLength b){
+ font-family:var(--book);font-weight:600;letter-spacing:-.02em
+}
+:root[data-skin=surco] :is(#results .titlebar h2,.page .block>h3:first-child){font-size:20px;font-weight:500}
+:root[data-skin=surco] :is(.page .prefRow b,.track .grow b,.miniContent b){font-size:16px}
+:root[data-skin=surco] :is(.overline,#sheet .sectionName,.ly-mode){color:var(--accent);letter-spacing:.16em}
+:root[data-skin=surco] .prefUnit .overline{display:flex;align-items:center;gap:12px}
+:root[data-skin=surco] .prefUnit .overline::after{content:"";flex:1;height:1px;background:linear-gradient(to right,var(--accent-line),transparent)}
+:root[data-skin=surco] :is(.block,.prefList,.search,.libraryLinks .sourceLink,.tripBuilder,.ls-card,.ly-pop,.beatMeter,.sceneArc){
+ border-radius:var(--round);background:var(--paper);border-color:var(--line);box-shadow:var(--rim)
+}
+:root[data-skin=surco] :is(.program,.tripEntry,#results .program.inlibrary,.voiceArt){
+ border-radius:var(--round);border-color:var(--accent-line);box-shadow:inset 3px 0 var(--accent),var(--rim)
+}
+:root[data-skin=surco] :is(.chip-icon,.prefRow .chip-icon,.sourceicon,.ly-badge){
+ border-radius:50%;box-shadow:inset 0 0 0 1px var(--accent-line),inset 0 0 0 3px var(--panel)
+}
+:root[data-skin=surco] :is(.track,.sheetCover,.ly-art,.miniContent) .cover:not(.wheelFace *){
+ border-radius:50%;border:4px solid #100e0d;box-shadow:0 0 0 1px #5d5344,0 2px 3px #10070452
+}
+:root[data-skin=surco] .track.current .cover{box-shadow:0 0 0 1.5px var(--accent),0 2px 5px #0004}
+:root[data-skin=surco] .track+.track{border-top:1px solid var(--line)}
+:root[data-skin=surco] :is(.primary,.secondary,.ly-action,.segment,.segment button,.filters button,input:not([type=range]),select,textarea){border-radius:7px}
+:root[data-skin=surco] :is(.primary,.ly-primary,.filters .selected){box-shadow:inset 0 1px #fff4,inset 0 -2px #542a0a36}
+:root[data-skin=surco] .djTabs{border-block:1px solid var(--accent-line)}
+:root[data-skin=surco] .djTabs button[aria-pressed=true]::after{height:2px}
+:root[data-skin=surco] .quickDock button.on{background:var(--tint);color:var(--accent)}
+:root[data-skin=surco] #mixDeck.inMix{background:var(--accent);color:var(--on-accent)}
+:root[data-skin=surco] #sheet{border-radius:14px 14px 0 0;border-top:2px solid var(--accent-line)}
+:root[data-skin=surco] :is(#nav,#mini,.ly-bottom){
+ background:var(--wood);box-shadow:inset 0 1px #dfba8366,inset 0 -2px #16090073,0 -2px 11px #1007061f;
+ --nav-text:#e7d4b8;--text:#fff5e2;--muted:#eadbc4;--icon:#f6e3c8;--ink:var(--text);--accent:#ffcf85;color:var(--text);
+}
+:root[data-skin=surco] #nav{border-top:1px solid #1a1008}
+:root[data-skin=surco] #nav button{font-weight:650;text-shadow:0 1px 2px #190903}
+:root[data-skin=surco] #nav button.active{background:#10080145;box-shadow:inset 0 2px var(--accent),inset 0 0 14px #2414076e}
+:root[data-skin=surco] #mini{border:1px solid #24170e;border-radius:11px}
+:root[data-skin=surco] .ly-bottom{--on-accent:#261a14}
+
+/* CINTA. Escalas de lectura, teclas elevadas y cristal verde de la pletina. */
+:root[data-skin=cinta]{
+ --key:linear-gradient(#ffffff0a,#05080819),var(--card);
+ --key-rim:inset 0 1px #ffffff30,0 2px #10131590;
+ --panel-display:linear-gradient(112deg,#dde9e009 0 38%,transparent 38%),#101a18;
+ --led:#c6fcbf;--lcd:#aacfaf;
+ --vent:repeating-linear-gradient(90deg,#0a0b0c 0 3px,#ffffff1e 3px 4px,transparent 4px 7px);
+}
+:root[data-skin=cinta][data-theme=light]{
+ --key:linear-gradient(#fff6,#06020008),var(--surface);
+ --key-rim:inset 0 1px #fffe,0 2px #1717194a;
+}
+:root[data-skin=cinta] #shell{background:repeating-linear-gradient(0deg,#7f84850a 0 1px,transparent 1px 3px)}
+:root[data-skin=cinta] .page{
+ background:linear-gradient(90deg,#ff864a 0 8%,#efbb80 8% 14%,#729e97 14% 18%,transparent 18%) var(--p) 8px/calc(100% - var(--p) * 2) 4px no-repeat,
+  var(--vent) right var(--p) top 6px/24% 9px no-repeat;
+}
+:root[data-skin=cinta] .page h1{font-style:italic;letter-spacing:-.055em}
+:root[data-skin=cinta] :is(.page h3,.titlebar h2,.prefUnit .overline,#sheet .sectionName,#sheet .sheethead h2,.ly-mode,.tripBack,.tripLength b,.ly-title){
+ font-family:var(--mono);letter-spacing:-.025em;font-weight:700
+}
+:root[data-skin=cinta] :is(.prefUnit .overline,#sheet .sectionName,.ly-mode){letter-spacing:.09em}
+:root[data-skin=cinta] .prefUnit .overline:before{content:"";display:inline-block;vertical-align:.05em;width:9px;height:5px;margin-right:7px;background:var(--accent)}
+:root[data-skin=cinta] :is(.page .block,.page .prefList,.libraryLinks .sourceLink,.tripBuilder,.sceneArc,.beatMeter,.voiceArt,.ls-card,.ly-pop,.program,.tripEntry){
+ border-radius:7px;border-color:var(--line);box-shadow:inset 0 1px #ffffff17,0 2px 3px #0001
+}
+:root[data-skin=cinta] :is(.track .cover,.sheetCover .cover,.miniContent .cover,.ly-art .cover,.filters button,.primary,.secondary,.ly-action,input:not([type=range]),select,textarea,.toggle,.toggle:before,.segment,.segment button,.chip-icon,.sourceicon){
+ border-radius:4px
+}
+:root[data-skin=cinta] :is(#mini,.tripHours,.tripJob,.beatMeter,.voiceArt,.sceneArc,.ly-bar,.page .search){
+ background:var(--panel-display);box-shadow:inset 0 2px 6px #0008,0 1px #fff3;border-color:#0a100f;
+ --text:var(--led);--ink:var(--led);--accent:var(--led);--muted:var(--lcd);--placeholder:var(--lcd);
+ --field-text:var(--led);--sheet:#263732;--line:#bff1ce2a;--track-bg:#40544a;--program-info:var(--lcd);
+ color:var(--led)
+}
+:root[data-skin=cinta] :is(.miniContent b,.page .search input,.tripLength,.beatMeter b,.sceneArc,.ly-bar){
+ font-family:var(--mono);letter-spacing:-.04em;text-shadow:0 0 8px #bbffc337
+}
+:root[data-skin=cinta] :is(.track,.prefRow){border-color:var(--line)}
+:root[data-skin=cinta] .track.current{background:var(--tintSoft);box-shadow:inset 3px 0 var(--accent)}
+:root[data-skin=cinta] :is(.filters button:not(.selected),.secondary,.djTabs button,.segment button:not(.selected),.libraryLinks .sourceLink){
+ box-shadow:var(--key-rim);background:var(--key);color:var(--ink)
+}
+:root[data-skin=cinta] :is(.primary,.ly-primary,.filters button.selected,.segment .selected,.djTabs button[aria-pressed=true]){
+ background:linear-gradient(#ffffff26,transparent 65%),var(--accent);color:var(--on-accent);box-shadow:inset 0 1px #fffb,0 2px #2318104d
+}
+:root[data-skin=cinta] .djTabs{padding:5px;gap:4px;border-radius:7px;background:#101316}
+:root[data-skin=cinta] .djTabs button{height:40px;border-radius:4px}
+:root[data-skin=cinta] .djTabs button:after{display:none}
+:root[data-skin=cinta] .filters{padding-bottom:3px}
+:root[data-skin=cinta] #sheet{border-radius:10px 10px 0 0}
+:root[data-skin=cinta] #sheet .sheethead{border-bottom:2px solid var(--accent-line)}
+:root[data-skin=cinta] #nav{background:#101316;padding:6px 7px 8px;gap:4px}
+:root[data-skin=cinta] #nav button{
+ background:linear-gradient(#3e4448,#25292c);box-shadow:inset 0 1px #fff4,0 2px #070909;
+ color:#eff0ed;border-radius:4px;gap:0
+}
+:root[data-skin=cinta] #nav button.active{background:linear-gradient(#ff9c68,#f56f35);color:#21150e;box-shadow:inset 0 2px 4px #812b19a1}
+:root[data-skin=cinta] #nav button.active>span{background:none}
+:root[data-skin=cinta] #miniprogress{background:#bafaac;box-shadow:0 -1px 6px #baffb659}
+:root[data-skin=cinta] .ly-line{font-family:var(--mono);letter-spacing:-.05em}
+:root[data-skin=cinta] .ly-bar{border-radius:5px}
+
+/* PULSO. Cartel de club, franjas oblicuas y retícula de alto contraste. */
+:root[data-skin=pulso]{
+ --stripe:repeating-linear-gradient(118deg,var(--accent) 0 4px,transparent 4px 8px);
+ --poster-key:linear-gradient(120deg,transparent 80%,var(--tint) 80%),var(--panel);
+}
+:root[data-skin=pulso] :is(#shell,#lyricView){background:linear-gradient(116deg,transparent 80%,var(--tintSoft) 80%),var(--bg)}
+:root[data-skin=pulso] .page h1{font-size:clamp(31px,9.2vw,47px);font-style:italic;padding-right:.11em;line-height:1}
+:root[data-skin=pulso] .tripPage h1{font-size:clamp(26px,7.9vw,36px)}
+:root[data-skin=pulso] .page>.between:first-child{border-bottom:3px solid var(--ink);padding-bottom:9px}
+:root[data-skin=pulso] .page>.between:first-child h1{border:0;padding-bottom:0}
+:root[data-skin=pulso] .page>.between:first-child>.pale{border-radius:2px;background:var(--accent);color:var(--on-accent)}
+:root[data-skin=pulso] :is(.titlebar h2,.page .block>h3:first-child,#sheet .sheethead h2,.ly-pop h2,.ly-welcome h2,.tripJob h2,.beatMeter b,.tripLength b){
+ font-weight:920;letter-spacing:-.045em;text-transform:uppercase
+}
+:root[data-skin=pulso] :is(.track .grow b,.miniContent b,.prefRow b,.program b,.libraryLinks .tripEntry .grow b,.ly-title,.ly-line){
+ font-weight:780;letter-spacing:-.035em
+}
+:root[data-skin=pulso] :is(.prefUnit .overline,#sheet .sectionName){
+ color:var(--accent);font:700 12px/1.3 var(--mono);letter-spacing:.025em
+}
+:root[data-skin=pulso] .prefUnit .overline::before{content:"";display:inline-block;width:36px;height:.8em;background:var(--stripe);margin-right:8px}
+:root[data-skin=pulso] :is(.primary,.secondary,.ly-action,.ly-badge,.quickDock button,.tripBuilder,.tripDial button,.tripEntry,.libraryLinks .sourceLink,.voiceArt,.ls-card,.ly-pop,.sourceicon,.chip-icon,.sceneArc,.beatMeter,input:not([type=range]),textarea,select,.toggle,.toggle:before,.personaGrid button,#sheet,.ly-toggle){
+ border-radius:2px
+}
+:root[data-skin=pulso] :is(.prefList,.block,.search,.tripBuilder,#mini,.sceneArc,.beatMeter,.libraryLinks .sourceLink){
+ box-shadow:inset 0 0 0 1px var(--line)
+}
+:root[data-skin=pulso] :is(.tripEntry,.program,#results .program.inlibrary,.tripHours,.tripJob,.voiceArt,.beatMeter){
+ background:var(--poster-key);border-color:var(--line);box-shadow:inset 4px 0 var(--accent)
+}
+:root[data-skin=pulso] .track{border-bottom:1px solid var(--line)}
+:root[data-skin=pulso] .track.current{background:linear-gradient(108deg,var(--tint) 70%,transparent 70%)}
+:root[data-skin=pulso] :is(.primary,.secondary,.ly-action,.filters button,.segment button,.djTabs button,#nav button){font-weight:780}
+:root[data-skin=pulso] :is(.filters button:not(.selected),.secondary){background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
+:root[data-skin=pulso] :is(.djTabs button[aria-pressed=true],.segment button.selected){background:var(--accent);color:var(--on-accent)}
+:root[data-skin=pulso] .djTabs button:after{display:none}
+:root[data-skin=pulso] .djTabs{border:1px solid var(--line);gap:1px;padding:0}
+:root[data-skin=pulso] #sheet{border-top:4px solid var(--accent)}
+:root[data-skin=pulso] #mini{border-radius:0;margin:0;background:var(--bar);border-top:1px solid var(--ink)}
+:root[data-skin=pulso] #miniprogress{height:4px}
+:root[data-skin=pulso] #nav{background:var(--bar);padding:0;gap:1px}
+:root[data-skin=pulso] #nav button{text-transform:uppercase;font-size:clamp(10px,2.8vw,12px);letter-spacing:-.03em;box-shadow:inset 1px 0 var(--line)}
+:root[data-skin=pulso] #nav button.active{background:var(--accent);color:var(--on-accent)}
+:root[data-skin=pulso] #nav button.active>span{background:none}
+:root[data-skin=pulso] .ly-current:before{border-radius:0;height:1em;top:calc(50% - .5em)}
+
+/* PRISMA. Luz en el fondo fijo, paneles translúcidos y controles flotantes. */
+:root[data-skin=prisma]{
+ --aura:radial-gradient(ellipse 110% 49% at 5% 0%,#6335ac61,transparent 87%),radial-gradient(ellipse 92% 69% at 114% 82%,#12658a52,transparent 84%),var(--bg);
+ --glass:linear-gradient(143deg,#f5ecff0d,transparent 55%),#262334ad;
+ --glint:inset 0 0 0 1px #ffffff15,inset 0 1px #ffffff12,0 6px 16px #09041415;
+ --dock-glass:linear-gradient(112deg,#332740,#242235 52%,#1b2c38);
+ --line:#e6dfff24;--subtle:#dad0ff0f;--nav-bg:transparent;
+}
+:root[data-skin=prisma][data-theme=light]{
+ --aura:radial-gradient(ellipse 112% 52% at 5% 0%,#debcff85,transparent 87%),radial-gradient(ellipse 90% 69% at 114% 82%,#91d3ea74,transparent 84%),var(--bg);
+ --glass:linear-gradient(143deg,#fff8,transparent 55%),#ffffff95;
+ --glint:inset 0 0 0 1px #ffffffbf,inset 0 1px #fff9,0 4px 15px #452d6c0c;
+ --dock-glass:linear-gradient(112deg,#f6edff,#f9f7ff 52%,#e1f7ff);
+ --line:#31204225;--subtle:#3a19690b;
+}
+:root[data-skin=prisma] :is(#shell,#lyricView){background:var(--aura)}
+:root[data-skin=prisma] .page h1{letter-spacing:-.065em;font-weight:550;font-size:clamp(30px,9vw,43px)}
+:root[data-skin=prisma] .tripPage h1{font-size:clamp(23px,6.9vw,32px)}
+:root[data-skin=prisma] :is(.prefUnit .overline,#sheet .sectionName,.ly-mode){text-transform:none;font-size:14px;letter-spacing:-.025em;color:var(--accent);font-weight:600}
+:root[data-skin=prisma] :is(.block,.search,.prefList,.libraryLinks .sourceLink,.tripBuilder,.ls-card,.ly-pop,.program,.tripEntry,#results .program.inlibrary,.sceneArc,.beatMeter,.voiceArt,.castGrid button,.lookModes button,.lookShapes button){
+ background:var(--glass);box-shadow:var(--glint);border-color:transparent;border-radius:var(--round)
+}
+:root[data-skin=prisma] :is(.tripHours,.tripJob,.voiceArt,.beatMeter){background:linear-gradient(141deg,#c699fc2e,transparent 50%,#72d5ff22),var(--glass)}
+:root[data-skin=prisma] :is(.chip-icon,.sourceicon,.ly-badge,.filters button:not(.selected),.secondary,.page>.between>.pale,.ly-action:not(.ly-primary)){
+ border-radius:50px;background:var(--tint);box-shadow:inset 0 0 0 1px var(--line)
+}
+:root[data-skin=prisma] :is(.screen,.sheetCover .cover,.miniContent .cover,.ly-art .cover,.primary,.ly-action,.segment,.segment button,input:not([type=range]),select,.djTabs button){
+ border-radius:40px
+}
+:root[data-skin=prisma] .track.current{border-radius:36px;background:var(--glass);box-shadow:var(--glint)}
+:root[data-skin=prisma] :is(.track,.sheetCover,.miniContent) .cover{box-shadow:inset 0 0 0 1px #fff2,0 3px 8px #0c022431}
+:root[data-skin=prisma] :is(.primary,.filters button.selected,.ly-primary){box-shadow:0 4px 12px var(--tint),inset 0 1px #ffffff5c}
+:root[data-skin=prisma] .djTabs{border:none;padding:4px;gap:2px;background:var(--dock-glass);border-radius:25px;box-shadow:var(--glint)}
+:root[data-skin=prisma] .djTabs button{height:41px}
+:root[data-skin=prisma] .djTabs button[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
+:root[data-skin=prisma] .djTabs button:after{display:none}
+:root[data-skin=prisma] :is(#mini,#sheet .sheethead,.ly-pop){background:var(--dock-glass);box-shadow:var(--glint)}
+:root[data-skin=prisma] #sheet{background:var(--aura);border-radius:32px 32px 0 0}
+:root[data-skin=prisma] #sheet .sheethead h2{font-weight:590;letter-spacing:-.045em}
+:root[data-skin=prisma] #mini{margin-bottom:5px;border:none}
+:root[data-skin=prisma] #miniprogress{height:3px;background:var(--accent);box-shadow:0 0 11px var(--accent)}
+:root[data-skin=prisma] #nav{border:none;background:transparent;margin-inline:8px;padding:4px 0 6px;gap:2px}
+:root[data-skin=prisma] #nav button.active{background:var(--glass);border-radius:40px;box-shadow:var(--glint)}
+:root[data-skin=prisma] #nav button.active>span{background:transparent;color:var(--accent)}
+:root[data-skin=prisma] .ly-line.ly-current{text-shadow:0 0 18px var(--accent-line)}
+@media(orientation:landscape) and (max-height:550px){
+ :root:is([data-skin=prisma],[data-skin=cinta]) #nav button>span{min-width:26px;gap:4px}
+ :root[data-skin=cinta] #nav button{gap:4px}
+}
+@media(max-width:355px){
+ :root[data-skin=cinta] .page .search input{font-size:13px}
+ :root[data-skin=cinta] .djTabs button{font-size:13px;gap:4px}
+}

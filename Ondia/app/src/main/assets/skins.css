@@ -1,0 +1,78 @@
+/* Distribuciones móviles. El modo compacto y las pantallas cortas conservan el transporte común. */
+.radio header .sessionMood:not([hidden])~.flex .liveDot{display:none}
+.radio header .sessionMood{margin-inline:4px;letter-spacing:.015em;font-size:clamp(10px,3vw,12px)}
+@media(max-width:350px){.radio header .sessionMood:not([hidden])~.flex .icon{width:34px}.radio header:has(.sessionMood:not([hidden])) .brand svg{display:none}}
+:root:not([data-skin=classic]) #sheet .skinOption .skinWords b{font-family:DM,sans-serif;font-style:normal}
+:root[data-theme=dark]:not([data-skin=classic]){--sheet:var(--surface);--mini:var(--surface);--search:var(--surface)}
+:root[data-skin=cinta] :is(.block,.prefList,.chip-icon,.segment,.search,.filters button,.quickDock button,.djstrip,.djstrip .voice,.tripEntry,#mini,#nav button>span){border-radius:7px}
+:root[data-skin=cinta] .radio:before,:root[data-skin=pulso] .radio:before,:root[data-skin=surco] .radio:before{display:none}
+:root[data-skin=pulso] #nav button>span{border-radius:2px;width:67%}
+:root[data-skin=pulso] #nav button.active>span{background:var(--accent);color:var(--on-accent)}
+:root[data-skin=pulso] .quickDock button{font-weight:720;letter-spacing:-.01em;border:1px solid var(--line)}
+:root[data-skin=pulso] .page h1{border-bottom:3px solid currentColor;padding-bottom:10px;line-height:1.12}
+:root[data-skin=prisma] :is(.quickDock button,.djstrip,#mini,.track .cover,.chip-icon){border-radius:50px}
+:root[data-skin=prisma] .filters .selected{border-radius:28px}
+:root[data-skin=prisma] #nav button.active>span{color:var(--on-accent);background:var(--accent)}
+:root[data-skin=surco] :is(.djstrip,.quickDock button,.tripEntry,.sourceLink,.chip-icon,#mini){border-radius:9px}
+:root[data-skin=surco] .quickDock button{background:transparent;border:1px solid var(--line)}
+:root[data-skin=surco] .quickDock button.on{border-color:var(--accent)}
+:root[data-skin=surco] #nav button.active>span{background:none}
+:root[data-skin=surco] #nav button.active{box-shadow:inset 0 2px var(--accent)}
+:root[data-skin=surco] .radio .info h1{font-size:clamp(22px,6.9vw,30px);line-height:1.16}
+:root[data-skin=cinta] .radio .controls{padding:5px;gap:4px;background:#0c0e11;border-radius:9px;box-shadow:0 2px 0 #fafbf81c,0 -1px 0 #080907;margin-top:6px;width:100%}
+:root[data-skin=cinta] .radio .controls button{height:clamp(36px,6.3vh,56px);width:auto;flex:1;box-shadow:inset 0 1px #fcfbf862,0 2px #151618;background:linear-gradient(#3c4044,#25282b);border-radius:4px;color:#f7f7f2}
+:root[data-skin=cinta] .radio .controls button:active{transform:translateY(2px)}
+:root[data-skin=cinta] .radio .controls .play{background:linear-gradient(#ff985f,#f1602e);color:#201816}
+:root[data-skin=cinta] .radio .controls button.active{color:#ff9a61}
+:root[data-skin=cinta] .radio .controls button svg{width:min(6.5vw,24px)}
+:root[data-skin=cinta] .radio .controls button:not(.skip,.play) svg{width:19px}
+:root[data-skin=prisma] .film{display:none}
+@media(orientation:portrait),(min-height:551px){
+ :root[data-skin=cinta]:not([data-compact-cover=yes]) .radio .hero{order:2;margin:0 auto}
+ :root[data-skin=cinta]:not([data-compact-cover=yes]) .radio .info{order:1;padding:8px 14px;background:#101817;color:#eaffda;border:1px solid #030608;border-radius:8px;box-shadow:inset 0 4px 9px #000b,0 1px 1px #ffffff35;--artist:#b8d5b8;--muted:#b8d5b8;--timing:#b8d5b8;--track-bg:#314235;--accent:#beffb4}
+ :root[data-skin=cinta]:not([data-compact-cover=yes]) .radio .info h1{font:600 clamp(16px,5.3vw,23px)/1.25 var(--mono);letter-spacing:-.04em;text-shadow:0 0 10px #afffa048}
+ :root[data-skin=cinta]:not([data-compact-cover=yes]) .radio .info .artist{font:13px/1.2 var(--mono)}
+ :root[data-skin=cinta]:not([data-compact-cover=yes]) .scrub{padding:0}
+ :root[data-skin=cinta]:not([data-compact-cover=yes]) .radio .info .icon{color:#c4d3c1}
+ :root[data-skin=cinta]:not([data-compact-cover=yes]) .radio .info .icon.active{color:#beffb4}
+ :root[data-skin=cinta]:not([data-compact-cover=yes]) .radio .controls{order:3;margin-top:0}
+ :root[data-skin=cinta]:not([data-compact-cover=yes]) .radio .quickDock{order:4}
+ :root[data-skin=cinta]:not([data-compact-cover=yes]) .radio .djstrip{order:5}
+ :root[data-skin=pulso]:not([data-compact-cover=yes]) .radio .info h1{font-size:clamp(24px,7.75vw,39px);line-height:1.05}
+ :root[data-skin=pulso]:not([data-compact-cover=yes]) .radio .controls .play{width:28%;height:clamp(46px,7.45vh,68px)}
+ :root[data-skin=pulso]:not([data-compact-cover=yes]) .radio .info .artist{font-weight:560}
+ :root[data-skin=pulso] .radio .controls{width:100%}
+ :root[data-skin=prisma]:not([data-compact-cover=yes]) .radio{justify-content:flex-end;padding-bottom:9px}
+ :root[data-skin=prisma]:not([data-compact-cover=yes]) .radio:before{height:100%;opacity:0}
+ :root[data-skin=prisma]:not([data-compact-cover=yes]) .radio header{position:absolute;left:var(--p);right:var(--p);top:0;z-index:2;color:white;text-shadow:0 2px 12px #0009}
+ :root[data-skin=prisma]:not([data-compact-cover=yes]) .radio header :is(.icon,svg,.sessionMood,.liveDot){color:#fff}
+ :root[data-skin=prisma]:not([data-compact-cover=yes]) .radio header .active{background:#ffffff4d}
+ :root[data-skin=prisma]:not([data-compact-cover=yes]) .radio>.hero{width:calc(100% + 2 * var(--p));margin:0 calc(-1 * var(--p));max-width:none;min-height:201px;flex:1 0 205px;overflow:hidden}
+ :root[data-skin=prisma]:not([data-compact-cover=yes]) .radio>.hero .heroArt{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;border-radius:0;box-shadow:none}
+ :root[data-skin=prisma]:not([data-compact-cover=yes]) .radio>.hero .heroArt:after{display:none}
+ :root[data-skin=prisma]:not([data-compact-cover=yes]) .radio>.hero:after{position:absolute;content:"";inset:0;background:linear-gradient(#090510ca 0,transparent 36%,transparent 52%,#0e0b147d 76%,var(--bg) 100%);pointer-events:none;z-index:2}
+ :root[data-skin=prisma]:not([data-compact-cover=yes]) .radio>.hero .film{display:flex;top:auto;bottom:38px;left:var(--p);right:var(--p);z-index:3}
+ :root[data-skin=prisma]:not([data-compact-cover=yes]) .radio .info{padding-top:0;margin-top:-19px;position:relative;z-index:3}
+ :root[data-skin=prisma]:not([data-compact-cover=yes]) .radio .info h1{font-size:clamp(26px,8vw,40px)}
+ :root[data-skin=prisma]:not([data-compact-cover=yes]) .radio .controls{border:1px solid var(--line);border-radius:55px;background:var(--subtle);padding:5px 10px;width:100%;margin-top:12px}
+ :root[data-skin=prisma]:not([data-compact-cover=yes]) .radio .controls .play{height:clamp(49px,7.5vh,66px);width:clamp(49px,7.5vh,66px)}
+ :root[data-skin=prisma]:not([data-compact-cover=yes]) .radio .quickDock button:not(.on){background:none}
+}
+@media(max-height:690px){
+ :root[data-skin=prisma]:not([data-compact-cover=yes]) .radio>.hero{min-height:156px;flex-basis:156px}
+ :root[data-skin=cinta]:not([data-compact-cover=yes]) .radio .info{padding-block:5px}
+}
+@media(max-width:352px){#sheet .skinOption .skinWords small{font-size:11px}.skinGallery{gap:6px}}
+@media(orientation:landscape) and (max-height:550px){
+ :root[data-skin=prisma]:not([data-compact-cover=yes]) .radio>.hero .cover{border-radius:50%}
+ :root[data-skin=cinta] .radio .controls{margin:0}
+}
+
+:root:not([data-skin=classic]) .lookHues{grid-template-columns:repeat(6,minmax(0,1fr))}
+:root:not([data-skin=classic]) .lookHues span{width:29px;height:29px}
+:root:not([data-skin=classic]) .lookHues small{font-size:11px}
+#sheet .skinOption:first-child{grid-column:1/-1;display:grid;align-items:center;grid-template-columns:30% minmax(0,1fr) auto;padding:6px}
+#sheet .skinOption:first-child .skinPreview{max-height:60px}
+#sheet .skinOption:first-child .skinMark{margin-right:7px;position:static}
+#sheet .skinOption:first-child .skinPreview u{box-shadow:none}
+@media(max-width:347px){.sceneArc{padding:9px}.arcSteps button{font-size:10px}}

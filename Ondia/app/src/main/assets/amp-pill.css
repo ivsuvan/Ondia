@@ -1,0 +1,67 @@
+/* Vista previa del panel nativo de reproducción. */
+:root[data-skin=winamp] #sheet .chipPreview {
+ --panel-key:#b9becb;
+ --panel-shadow:#10101b;
+ --panel-well:inset 1px 1px var(--panel-shadow),inset -1px -1px #787892;
+ --panel-edge:inset 2px 2px #f8fbff,inset -2px -2px #55576e;
+ box-shadow:inset 2px 2px #787892,inset -2px -2px var(--panel-shadow);
+ color:#e2e4ed;background:#3b3b58;border-radius:0;padding:3px 10px 8px;
+}
+:root[data-skin=winamp] #sheet .chipPreview:after {content:none}
+:root[data-skin=winamp] #sheet .ampPanelTitle {
+ display:flex;align-items:center;gap:7px;letter-spacing:.15em;
+ color:#e2e4ed;text-shadow:1px 1px var(--panel-shadow);
+ font:bold 12px/23px Tahoma,Arial,sans-serif;
+}
+.ampPanelTitle:before,.ampPanelTitle:after {
+ content:"";flex:1;height:10px;
+ background:repeating-linear-gradient(#fce4a0 0 1px,#c48f35 1px 2px,transparent 2px 4px);
+}
+:root[data-skin=winamp] #sheet .chipPreview .panelArt {
+ margin:0 6px 0 0;isolation:isolate;background:#60ff80;
+}
+:root[data-skin=winamp] #sheet .chipPreview .panelArt>.cover {
+ border-radius:0;filter:grayscale(1) contrast(1.13);mix-blend-mode:multiply;
+}
+:root[data-skin=winamp] #sheet .chipPreview .panelArt>span {
+ color:#ffd642;background:var(--panel-shadow);border-radius:0;
+}
+:root[data-skin=winamp] #sheet .chipPreview .panelArt>span>svg {width:14px;height:14px}
+:root[data-skin=winamp] #sheet .chipPreview .panelInfo>.grow {
+ display:flex;flex-direction:column;justify-content:center;min-height:54px;
+ padding:4px 6px;font:13px/1.26 Tahoma,Arial,sans-serif;
+ color:#e2e4ed;background:black;box-shadow:var(--panel-well);
+}
+:root[data-skin=winamp] #sheet .chipPreview .panelInfo>.grow.ampMic {color:#ffd642}
+:root[data-skin=winamp] #sheet .chipPreview .panelInfo b {
+ font:400 14px/1.3 Chip,monospace;text-transform:uppercase;letter-spacing:0;color:lime;
+}
+:root[data-skin=winamp] #sheet .chipPreview .panelTime {
+ height:44px;margin:0;color:lime;font:13px/1.2 var(--instrument);
+}
+:root[data-skin=winamp] #sheet .chipPreview .panelTime>span:not(.grow) {
+ padding:3px 4px;background:black;box-shadow:var(--panel-well)
+}
+:root[data-skin=winamp] #sheet .chipPreview .panelTime>.grow {
+ margin:0 6px;border-radius:0;background:var(--panel-shadow);box-shadow:var(--panel-well);
+ height:14px;padding:1px 13px;
+}
+:root[data-skin=winamp] #sheet .chipPreview .panelTime i {background:none;position:relative}
+:root[data-skin=winamp] #sheet .chipPreview .panelTime.ampLocked i {display:none}
+:root[data-skin=winamp] #sheet .chipPreview .panelTime i:after {
+ content:"";position:absolute;right:-13px;top:0;width:26px;height:12px;
+ background:repeating-linear-gradient(to right,#654b19 0 1px,transparent 1px 3px) center/7px 6px no-repeat #ffd642;
+ box-shadow:inset 1px 1px #fff0ac,inset -1px -1px #866220;
+}
+:root[data-skin=winamp] #sheet .chipPreview .panelTransport {display:grid;grid-template-columns:repeat(5,1fr)}
+:root[data-skin=winamp] #sheet .chipPreview .panelInfo>svg,
+:root[data-skin=winamp] #sheet .chipPreview .panelTransport>*,
+:root[data-skin=winamp] #sheet .chipPreview .panelTransport>svg:nth-child(3) {
+ display:grid;place-items:center;align-self:center;box-sizing:border-box;
+ width:100%;height:42px;padding:10px 6px;border:0;border-radius:0;
+ background:var(--panel-key);color:#252639;box-shadow:var(--panel-edge);
+}
+:root[data-skin=winamp] #sheet .chipPreview .panelInfo>svg {width:46px;flex:none;margin:0 0 0 6px}
+:root[data-skin=winamp] #sheet .chipPreview .panelTransport>.tint {
+ background:var(--panel-shadow);color:lime;box-shadow:var(--panel-well);
+}

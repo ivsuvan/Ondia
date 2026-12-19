@@ -1,0 +1,117 @@
+/* Un solo selector de diseño en las dos plataformas. La miniatura usa la
+   portada real, incluida la imagen de reserva cuando falta la carátula. */
+:root :is(#sheet,#stage) .skinGallery.editions{
+ container-type:inline-size;display:flex;flex-flow:row wrap;gap:0;
+ margin:3px 0 15px;border-block:1px solid var(--line)
+}
+:root :is(#sheet,#stage) .editions button.skinOption[data-design]{
+ display:grid;grid-template-columns:clamp(86px,32%,118px) minmax(0,1fr) 22px;
+ gap:clamp(9px,3cqw,19px);padding:9px 2px 9px 0;
+ width:100%;align-items:center;justify-items:stretch;
+ border:0;border-radius:0;background:none;box-shadow:none;outline-offset:-2px
+}
+:root :is(#sheet,#stage) .editions button.skinOption[data-design]+button.skinOption{border-top:1px solid var(--line)}
+:root :is(#sheet,#stage) .editions .skinOption[data-design] .skinWords{padding:0;min-width:0}
+:root :is(#sheet,#stage) .editions .skinOption[data-design] .skinWords b{
+ color:var(--text);font:var(--preview-face,700 19px/1.15 var(--studio));
+ letter-spacing:-.03em;text-transform:var(--preview-case,none)
+}
+:root :is(#sheet,#stage) .editions .skinOption[data-design] .skinWords small{
+ display:block;margin-top:3px;white-space:normal;overflow:visible;overflow-wrap:anywhere;
+ font:400 13px/1.28 DM,sans-serif;color:var(--muted);text-wrap:pretty
+}
+:root :is(#sheet,#stage) .editions button.skinOption[data-design] .skinMark{
+ display:grid;position:static;margin:0;width:21px;height:21px;border-radius:50%;
+ color:var(--onaccent,var(--on-accent));background:var(--accent)
+}
+:root :is(#sheet,#stage) .editions button.skinOption[data-design] .skinMark:empty{
+ background:transparent;border:1px solid color-mix(in srgb,var(--muted),transparent 40%)
+}
+:root :is(#sheet,#stage) .editions button.skinOption[aria-pressed=true] .skinWords b{color:var(--accent)}
+:root :is(#sheet,#stage) .editions button.skinOption[data-design] .skinPreview{
+ display:block;position:relative;isolation:isolate;aspect-ratio:1.8;
+ width:100%;height:auto;max-height:none;border-radius:5px;filter:none
+}
+.editions .skinPreview .pvPhoto{
+ position:absolute;display:block;width:auto;height:auto;aspect-ratio:1;overflow:hidden;
+ box-shadow:0 3px 6px #07070855;border-radius:0
+}
+:root :is(#sheet,#stage) .editions .skinMark svg{width:17px;height:17px}
+:root :is(#sheet,#stage) .editions .skinPreview>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.editions .skinPreview::before,.editions .skinPreview::after{content:"";position:absolute;pointer-events:none}
+.editions [data-design=classic] .skinPreview{background:#28262c}
+.editions [data-design=classic] .skinPreview::before,.editions [data-design=classic] .skinPreview::after{
+ width:42%;aspect-ratio:1;top:15%;box-shadow:0 1px 6px #0007;border-radius:3%;z-index:-1
+}
+.editions [data-design=classic] .skinPreview::before{
+ left:12%;transform:rotate(-15deg);background:repeating-radial-gradient(at 0 110%,#b1d9cf 0 3%,#286566 3% 7%)
+}
+.editions [data-design=classic] .skinPreview::after{
+ right:12%;transform:rotate(14deg);background:repeating-linear-gradient(135deg,#ed8b61 0 7%,#f6dca1 7% 12%)
+}
+.editions [data-design=classic] .skinPreview .pvPhoto{width:46%;left:27%;top:8.6%;border-radius:3%}
+
+.editions [data-design=surco]{--preview-face:italic 400 21px/1.1 var(--editorial)}
+.editions [data-design=surco] .skinPreview{
+ background:repeating-linear-gradient(3deg,#622b0c33 0 1px,transparent 1px 3px),linear-gradient(145deg,#b97f51,#72472e 80%)
+}
+.editions [data-design=surco] .skinPreview::before{
+ width:52%;aspect-ratio:1;top:3.2%;left:17.9%;border-radius:50%;
+ background:repeating-radial-gradient(closest-side,#15151588 0 2%,#08080830 3% 6%),conic-gradient(#090909,#666 15%,#0c0c0c 28%,#111 48%,#666 66%,#090909 80%);
+ box-shadow:inset 0 0 0 1px #222,0 0 0 1px #a39576,0 1px 4px #000
+}
+:root :is(#sheet,#stage) .editions [data-design=surco] .skinPreview .pvPhoto{left:32.4%;top:29.3%;width:23%;border-radius:50%}
+
+.editions [data-design=pulso]{--preview-face:700 24px/1 var(--condensed);--preview-case:uppercase}
+.editions [data-design=pulso] .skinPreview{background:#d0ff32}
+.editions [data-design=pulso] .skinPreview .pvPhoto{right:-3%;top:0;width:55.56%;clip-path:polygon(18% 0,100% 0,100% 100%,0 100%)}
+
+.editions [data-design=prisma]{--preview-face:400 22px/1.05 var(--cinema)}
+.editions [data-design=prisma] .skinPreview{background:#0c0b14}
+.editions [data-design=prisma] .skinPreview .pvPhoto{width:100%;top:-40%;left:0}
+.editions [data-design=prisma] .skinPreview::after{
+ inset:0;background:linear-gradient(90deg,#39207873,transparent 45%,#15326b33);
+ box-shadow:inset 0 .33em #0d0c15,inset 0 -.33em #0d0c15
+}
+
+.editions [data-design=cinta]{--preview-face:400 18px/1.2 var(--instrument);--preview-case:uppercase}
+.editions [data-design=cinta] .skinPreview{
+ background:repeating-linear-gradient(#fff1 0 1px,#0001 1px 2px),linear-gradient(115deg,#747678,#d6d8d6 70%,#8b9195)
+}
+.editions [data-design=cinta] .skinPreview>svg{transform:translateX(7%)}
+.editions [data-design=cinta] .skinPreview .pvPhoto{
+ left:3.5%;top:37%;width:26.8%;z-index:1;transform:rotate(-7deg);
+ box-shadow:0 0 0 1px #ffeaca,1px 3px 4px #111a
+}
+@container(min-width:510px){
+ :root :is(#sheet,#stage) .editions button.skinOption[data-design]{
+  grid-template-columns:122px minmax(0,1fr) 25px;padding-block:9px
+ }
+ :root :is(#sheet,#stage) .editions .skinOption[data-design] .skinWords small{font-size:14px}
+}
+/* En una ventana ancha se pueden comparar los nueve diseños a la vez. */
+@container(min-width:600px){
+ :root :is(#sheet,#stage) .editions button.skinOption[data-design]{
+  display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:8px;
+  padding:14px 6px 16px;width:33.33333%
+ }
+ :root :is(#sheet,#stage) .editions button.skinOption[data-design]+button.skinOption{border:0}
+ :root :is(#sheet,#stage) .editions button.skinOption[data-design]:is([aria-pressed=true],:focus-visible){
+  box-shadow:inset 0 -3px var(--accent)
+ }
+ :root :is(#sheet,#stage) .editions button.skinOption[data-design] .skinWords b{line-height:24px;margin-right:21px}
+ :root :is(#sheet,#stage) .editions button.skinOption[data-design] .skinWords small{font-size:13px;text-wrap:balance}
+ :root :is(#sheet,#stage) .editions button.skinOption[data-design] .skinMark{
+  position:absolute;top:calc((33.3333cqw - 12px)/1.8 + 25px);right:6px;width:18px;height:18px
+ }
+}
+:root :is(#sheet,#stage) .editions button.skinOption[data-design]:active .skinPreview{filter:brightness(.86)}
+@media(hover:hover){
+ .editions [data-design=pulso]:hover .pvPhoto{transform:translateX(-4%)}
+ .editions .skinPreview .pvPhoto,.editions .skinPreview::before,.editions .skinPreview::after{transition:transform .32s ease}
+ .editions [data-design=classic]:hover .skinPreview::before{transform:translateX(-11%) rotate(-21deg)}
+ .editions [data-design=classic]:hover .skinPreview::after{transform:translateX(11%) rotate(21deg)}
+ .editions [data-design=surco]:hover .pvPhoto{transform:rotate(95deg)}
+ .editions [data-design=prisma]:hover .pvPhoto{transform:scale(1.09)}
+ .editions [data-design=cinta]:hover .pvPhoto{transform:rotate(0deg)}
+}

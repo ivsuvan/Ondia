@@ -1,0 +1,165 @@
+/* Pantalla de letra. Hereda la paleta y las barras de sistema del reproductor. */
+#lyricView {
+ --ly-size:26px;--ly-pad:25px;
+ position:fixed;top:0;right:0;bottom:0;left:0;z-index:8;
+ background:radial-gradient(110% 67% at -10% 27%,rgba(var(--accent-rgb),.105),transparent 90%),var(--bg);
+ color:var(--text);font-variant-numeric:tabular-nums;
+}
+html[data-theme=light] #lyricView{background:radial-gradient(100% 58% at -5% 21%,rgba(var(--accent-rgb),.075),transparent 93%),var(--bg)}
+.ly-frame{display:flex;flex-direction:column;height:100%;margin:auto;max-width:680px}
+.ly-head,.ly-bar,.ly-keys,.ly-mode,.ly-busy,.ly-times,.ly-step,.ly-edit>div{display:flex;align-items:center;flex-shrink:0}
+.ly-head{padding:18px 12px 16px}
+.ly-head>.grow{margin:0 12px}
+.ly-title{font-size:16px;letter-spacing:-.4px}
+.ly-artist{color:var(--muted);font-size:14px;margin-top:2px}
+.ly-art{margin-left:9px}
+.ly-art .cover{height:46px;width:46px;border-radius:10px;box-shadow:0 2px 6px #0001}
+.ly-icon{height:44px;width:44px;border-radius:50%;font-weight:620;font-size:19px}
+.ly-head .ly-icon{background:var(--subtle)}
+.ly-head .ly-icon:last-child svg{width:20px;height:20px}
+.ly-icon:focus-visible,.ly-action:focus-visible,.ly-line:focus-visible{outline:2px solid var(--accent)}
+.ly-bar{justify-content:space-between;margin:0 var(--ly-pad);padding:4px 0 2px;height:45px;border-top:1px solid var(--line);font-size:12px}
+.ly-mode{color:var(--accent);font-weight:690;text-transform:uppercase;letter-spacing:1.1px;font-size:11px}
+.ly-mode svg{width:16px;height:16px;margin-right:8px}
+.ly-bar button{color:var(--accent);font-weight:660;font-size:14px;min-height:40px}
+.ly-readout{color:var(--muted);font-size:13px;font-weight:510}
+.ly-readout:empty{display:none}
+.ly-stage{flex:1;min-height:0;position:relative;overflow:hidden}
+.ly-lines,.ly-empty{position:absolute;top:0;left:0;bottom:0;right:0;overflow-y:auto;overscroll-behavior:contain}
+.ly-lines{padding:0 var(--ly-pad);overflow-anchor:none}
+.ly-lines:focus{outline:none}
+.ly-lines.ly-timed{-webkit-mask-image:linear-gradient(transparent,#000 12%,#000 85%,transparent);mask-image:linear-gradient(transparent,#000 12%,#000 85%,transparent)}
+.ly-line{
+ display:block;width:100%;text-align:left;color:var(--text);font-size:var(--ly-size);font-weight:610;
+ line-height:1.28;letter-spacing:-.035em;white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere;unicode-bidi:plaintext;
+ padding:.24em 0;transition:color .22s ease, transform .2s ease;
+}
+.ly-line.ly-gap{margin-top:.65em}
+.ly-timed .ly-line{color:var(--muted);font-weight:700;padding:.32em 0;min-height:44px}
+.ly-timed .ly-current{color:var(--accent);position:relative}
+.ly-timed .ly-current:before{content:'';position:absolute;left:-14px;top:calc(50% - .38em);height:.76em;width:4px;border-radius:5px;background:var(--accent)}
+.ly-current .ly-word{color:var(--text);transition:color .12s}
+.ly-current .ly-word.ly-sung{color:var(--accent)}
+.ly-icon.ly-toggle{background:var(--accent);color:var(--on-accent);height:64px;width:64px;box-shadow:var(--accent-shadow)}
+.ly-keys .ly-icon svg{height:27px;width:27px}
+.ly-keys .ly-toggle svg{height:32px;width:32px}
+.ly-keys .ly-minor{color:var(--muted);letter-spacing:-.6px}
+.ly-keys .ly-minor svg{height:22px;width:22px}
+.ly-keys{max-width:405px;margin:0 auto;justify-content:space-between}
+.ly-bottom{padding:3px var(--ly-pad) 18px;flex-shrink:0}
+.ly-times{color:var(--muted);font-size:12px;letter-spacing:.1px;justify-content:space-between;margin:-1px 0 4px}
+#lyricView .ly-seek{height:32px}
+.ly-busy,[data-ly="follow"]{
+ border:1px solid var(--line);color:var(--text);background:var(--surface);
+ border-radius:24px;padding:0 18px;height:43px;box-shadow:0 5px 25px #0002;
+ position:absolute;bottom:8%;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:14px;font-weight:640;
+}
+[data-ly="follow"]:active{transform:translateX(-50%)}
+.ly-busy{bottom:42%}
+.ly-busy svg,[data-ly="follow"] svg{height:18px;width:18px;color:var(--accent)}
+.ly-busy svg{margin-right:8px}
+.ly-empty{display:flex;flex-direction:column;padding:8px var(--ly-pad) 12px}
+.ly-welcome{width:100%;max-width:375px;margin:auto;text-align:center;padding:0 6px}
+.ly-badge{background:var(--tint);color:var(--accent);width:74px;height:74px;display:flex;align-items:center;justify-content:center;margin:0 auto 19px;border-radius:24px}
+.ly-badge svg{height:37px;width:37px}
+.ly-welcome h2{font-size:25px;font-weight:720;letter-spacing:-1px;line-height:1.2}
+.ly-welcome p{font-size:15px;margin:10px auto 23px;max-width:325px;line-height:1.48}
+.ly-action{font-size:15px;line-height:1.12;min-height:49px;letter-spacing:-.25px;font-weight:610;width:100%;padding:8px 12px;color:var(--text);background:var(--subtle);border-radius:15px}
+.ly-action+.ly-action{margin-top:10px}
+.ly-action svg{width:20px;height:20px}
+.ly-primary{color:var(--on-accent);background:var(--accent)}
+.ly-danger{color:var(--danger)}
+.ly-layer{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;justify-content:center;align-items:flex-end;background:var(--veil)}
+.ly-pop{background:var(--surface);padding:18px var(--ly-pad) 25px;border-radius:27px 27px 0 0;box-shadow:var(--sheet-shadow);width:100%;max-width:580px;max-height:93%;overflow-y:auto}
+.ly-pop .between{margin-bottom:13px}
+.ly-pop .ly-icon{width:38px;height:38px;background:var(--subtle);margin-left:9px}
+.ly-pop p{font-size:15px;margin:0 0 16px}
+.ly-pop h2{line-height:1.2}
+.ly-step{justify-content:space-between;margin:13px 0 18px}
+.ly-step .ly-action{width:30%;padding:7px 4px;color:var(--accent);background:var(--tint);font-size:14px}
+.ly-step .ly-action+.ly-action{margin:0}
+.ly-step b{padding:0 6px;text-align:center;line-height:1.1}
+.ly-edit{flex-shrink:0;padding:4px var(--ly-pad) 0}
+.ly-edit p{text-align:center;margin:0 auto 10px}
+.ly-edit>div{justify-content:space-between}
+.ly-edit .ly-action{width:32%;min-height:44px;padding:6px 3px;font-size:14px}
+.ly-edit .ly-action+.ly-action{margin-top:0}
+@media(min-width:450px){#lyricView{--ly-pad:36px}.ly-head{padding-left:23px;padding-right:23px}}
+@media(max-height:700px){
+ .ly-head{padding-top:10px;padding-bottom:10px}.ly-art .cover{width:40px;height:40px}
+ .ly-times{margin-bottom:-3px}.ly-bottom{padding-bottom:10px}
+ .ly-icon.ly-toggle{height:56px;width:56px}.ly-bar{height:40px}
+ .ly-welcome p{margin-bottom:18px;font-size:14px}
+ .ly-badge{height:57px;width:57px;margin-bottom:12px;border-radius:17px}
+ .ly-badge svg{height:30px;width:30px}
+}
+@media(max-width:350px){
+ #lyricView{--ly-pad:19px}
+ .ly-art{margin-left:7px}.ly-head .grow{margin:0 8px}
+ .ly-edit .ly-action,.ly-step .ly-action{font-size:13px}
+ .ly-welcome h2{font-size:23px}.ly-welcome{padding:0}
+}
+@media(orientation:landscape) and (min-width:450px) and (max-height:480px){
+ .ly-head{padding:4px 10px}.ly-head .ly-art .cover{width:36px;height:36px}
+ .ly-bar{height:31px}.ly-mode{font-size:10px}
+ .ly-bottom{position:relative;padding:0 238px 4px var(--ly-pad);min-height:62px;padding-top:5px}
+ .ly-keys{position:absolute;right:6px;bottom:6px;width:226px}
+ .ly-icon.ly-toggle{width:49px;height:49px}
+ .ly-edit{padding-top:0}.ly-edit p{font-size:12px;margin:0 0 2px}
+ .ly-edit .ly-action{min-height:36px}.ly-line{line-height:1.15}
+ .ly-welcome .ly-badge{display:none}.ly-welcome{max-width:480px;padding:6px 0}
+ .ly-welcome h2{font-size:21px}.ly-welcome p{font-size:13px;margin:6px 0 10px}
+ .ly-welcome .ly-action{width:46.5%;min-height:41px;margin:0 1%}
+}
+@supports not (gap:1px){#lyricView .ly-action svg,[data-ly="follow"] svg{margin-right:9px}}
+@media(prefers-reduced-motion:reduce){.ly-line,.ly-current .ly-word{transition:none}}
+
+
+/* El crédito de Unison sigue visible con la letra guardada. */
+.ly-credit{
+  flex-shrink:0;display:flex;align-items:center;margin:0 var(--ly-pad);
+  overflow-x:auto;color:var(--muted);white-space:nowrap;font-size:13px
+}
+.ly-credit button{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--track-bg);min-height:42px}
+.ly-credit button:first-child{margin-left:auto}
+.ly-credit button:last-child{margin-right:auto}
+.ly-credit span{margin:0 10px}
+
+/* Ajustes de letras sin conexión */
+.ls-card{border:1px solid var(--line);border-radius:20px;padding:17px 16px 16px;background:var(--radio-card);font-variant-numeric:tabular-nums}
+.ls-header,.ls-status,.ls-stats{display:flex;align-items:center}
+.ls-header>span{display:flex;align-items:center;justify-content:center;width:47px;height:47px;border-radius:16px;background:var(--tint);color:var(--accent);margin-right:13px;flex-shrink:0}
+.ls-header svg{width:26px;height:26px}
+.ls-ratio{font-size:17px;line-height:1.13;color:var(--muted);letter-spacing:-.7px;overflow-wrap:break-word}
+.ls-ratio b{color:var(--ink);font-size:29px;font-weight:720;letter-spacing:-1.1px}
+.ls-label{font-size:13px;margin-top:3px}
+.ls-card .meter{height:6px;margin:17px 0}
+.ls-stats{margin:0 -10px;justify-content:space-between}
+.ls-stats>div{flex:1;min-width:0;font-size:12px;color:var(--muted);text-align:center;letter-spacing:-.22px}
+.ls-stats>div+div{border-left:1px solid var(--line)}
+.ls-stats b{display:block;color:var(--text);font-size:17px;letter-spacing:-.6px;overflow-wrap:break-word;margin-bottom:2px}
+.ls-stats>div:first-child b{color:var(--accent)}
+.ls-status{min-height:48px;padding:9px 0 15px}
+.ls-status b{font-size:13px;font-weight:590}
+.ls-status small{flex:1;min-width:0;text-align:right;margin-left:12px}
+.ls-status svg{color:var(--accent);width:16px;height:16px;margin-right:8px}
+.ls-panel .segment{margin:10px 0}
+.ls-panel .segment button{height:auto;min-height:40px;padding:5px 2px}
+.ls-panel .secondary{margin-top:14px}
+.ls-panel .ls-privacy{margin-top:17px;padding-top:14px;border-top:1px solid var(--line)}
+.ls-panel button:focus-visible{outline:2px solid var(--accent)}
+@media(max-width:365px){
+  .ls-stats{margin:0 -12px}
+  .ls-stats>div{font-size:11.5px}
+  .ls-stats b{font-size:15px}
+  .ls-card{padding:14px}
+  .ls-ratio b{font-size:24px}
+}
+@media(max-height:500px){
+  .ly-credit button{min-height:32px}
+  .ly-credit{font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){
+  .ls-status .wait,.ly-badge .wait{animation:none}
+}
+

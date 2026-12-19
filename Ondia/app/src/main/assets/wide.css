@@ -1,0 +1,220 @@
+/* El contenedor nativo descuenta teclado, barras y cámaras antes de medir. */
+:root[data-skin] body[data-layout] #shell{width:100%;max-width:none;min-width:0}
+body:is([data-layout=wide],[data-layout=book]){--rail:80px}
+@media(max-height:480px){
+ body[data-layout=wide]{--rail:64px}
+}
+:root[data-skin] body:is([data-layout=wide],[data-layout=book]) #shell{padding-inline-start:var(--rail)}
+:root[data-skin] body:is([data-layout=wide],[data-layout=book]) #nav{
+ position:absolute;inset:0 auto 0 0;width:var(--rail);height:100%;
+ display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(4,minmax(0,1fr));
+ margin:0;padding:0;gap:0;align-items:stretch;
+ border:0;border-right:1px solid var(--line);overflow:hidden
+}
+:root[data-skin] body:is([data-layout=wide],[data-layout=book]) #nav button{
+ line-height:1.16;font-size:12px;min-height:0;width:100%;min-width:0;padding-inline:0;flex-direction:column;gap:5px;border-left:0
+}
+:root[data-skin] body:is([data-layout=wide],[data-layout=book]) #nav button b{font:inherit;letter-spacing:-.25px}
+:root[data-skin] body:is([data-layout=wide],[data-layout=book]) #nav button>span{display:grid;place-items:center;min-width:0}
+:root:is([data-skin=classic],[data-skin=surco],[data-skin=prisma],[data-skin=pulso]) body:is([data-layout=wide],[data-layout=book]) #nav button.active{
+ box-shadow:inset 3px 0 var(--accent)
+}
+:root:is([data-skin=surco],[data-skin=brisa],[data-skin=linde],[data-skin=pulso]) body:is([data-layout=wide],[data-layout=book]) #nav button{font-size:15px;text-transform:none}
+:root:is([data-skin=winamp],[data-skin=cinta]) body:is([data-layout=wide],[data-layout=book]) #nav{padding:4px;gap:3px}
+:root[data-skin] body:is([data-layout=wide],[data-layout=book]) #mini{margin-block:0;min-height:0}
+:root[data-skin] body:is([data-layout=wide],[data-layout=book]) #mini .miniContent{padding:4px 10px 6px;gap:4px}
+:root[data-skin] body:is([data-layout=wide],[data-layout=book]) #mini .miniContent>.row{min-height:44px}
+:root[data-skin] body:is([data-layout=wide],[data-layout=book]) #mini .miniContent .cover{width:38px;height:38px}
+:root[data-skin=winamp] body:is([data-layout=wide],[data-layout=book]) #mini .miniContent{padding-bottom:12px}
+:root[data-skin] body[data-layout=phone] #mini .icon.extraSpace{display:none}
+@media(max-height:480px){
+ :root[data-skin] body[data-layout=wide] #nav button{font-size:10px;gap:2px;text-transform:none}
+ :root[data-skin] body[data-layout=wide] #nav button b{letter-spacing:-.45px}
+ :root[data-skin]:is([data-skin=surco],[data-skin=linde],[data-skin=pulso]) body[data-layout=wide] #nav button{font-size:12px}
+ :root[data-skin=winamp] body[data-layout=wide] #nav{padding:3px}
+ :root[data-skin] body[data-layout=wide] #nav button>span{height:23px}
+ :root[data-skin] body[data-layout=wide] #nav button svg{max-height:22px;max-width:22px}
+}
+@media(max-height:245px){
+ :root[data-skin] body[data-layout=wide] #nav button b{display:none}
+ :root[data-skin] body[data-layout] #shell:focus-within #mini{display:none}
+}
+@media(max-height:470px) and (max-width:559px){
+ :root[data-skin] body[data-layout=phone] #nav{height:46px;min-height:0;padding-block:0}
+ :root[data-skin] body[data-layout=phone] #nav button{min-height:0;font-size:11px;gap:3px;flex-direction:row}
+}
+/* Frontal clásico en dos bastidores. La altura de los vúmetros y del
+   ecualizador se reparte después de reservar los controles. */
+:root[data-skin=winamp] #main .amp.wa-phone{max-width:none;--step:clamp(10px,2.7vw,13px)}
+.amp.wa-phone .wa-total{overflow:hidden;text-overflow:ellipsis}
+@media(min-width:460px) and (min-aspect-ratio:83/100), (min-width:755px){
+ :root[data-skin=winamp] #main .amp.wa-phone{
+  --win-top:clamp(22px,6.8vh,38px);--key-height:clamp(28px,10.1vh,62px);
+  --left:51%;--split:51%;--aux:clamp(88px,26%,164px);
+  --step:clamp(9px,1.26vw,14px);
+  height:100%;min-height:274px;display:grid;grid-template-areas:'main pl' 'eq aux';
+  grid-template-rows:minmax(0,var(--split)) minmax(0,1fr);
+  grid-template-columns:minmax(0,var(--left)) minmax(0,1fr);gap:2px
+ }
+ :root[data-skin=winamp] body[data-layout=book] #main .amp.wa-phone{--left:calc(50% - var(--rail)*.5 - 4px);column-gap:10px}
+ #main .amp.wa-phone .wa-win{min-height:0;padding:clamp(2px,.55vh,8px) clamp(2px,.6vw,12px);min-width:0}
+ #main .amp.wa-phone .wa-player{grid-area:main}
+ #main .amp.wa-phone .wa-eq{grid-area:eq}
+ #main .amp.wa-phone .wa-pl{grid-area:pl;grid-row:1/3;align-self:start;margin:0;height:calc(100% - var(--aux))}
+ #main .amp.wa-phone .wa-aux{grid-area:aux;grid-row:1/3;align-self:end;height:calc(var(--aux) - 2px);padding:clamp(4px,1.5vh,16px) clamp(4px,.95vw,18px);justify-content:center;gap:clamp(4px,.95vh,13px)}
+ #main .amp.wa-phone .wa-eqbody,#main .amp.wa-phone .wa-deck{
+  display:flex;flex-direction:column;flex:1;min-height:0;padding:1px clamp(2px,.8vw,16px) clamp(1px,1vh,16px)
+ }
+ #main .amp.wa-phone .wa-screen,#main .amp.wa-phone .wa-faders{min-height:0;flex:1}
+ #main .amp.wa-phone .wa-screen{grid-template-rows:minmax(0,1fr)}
+ #main .amp.wa-phone .wa-read{height:auto;min-height:0;grid-template-rows:1.04fr .94fr 1.15fr}
+ #main .amp.wa-phone .wa-eqhead{height:clamp(22px,7.1vh,55px)}
+ #main .amp.wa-phone .wa-transport{flex-shrink:0}
+ #main .amp.wa-phone .wa-seek{height:clamp(21px,7.8vh,52px);flex-shrink:0}
+ #main .amp.wa-phone .wa-tools{height:clamp(30px,8vh,52px);flex:none}
+ #main .amp.wa-phone .wa-cover{width:clamp(36px,10vh,72px);height:auto;aspect-ratio:1}
+ #main .amp.wa-phone .wa-faders{padding-top:clamp(5px,1.7vh,24px)}
+ #main .amp.wa-phone .wa-row{font-size:clamp(13px,1.86vw,17px)}
+ #main .amp.wa-phone .wa-total{font-size:clamp(11px,1.65vw,18px);padding:0 4px}
+ #main .amp.wa-phone .wa-rail strong{font-size:clamp(11px,1.72vw,20px)}
+ #main .amp.wa-phone .wa-spec b{font-size:clamp(10px,1.63vw,18px)}
+ #main .amp.wa-phone .wa-screen .wa-lcd{min-height:0}
+ #main .amp.wa-phone .wa-spec{gap:2px}
+ #main .amp.wa-phone .wa-transport .wa-shuffle{font-size:clamp(8px,1.2vw,14px)}
+ #main .amp.wa-phone .wa-transport .wa-switch{gap:2px}
+ #main .amp.wa-phone .wa-dials button{height:92%;min-height:0}
+ #main .amp.wa-phone :is(.wa-fav,#routeButton){width:clamp(32px,5vw,56px);height:clamp(34px,10vh,56px)}
+ :root[data-skin=winamp] #main .amp.wa-phone.wa-fold-main{--split:calc(var(--win-top) + 52px)}
+ :root[data-skin=winamp] #main .amp.wa-phone.wa-fold-eq{--split:calc(100% - var(--win-top) - 17px)}
+ :root[data-skin=winamp] #main .amp.wa-phone.wa-hide-eq{--split:calc(100% - 2px)}
+ :root[data-skin=winamp] #main .amp.wa-phone.wa-hide-pl{--aux:100%}
+ :root[data-skin=winamp] #main .amp.wa-phone.wa-fold-pl{--aux:calc(100% - var(--win-top) - 19px)}
+ #main .amp.wa-phone:is(.wa-hide-pl,.wa-fold-pl) .wa-aux{margin:0}
+ :root[data-skin=winamp] #main .amp.wa-phone.wa-fold-pl .wa-pl{align-self:start;margin:0}
+ :root[data-skin=winamp] #main .amp.wa-phone.wa-fold-main.wa-fold-eq{--split:50%}
+ :root[data-skin=winamp] #main .amp.wa-phone.wa-fold-main :is(.wa-player,.wa-shade){justify-content:center}
+ :root[data-skin=winamp] #main .amp.wa-phone.wa-fold-eq .wa-eq{justify-content:center}
+ #main .amp.wa-phone .wa-player:has(.wa-deck[hidden]) .wa-shade{height:31px}
+ #main .amp.wa-phone .wa-deck .wa-strip{font-size:clamp(14px,2.45vw,32px)}
+}
+@media(min-width:460px) and (max-width:740px) and (min-aspect-ratio:83/100){
+ #main .amp.wa-phone .wa-rail:before{width:12px}
+ #main .amp.wa-phone .wa-screen{gap:3px;grid-template-columns:31% 1fr}
+ #main .amp.wa-phone .wa-band b{font-size:8px}
+ #main .amp.wa-phone .wa-spec b{min-width:0;padding-inline:2px}
+ #main .amp.wa-phone .wa-eqhead{grid-template-columns:15% 15% 1fr 27%}
+ #main .amp.wa-phone .wa-transport{grid-template-columns:repeat(5,1fr) 1.1fr 2.2fr 1.1fr .81fr}
+ #main .amp.wa-phone .wa-faders{grid-template-columns:11% 7% repeat(10,1fr)}
+ #main .amp.wa-phone .wa-switch i{width:4px;height:4px}
+ #main .amp.wa-phone .wa-dials{gap:1px}
+ #main .amp.wa-phone .wa-switch{font-size:9px;gap:1px}
+ #main .amp.wa-phone .wa-presets{font-size:9px}
+ #main .amp.wa-phone .wa-eqbody,#main .amp.wa-phone .wa-deck,#main .amp.wa-phone .wa-editor{padding-inline:1px}
+ #main .amp.wa-phone .wa-foot{padding:0;gap:1px}
+ #main .amp.wa-phone .wa-listkey{font-size:10px;min-width:0;padding:0 4px;flex-shrink:1}
+ #main .amp.wa-phone .wa-credits{padding:0}
+}
+@media(min-width:460px) and (max-height:348px){
+ #main .amp.wa-phone .wa-eqbody,#main .amp.wa-phone .wa-deck{padding-block:0}
+ #main .amp.wa-phone .wa-read{grid-template-rows:1fr .95fr 1fr}
+ #main .amp.wa-phone .wa-win{padding-block:2px}
+ #main .amp.wa-phone .wa-aux{padding-block:3px;gap:2px}
+ #main .amp.wa-phone .wa-dials input[type=range]{height:20px}
+ #main .amp.wa-phone .wa-spec b{padding-block:1px}
+ #main .amp.wa-phone .wa-tools{height:28px}
+ #main .amp.wa-phone .wa-seek{height:21px}
+}
+@media(min-width:640px) and (min-height:561px) and (min-aspect-ratio:83/100),(min-width:755px) and (min-height:561px){
+ :root[data-skin=winamp] #main .amp.wa-phone:not(.wa-hide-pl,.wa-fold-pl){--aux:48%}
+ #main .amp.wa-phone .wa-record{flex:1;min-height:0;display:grid;grid-template-columns:1fr auto auto;grid-template-rows:minmax(0,1fr) auto;gap:8px}
+ #main .amp.wa-phone .wa-record .wa-cover{
+   grid-column:1/-1;width:100%;height:100%;min-height:0;background:#131320;aspect-ratio:auto;display:flex
+ }
+ #main .amp.wa-phone .wa-record .wa-cover{container-type:size}
+ #main .amp.wa-phone .wa-record .wa-cover>.cover{height:min(100cqh,100cqw);width:min(100cqh,100cqw);aspect-ratio:1}
+ #main .amp.wa-phone .wa-credits{overflow:hidden}
+ #main .amp.wa-phone .wa-credits b{font-size:clamp(15px,1.8vw,22px)}
+ #main .amp.wa-phone .wa-credits small{font-size:clamp(13px,1.6vw,18px)}
+ #main .amp.wa-phone .wa-tools{font-size:clamp(11px,1.5vw,16px)}
+ #main .amp.wa-phone .wa-foot{min-height:44px}
+ #main .amp.wa-phone .wa-screen .wa-viz{max-height:none}
+}
+.amp.wa-phone .wa-talking b{color:var(--neo)}
+@media(min-height:600px) and (min-width:640px) and (max-aspect-ratio:135/100) and (min-aspect-ratio:83/100), (min-height:600px) and (min-width:755px) and (max-aspect-ratio:135/100){
+ #main .amp.wa-phone .wa-screen{grid-template-columns:1fr;grid-template-rows:minmax(0,37%) minmax(0,1fr)}
+ #main .amp.wa-phone .wa-screen .wa-lcd{grid-template-rows:minmax(0,1fr);grid-template-columns:43% 1fr}
+ #main .amp.wa-phone .wa-deck .wa-spec{font-size:clamp(11px,1.52vw,16px);gap:4px}
+ #main .amp.wa-phone .wa-deck .wa-spec b{font-size:clamp(13px,1.95vw,23px)}
+ #main .amp.wa-phone .wa-deck .wa-strip{font-size:clamp(17px,2.95vw,34px)}
+ #main .amp.wa-phone .wa-screen .wa-dials button{font-size:clamp(11px,1.8vw,16px)}
+ #main .amp.wa-phone .wa-screen .wa-viz canvas,#main .amp.wa-phone .wa-screen .wa-time{max-height:none}
+ #main .amp.wa-phone .wa-record .wa-credits b{white-space:nowrap}
+ #main .amp.wa-phone .wa-tools button{font-size:clamp(10px,1.45vw,15px)}
+ #main .amp.wa-phone .wa-faders .wa-db b{font-size:9px}
+}
+@media(min-height:561px) and (min-aspect-ratio:136/100){
+ #main .amp.wa-phone .wa-screen .wa-viz canvas,#main .amp.wa-phone .wa-screen .wa-time{max-height:none}
+}
+@media(min-width:460px) and (min-aspect-ratio:83/100), (min-width:755px){
+ #main .amp.wa-phone .wa-aux:has(.tripBadge){position:relative}
+ #main .amp.wa-phone .wa-aux #tripWork:has(.tripBadge){position:absolute;right:6px;bottom:calc(100% + 50px);z-index:2;background:#27273c;box-shadow:var(--edge)}
+ #main .amp.wa-phone .wa-aux #tripWork .tripBadge{padding:0 10px}
+ #main .amp.wa-phone.wa-fold-pl .wa-pl{height:calc(var(--win-top) + 16px)}
+}
+/* Cabina, fuentes de sonido, sesiones y buscador de ajustes. */
+@media(min-width:560px){
+ :root[data-skin] body[data-layout] #main .page:not(.collection){max-width:none;--p:clamp(16px,3vw,54px);padding-inline:var(--p);width:100%;margin-inline:auto}
+ :root[data-skin] #main :is(.prefs,.boothPage,.tripBuilder) :is(.prefUnit,.prefList,.block,.program,.tripOptions,.tripHours,.between){min-width:0}
+ :root[data-skin] #main .boothPage .djTabs{min-width:0}
+ :root[data-skin] #main .page :is(.block p,.block small,.prefRow,.cloudModes){overflow-wrap:anywhere}
+ :root[data-skin] #main .page .block input:not([type=range]){min-width:0;max-width:100%}
+}
+@media(min-width:690px){
+ :root[data-skin] body #main :is(#prefGroups,.boothPage:is([data-panel=show],[data-panel=script]),.tripBuilder),
+ :root[data-skin] body[data-view=source] #main .page{
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;column-gap:clamp(18px,3.8vw,58px)
+ }
+ :root[data-skin] body[data-layout=book] #main :is(#prefGroups,.boothPage:is([data-panel=show],[data-panel=script]),.tripBuilder),
+ :root[data-skin] body[data-view=source][data-layout=book] #main .page{
+    grid-template-columns:minmax(0,calc(50% - var(--rail)*.5 - 2vw)) minmax(0,1fr);column-gap:4vw
+ }
+ :root[data-skin] body[data-view=source] #main .page>:not(.block),
+ :root[data-skin] #main .boothPage:is([data-panel=show],[data-panel=script])>:is(.deskTitle,.djCaption,.djTabs,.cueDesk,#transcript){grid-column:1/-1}
+ :root[data-skin] #main .boothPage[data-panel=voice] .providersDesk{
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:0 clamp(22px,4vw,70px)
+ }
+ :root[data-skin] #main .providersDesk>*{grid-column:2;min-width:0}
+ :root[data-skin] #main .providersDesk>:is(h3,.segment,.cloudModes){grid-column:1}
+ :root[data-skin] #main .providersDesk .cloudModes{grid-row:3/20}
+ :root[data-skin] #main .providersDesk #voicebox{grid-row:1/3}
+ :root[data-skin] #main .providersDesk #voicebox:empty{display:inline}
+ :root[data-skin] #main .tripBuilder .tripHours{align-self:start}
+ :root[data-skin] #main #prefGroups>.prefUnit{min-width:0}
+ :root[data-skin] #main .prefs #prefGroups .prefList{grid-template-columns:minmax(0,1fr)}
+ :root[data-skin] body #main .boothPage .cueDesk p{max-width:60ch}
+ :root[data-skin] body #main .boothPage .djTabs button{min-height:44px}
+}
+@media(min-width:1150px){
+ :root[data-skin] body:not([data-layout=book]) #main #prefGroups{grid-template-columns:repeat(3,minmax(0,1fr))}
+ :root[data-skin] body[data-view=source]:not([data-layout=book]) #main .page{grid-template-columns:repeat(3,minmax(0,1fr))}
+ :root[data-skin] #main .providersDesk{padding:20px}
+}
+@media(max-height:500px) and (min-width:470px){
+ :root[data-skin] body[data-view]:not([data-view=library]) #main>.page{padding-block:8px 18px}
+ :root[data-skin] body #main .page .deskTitle{min-height:40px}
+ :root[data-skin] body #main .page .deskTitle h1,:root[data-skin] body #main>.page:not(.collection) h1{font-size:clamp(21px,4vw,31px);margin-block:0}
+ :root[data-skin] body #main .boothPage .djCaption{margin-bottom:4px}
+ :root[data-skin] body #main .boothPage .djTabs{margin-block:2px 6px}
+ :root[data-skin] body #main .prefs .prefSearch{margin-top:0}
+ :root[data-skin] body #main .prefs .prefUnit{margin-top:15px}
+ :root[data-skin] body #main .prefs .prefRow{min-height:52px;padding-block:6px}
+ :root[data-skin] body #main .boothPage .cueDesk{margin-top:0}
+}
+@media(max-height:500px) and (min-width:690px){
+ :root[data-skin] #main .prefs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:24px;align-items:center}
+ :root[data-skin] #main .prefs>:is(#prefGroups,#matchInfo,.ondiaAbout){grid-column:1/-1}
+}
+@media(max-height:470px) and (max-width:559px){
+ :root[data-skin=prisma] body[data-layout=phone] #nav button.active>span:before{inset:0}
+ :root[data-skin=prisma] body[data-layout=phone] #nav button{gap:6px}
+}

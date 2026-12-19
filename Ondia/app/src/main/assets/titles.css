@@ -1,0 +1,23 @@
+/* Solo cambia a una línea si el título queda cortado con el diseño actual. */
+.songViewport {
+  display:block!important;
+  overflow:hidden;
+  white-space:nowrap!important;
+  text-overflow:clip!important;
+  text-align:left;
+}
+.songViewport > .songRun {
+  display:inline-block;
+  vertical-align:bottom;
+  white-space:nowrap;
+  width:max-content;
+  pointer-events:none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .songViewport { overflow-x:auto!important; scrollbar-width:none }
+  .songViewport::-webkit-scrollbar { display:none }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .radio .info>.between>.grow:has(.songViewport),.miniContent>.row:has(.songViewport){touch-action:pan-x pan-y}
+}

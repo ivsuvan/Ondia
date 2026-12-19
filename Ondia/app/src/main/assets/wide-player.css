@@ -1,0 +1,275 @@
+/* El contenedor de la radio ya descuenta la barra de navegación y la franja
+   de sesión. El área de la imagen sigue siendo la superficie de arrastre. */
+@media (min-width:560px) and (min-aspect-ratio:83/100), (max-width:559px) and (orientation:landscape) {
+  :root[data-skin] body #main>.radio{
+    --wp-pad:clamp(12px,min(3.2cqw,5.5cqh),56px);
+    --wp-gutter:clamp(16px,5cqw,100px);
+    --wp-art:min(48%,calc(100% - var(--wp-gutter) - 238px));
+    --wp-top:clamp(44px,11cqh,84px);
+    --wp-meta:clamp(44px,7cqh,68px);
+    --wp-dock:clamp(44px,8cqh,68px);
+    --wp-foot:clamp(48px,10.5cqh,76px);
+    --wp-rest:clamp(0px,calc(5cqh - 14px),32px);
+    --wp-usable:calc(100cqh - var(--wp-top) - var(--wp-meta) - var(--wp-pad));
+    --wp-title:clamp(19px,min(4.5cqw,6.6cqh),52px);
+    --wp-artist:clamp(14px,min(2.4cqw,4.4cqh),24px);
+    --wp-right:clamp(310px,47cqw,600px);
+    --key:clamp(48px,13.2cqh,88px);
+    width:100%;height:100%;max-width:none;min-height:100%;
+    margin:0;padding:0 var(--wp-pad);gap:0 var(--wp-gutter);
+    display:grid;align-content:stretch;align-items:center;justify-content:stretch;
+    grid-template-columns:var(--wp-art) minmax(0,1fr);
+    grid-template-areas:'head head' 'art .' 'art name' 'art rail' 'art keys' 'art tools' 'art dj' 'art .';
+    grid-template-rows:var(--wp-top) 1fr auto auto auto var(--wp-dock) var(--wp-foot) 1fr
+  }
+  /* La bisagra divide el dispositivo, no el espacio restante después de la barra. */
+  :root[data-skin] body[data-layout=book] #main>.radio{
+    --wp-pad:clamp(16px,3cqw,44px);
+    --wp-gutter:clamp(38px,7cqw,112px);
+    --wp-art:calc(100cqw - 50vw - var(--wp-pad) - var(--wp-gutter)*.5);
+    --wp-title:clamp(26px,4.55cqw,48px);
+    --key:clamp(56px,9cqw,82px)
+  }
+  :root[data-skin] body #main>.radio>header{
+    position:relative;grid-area:head;inset:auto;min-width:0;gap:6px;z-index:3;
+    height:100%;align-items:center;justify-content:space-between
+  }
+  :root[data-skin] body #main>.radio>header .flex{margin-right:0}
+  :root[data-skin] body #main>.radio>header .sessionMood{
+    flex:0 1 auto;margin:0 9px 0 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+    font-size:clamp(12px,1.9cqw,16px)
+  }
+  :root[data-skin] body #main>.radio>header .icon{min-width:44px;height:44px;width:clamp(44px,6cqw,56px)}
+  :root[data-skin] body #main>.radio>.hero:not(.gCover){
+    grid-area:art;order:0;place-self:center;position:relative;
+    width:min(100%,var(--wp-usable));height:auto;max-height:none;min-height:0;
+    max-width:none;aspect-ratio:1;margin:0 0 var(--wp-meta);padding:0
+  }
+  :root[data-skin] body #main>.radio .airContext:not(:empty){
+    display:block;grid-area:art;z-index:1;align-self:end;min-width:0;
+    height:var(--wp-meta);margin:0;overflow:hidden
+  }
+  :root[data-skin]:not([data-skin=prisma]) body[data-layout=book] #main>.radio .airContext:not(:empty){
+    align-self:center;transform:translateY(calc(var(--wp-art)*.5 + 12px))
+  }
+  :root[data-skin] body #main>.radio .airContext .airMeta{height:100%}
+  :root[data-skin] body #main>.radio .airContext :is(.folioEntry,.arcadeIndex,.sleeveCaption,.nextScene){font-size:clamp(13px,1.95cqw,17px)}
+  :root[data-skin] body #main>.radio .info{display:contents}
+  :root[data-skin] body #main>.radio :is(:where(.info)>.between,.scrub,.controls,.quickDock,.djstrip){
+    position:relative;z-index:2;justify-self:center;align-self:center;min-width:0;
+    width:min(100%,var(--wp-right));max-width:none;padding:0;margin:0
+  }
+  :root[data-skin] body #main>.radio .info>.between{grid-area:name;min-height:44px;margin-bottom:var(--wp-rest)}
+  :root[data-skin] body #main>.radio .info h1{font-size:var(--wp-title);line-height:1.16}
+  :root[data-skin] body #main>.radio .info .artist{font-size:var(--wp-artist);margin-top:3px;line-height:1.23}
+  :root[data-skin] body #main>.radio .info .icon{width:44px;height:44px;min-width:44px;flex:none}
+  :root[data-skin] body #main>.radio .info .scrub{grid-area:rail;margin:0 0 var(--wp-rest);display:block}
+  :root[data-skin] body #main>.radio .info #seek{height:clamp(30px,6.5cqh,44px);min-width:0;width:100%}
+  :root[data-skin] body #main>.radio .info .times{display:flex;font-size:clamp(12px,1.7cqw,16px);line-height:1.2}
+  :root[data-skin] body #main>.radio .controls{
+    grid-area:keys;display:flex;flex-flow:row nowrap;justify-content:space-between;align-items:center;
+    height:var(--key);margin-block:var(--wp-rest)
+  }
+  :root[data-skin] body #main>.radio .controls button{
+    min-width:44px;min-height:44px;height:min(100%,56px);width:clamp(44px,5.7cqw,62px);
+    margin:0;position:relative
+  }
+  :root[data-skin] body #main>.radio .controls .play{height:var(--key);width:var(--key)}
+  :root[data-skin] body #main>.radio .controls .play svg{width:43%;height:43%}
+  :root[data-skin] body #main>.radio .quickDock{grid-area:tools}
+  :root[data-skin] body #main>.radio .quickDock button{
+    min-height:44px;height:min(var(--wp-dock),52px);font-size:clamp(13px,1.9cqw,17px);gap:5px;
+    min-width:0;line-height:1.2;white-space:nowrap
+  }
+  :root[data-skin] body #main>.radio .djstrip{grid-area:dj;height:100%;gap:8px;align-items:center}
+  :root[data-skin] body #main>.radio .djstrip :is(.grow,.icon,.voice){height:44px;min-height:44px}
+  :root[data-skin] body #main>.radio .djstrip .grow small{font-size:clamp(12px,1.75cqw,15px)}
+  :root[data-skin] body #main>.radio .djstrip :is(.voice,.icon){width:44px}
+  @container station (max-width:745px){
+    :root[data-skin] body #main>.radio .quickDock button{font-size:13px;gap:3px}
+    :root[data-skin] body #main>.radio .quickDock button svg{width:16px;height:16px}
+    :root[data-skin] body #main>.radio .quickDock #mixDeck svg{display:none}
+    :root[data-skin] body #main>.radio .info .icon svg{width:21px;height:21px}
+    :root[data-skin] body #main>.radio .sessionMood:not([hidden])~.flex .tripBadge svg{display:none}
+  }
+  @container station (max-width:610px){
+    :root[data-skin] body #main>.radio .quickDock button svg{display:none}
+  }
+  @container station (max-height:365px){
+    :root[data-skin] body #main>.radio{
+      --wp-meta:0px;--wp-top:44px;--wp-rest:0px;--wp-foot:46px;--wp-title:clamp(18px,5.9cqh,22px);
+      --wp-artist:14px;--key:46px;--wp-dock:44px
+    }
+    :root[data-skin] body #main>.radio .airContext:not(:empty){display:none}
+    :root[data-skin] body #main>.radio .info .artist{margin:0}
+    :root[data-skin] body #main>.radio .info .scrub{display:flex;gap:8px;align-items:center}
+    :root[data-skin] body #main>.radio .info .times{display:contents;font-size:12px}
+    :root[data-skin] body #main>.radio .info #elapsed{order:-1}
+    :root[data-skin] body #main>.radio .info #seek{height:44px;flex:1}
+  }
+
+  /* Original conserva el canto de las dos fundas. Surco gira la etiqueta
+     junto con el disco incluso durante la transición entre dos canciones. */
+  :root[data-skin=classic] body #main>.radio>.hero:not(.gCover){width:min(80%,var(--wp-usable))}
+  :root[data-skin=classic]:not([data-art=disc]) body #main>.radio .hero .stackPlace{display:block}
+  :root[data-skin=classic] body #main>.radio .hero .heroArt{width:100%;height:100%}
+  :root[data-skin=classic] body #main>.radio::before{opacity:.42;inset:0 auto 0 0;width:63%;height:100%;background:radial-gradient(ellipse at 38% 50%,var(--glow),transparent 74%)}
+  :root[data-skin=classic][data-theme=light] body #main>.radio::before{opacity:.12}
+  :root[data-skin=classic] body #main>.radio .controls .play{background:var(--text);color:var(--bg);box-shadow:none}
+  :root[data-skin=surco] body #main>.radio .info h1{font-weight:400}
+  :root[data-skin=surco] body #main>.radio .controls .play{
+    background:radial-gradient(circle at 45% 28%,#f8d292,#cea76c);box-shadow:inset 0 2px #ffedc3,inset 0 -2px #866341,0 0 0 2px var(--bg),0 0 0 3px var(--line);color:#2c2118
+  }
+  :root[data-skin=surco] body #main>.radio .info .scrub{display:flex;align-items:center;gap:9px}
+  :root[data-skin=surco] body #main>.radio .info .times{display:contents}
+  :root[data-skin=surco] body #main>.radio .info #elapsed{order:-1}
+  :root[data-skin=surco] body #main>.radio .info #seek{flex:1;min-width:0;height:44px}
+
+  /* Pulso pasa de las teclas laterales del cartel a una botonera horizontal. */
+  :root[data-skin=pulso] body #main>.radio{--wp-meta:0px}
+  :root[data-skin=pulso] body #main>.radio .hero .heroArt{width:65%;height:70%}
+  :root[data-skin=pulso] body #main>.radio .info h1{font-size:clamp(27px,min(7.5cqw,8.4cqh),74px);line-height:1}
+  :root[data-skin=pulso] body #main>.radio .controls{gap:3px}
+  :root[data-skin=pulso] body #main>.radio .controls button{
+    margin:0;height:100%;width:auto;flex:1;border-radius:0;background:var(--panel);box-shadow:none
+  }
+  :root[data-skin=pulso] body #main>.radio .controls button+.icon{margin-top:0}
+  :root[data-skin=pulso] body #main>.radio .controls button.play{flex:1.5;background:#d2ff36;color:#13150e}
+  :root[data-skin=pulso] body #main>.radio .controls button.play svg{width:27px;height:27px}
+  :root[data-skin=pulso] body #main>.radio .quickDock button{font-family:var(--condensed);text-transform:uppercase;letter-spacing:.03em}
+
+  /* La portada de Prisma se extiende hasta el borde y se funde con la mesa. */
+  :root[data-skin=prisma] body #main>.radio{
+    --wp-meta:0px;--text:#fff;--artist:#f2effa;--muted:#e1deeb;--line:#ffffff40;
+    --timing:#dedde4;--icon:#fffc;--track-bg:#ffffff4a;--accent:#ddcbff;--on-accent:#161124;
+    color:#fff;background:#12121c
+  }
+  :root[data-skin=prisma] body #main>.radio::before{content:none}
+  :root[data-skin=prisma] body #main>.radio>.hero:not(.gCover){
+    grid-row:1/-1;grid-column:1;overflow:hidden;align-self:stretch;justify-self:start;
+    width:calc(100% + var(--wp-pad) + var(--wp-gutter));height:100%;margin:0 0 0 calc(-1 * var(--wp-pad));aspect-ratio:auto
+  }
+  :root[data-skin=prisma] body #main>.radio>.hero .heroArt{
+    position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;border-radius:0;box-shadow:none
+  }
+  :root[data-skin=prisma] body #main>.radio>.hero .heroArt.demo{
+    width:max(100%,100cqh);height:auto;aspect-ratio:1;inset:50% auto auto 50%;transform:translate(-50%,-50%)
+  }
+  :root[data-skin=prisma] body #main>.radio>.hero .film{display:none}
+  :root[data-skin=prisma] body #main>.radio>.hero::after{
+    content:"";position:absolute;inset:0;z-index:2;pointer-events:none;
+    background:linear-gradient(90deg,transparent 58%,#12121c 100%),linear-gradient(#12121cca,transparent 27%,transparent 71%,#12121cec)
+  }
+  :root[data-skin=prisma] body #main>.radio .airContext:not(:empty){
+    display:flex;align-items:end;justify-self:stretch;padding:0 10px 6px 0;z-index:3;
+    height:52px;color:white
+  }
+  /* En la hoja estrecha de un plegable conservamos la zona central de la
+     carátula sin ampliarla hasta llenar la altura de ambas páginas. */
+  :root[data-skin=prisma] body[data-layout=book] #main>.radio{
+    --wp-film:calc(100cqw - 50vw)
+  }
+  :root[data-skin=prisma] body[data-layout=book] #main>.radio>.hero:not(.gCover){
+    width:var(--wp-film);height:min(100%,var(--wp-film)*1.34);align-self:center
+  }
+  :root[data-skin=prisma] body[data-layout=book] #main>.radio>.hero .heroArt.demo{
+    width:min(100cqh,var(--wp-film)*1.34)
+  }
+  :root[data-skin=prisma] body[data-layout=book] #main>.radio>.hero::after{
+    background:linear-gradient(90deg,transparent 71%,#12121c),linear-gradient(#12121c,transparent 23%,transparent 77%,#12121c)
+  }
+  :root[data-skin=prisma] body #main>.radio .nextScene{border:none;text-shadow:0 1px 3px #000;color:white}
+  :root[data-skin=prisma] body #main>.radio .controls{border:none;background:none;box-shadow:none}
+  :root[data-skin=prisma] body #main>.radio .controls button.play{background:white;color:#12111d;box-shadow:none}
+  :root[data-skin=prisma] body #main>.radio .info .icon{color:white}
+  :root[data-skin=prisma] body #main>.radio .info>.gCueRow>.icon{order:0}
+
+  /* Cinta conserva la relación de aspecto entre etiqueta y rodillos. */
+  :root[data-skin=cinta] body #main>.radio>.hero:not(.gCover){
+    aspect-ratio:1.23;width:min(97%,var(--wp-usable) * 1.23);max-height:none
+  }
+  :root[data-skin=cinta] body #main>.radio .tapeShell{top:calc(50% - 33cqw);height:65cqw}
+  :root[data-skin=cinta] body #main>.radio .hero .heroArt{width:13.5%;top:calc(50% - 27.7cqw);left:9.2%;height:13.5cqw}
+  :root[data-skin=cinta] body #main>.radio .hero::after{display:none}
+  :root[data-skin=cinta] body #main>.radio .hero::before{
+    content:"";display:block;position:absolute;inset:0 -1.5%;height:auto;
+    box-shadow:inset 0 5px 15px #000a,inset 0 -1px #fffc;opacity:1;border:1px solid #18191b;border-radius:7px;filter:none;background:repeating-linear-gradient(90deg,#141617 0 2px,#242729 2px 5px)
+  }
+  :root[data-skin=cinta] body #main>.radio .info{--accent:#beffb4;--muted:#c0ddb6;color:#eaffda}
+  :root[data-skin=cinta] body #main>.radio .info>.between{padding:3px 8px 0;background:#101817;margin-bottom:0;border-radius:4px 4px 0 0}
+  :root[data-skin=cinta] body #main>.radio .info .scrub{padding:0 8px 3px;background:#101817;border-radius:0 0 4px 4px}
+  :root[data-skin=cinta] body #main>.radio .info h1{font:400 clamp(17px,min(3.2cqw,5.4cqh),30px)/1.16 var(--instrument)}
+  :root[data-skin=cinta] body #main>.radio .info .artist{font-family:var(--instrument);color:#c0ddb6}
+  :root[data-skin=cinta] body #main>.radio .controls{gap:3px;padding:2px}
+  :root[data-skin=cinta] body #main>.radio .controls button{height:100%;flex:1;width:auto}
+  :root[data-skin=cinta] body #main>.radio .controls .play{flex:1.35}
+
+  :root[data-skin=cyber] body #main>.radio .info h1{font-size:clamp(27px,min(7.5cqw,8cqh),72px);line-height:1.02}
+  :root[data-skin=cyber] body #main>.radio .info>.between{border:0;margin-top:1px;margin-bottom:max(1px,var(--wp-rest))}
+  :root[data-skin=cyber] body #main>.radio .controls button{height:100%}
+  :root[data-skin=cyber] body #main>.radio .controls .play{width:min(28%,100% - 176px);height:95%}
+  :root[data-skin=cyber] body #main>.radio .quickDock button{font-size:clamp(15px,2.1cqw,20px)}
+  :root[data-skin=brisa] body #main>.radio>.hero:not(.gCover){
+    width:min(100%,var(--wp-usable));border-radius:1% 1% 0 0
+  }
+  :root[data-skin=brisa] body #main>.radio .info h1{line-height:1.2}
+  :root[data-skin=brisa] body #main>.radio .info .artist{font-size:clamp(14px,2.2cqw,20px)}
+  :root[data-skin=pixel] body #main>.radio{--glass:#36353e;--box:clamp(8px,2cqw,18px)}
+  :root[data-skin=pixel] body #main>.radio::before{content:none}
+  :root[data-skin=pixel] body #main>.radio>.hero:not(.gCover){
+    box-shadow:0 0 0 var(--box) var(--glass),0 -2px 0 var(--box) #18191b;
+    width:min(100% - 2*var(--box),var(--wp-usable) - 2*var(--box));border-radius:3px
+  }
+  :root[data-skin=pixel] body #main>.radio .info>.between{
+    margin-bottom:var(--wp-rest);background:none;box-shadow:none;border:0;border-radius:0;
+    color:var(--text);--text:inherit;--muted:inherit;--icon:inherit;--ink:inherit;--accent:inherit
+  }
+  :root[data-skin=pixel] body #main>.radio .info h1{font-size:clamp(15px,min(3cqw,4.8cqh),30px);line-height:1.35}
+  :root[data-skin=pixel] body #main>.radio .info .icon{color:inherit}
+  :root[data-skin=pixel] body #main>.radio .controls button{min-width:44px}
+  :root[data-skin=pixel] body #main>.radio .controls .skip{width:clamp(44px,7cqw,68px);height:clamp(44px,7cqw,68px)}
+  :root[data-skin=linde] body #main>.radio .info .artist{font-size:clamp(15px,min(2.4cqw,4.15cqh),25px)}
+  :root[data-skin=linde] body #main>.radio .quickDock button{font-size:clamp(16px,2.4cqw,21px)}
+
+  /* Con la banda de viaje y poca altura, la ficha de voz cabe bajo el disco. */
+  @container station (max-height:274px){
+    :root[data-skin] body #main>.radio{
+      --wp-meta:50px;--key:44px;--wp-foot:0px;
+      grid-template-areas:'head head' 'art .' 'art name' 'art rail' 'art keys' 'art tools' 'art .' 'art .'
+    }
+    :root[data-skin] body #main>.radio .djstrip{
+      grid-area:art;align-self:end;height:46px;gap:3px
+    }
+    :root[data-skin=prisma] body #main>.radio .airContext:not(:empty){display:none}
+    :root[data-skin=prisma] body #main>.radio>.hero::after{
+      background:linear-gradient(90deg,transparent 58%,#12121c 100%),linear-gradient(#12121cca,transparent 27%,transparent 60%,#12121cec 87%)
+    }
+    :root[data-skin] body #main>.radio .info :is(.between,.scrub){padding-block:0}
+  }
+}
+
+/* La segunda portada está posicionada por el gesto sobre la primera. */
+@media(min-width:560px),(orientation:landscape){
+  :root[data-skin] body #main>.radio>.hero.gCover{max-width:none;max-height:none;min-height:0}
+}
+
+/* En vertical cada edición conserva su propia composición y recibe el espacio
+   adicional de la tableta para ilustración, rótulos y mandos. */
+@media(min-width:560px) and (aspect-ratio < 83/100){
+  :root[data-skin] body #main>.radio{
+    --p:clamp(26px,5.5cqw,76px);--head:clamp(58px,7cqh,86px);
+    --dj:clamp(58px,7.7cqh,84px);--key:clamp(58px,7.4cqh,86px);
+    max-width:1050px;width:100%
+  }
+  :root[data-skin] body #main>.radio>header .flex{margin-right:0}
+  :root[data-skin] body #main>.radio>header .icon{width:clamp(44px,6.5cqw,58px);height:100%}
+  :root[data-skin] body #main>.radio>header .sessionMood,
+  :root[data-skin] body #main>.radio :is(.quickDock button,.times,.djstrip small,.airMeta){font-size:clamp(14px,1.9cqw,17px)}
+  :root[data-skin] body #main>.radio :is(.artist,.djstrip b){font-size:clamp(16px,2.2cqw,22px)}
+  :root[data-skin=classic] body #main>.radio>.hero:not(.gCover){height:min(95%,71cqw,755px)}
+  :root:is([data-skin=surco],[data-skin=linde]) body #main>.radio>.hero:not(.gCover){height:min(97%,87cqw,890px)}
+  :root[data-skin=brisa] body #main>.radio>.hero:not(.gCover){height:min(100%,99cqw)}
+  :root[data-skin=cinta] body #main>.radio>.hero:not(.gCover){width:min(96%,max(270px,calc((100cqh - 450px)*1.34)));max-height:78cqw}
+  :root[data-skin=prisma] body #main>.radio{max-width:none;--p:clamp(40px,10cqw,170px)}
+  :root[data-skin=pulso] body #main>.radio{--rail:clamp(76px,10.5cqw,116px);column-gap:clamp(12px,2cqw,24px)}
+}

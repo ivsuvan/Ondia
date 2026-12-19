@@ -1,0 +1,291 @@
+/* El botón de cada canción queda dentro de su fila, incluso en la última
+   columna y al cambiar de una sesión descargada a la biblioteca normal. */
+:root[data-skin] #main .page.collection #results .track .icon{margin-right:0}
+:root[data-journey=yes] #main .page>#results>.track{margin-inline:0}
+
+/* La biblioteca mantiene un único desplazamiento vertical en #main. Las
+   dos filas de cabecera se pliegan al ancho disponible junto al raíl. */
+@media (min-width:560px), (min-width:500px) and (max-height:470px){
+  :root[data-skin] body[data-layout] #main .page.collection{
+    --p:clamp(12px,2.4vw,36px);
+    --head:clamp(224px,31vw,302px);
+    --gap:clamp(10px,1.8vw,28px);
+    --row:286px;
+    --tile:clamp(126px,15vw,184px);
+    --space:clamp(16px,2.8vw,38px);
+    padding-block:clamp(12px,2vh,26px) 20px;
+    grid-template-columns:var(--head) minmax(0,1fr);
+    grid-template-areas:'title links' 'find tabs' 'items items';
+    grid-template-rows:auto auto 1fr;
+    column-gap:var(--gap);
+    align-content:start;
+  }
+  :root[data-skin] body[data-layout] #main .page.collection>.catalogHead{
+    grid-area:title;
+    min-width:0;
+    align-items:center;
+    padding-block:0;
+    margin:0;
+    gap:4px;
+  }
+  :root[data-skin] body[data-layout] #main .page.collection .catalogHead h1{font-size:clamp(29px,4.7vw,43px)}
+  :root[data-skin] body[data-layout] #main .page.collection>.libraryLinks{
+    grid-area:links;
+    margin:0;
+    width:100%;
+    max-width:342px;
+    justify-self:end;
+    align-self:center;
+  }
+  :root[data-skin] body[data-layout] #main .page.collection>.search{
+    grid-area:find;
+    align-self:center;
+    margin:8px 0 0;
+    gap:7px;
+    padding-inline:10px;
+  }
+  body[data-layout] #main .page.collection>.search input{font-size:clamp(14px,1.8vw,16px)}
+  :root[data-skin] body[data-layout] #main .page.collection>.filters{
+    grid-area:tabs;
+    position:relative;
+    min-width:0;
+    min-height:46px;
+    margin:8px 0 0;
+    padding-inline:0;
+    scroll-padding-inline:6px;
+    align-self:center;
+    overscroll-behavior-x:contain;
+  }
+  :root[data-skin] body[data-layout] #main .page.collection>#results{grid-area:items}
+  body[data-layout] #main .page.collection .catalogCount:has(h2){flex:1 1 124px;padding-top:0}
+  body[data-layout] #main .page.collection .catalogCount h2{min-width:0;max-width:100%}
+  body[data-layout] #main .page.collection .catalogActions{column-gap:12px}
+  body[data-layout] #main .page.collection #results>:is([data-a=create],[data-a=more],[data-a=allgroups]){
+    width:fit-content;
+    min-width:120px;
+  }
+  body[data-layout] #main .page.collection #results>[data-a=more]{margin-inline:auto}
+
+  /* Las filas se leen de izquierda a derecha, igual que la cola de reproducción.
+     Rejillas de fundas, índices y listas conservan el tipo de cada edición. */
+  :root[data-skin] body[data-layout] #main .page.collection #results :is(.catalogSongs,.catalogGroups),
+  body[data-layout] #main .page.collection #results:has(>[data-a=create]){
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--row)),1fr));
+    column-gap:var(--space);
+    align-content:start;
+  }
+  body[data-layout] #main .page.collection #results>[data-a=create]{grid-column:1/-1}
+  body[data-layout] #main .page.collection #results .track>.row+span{margin-left:5px}
+  :root[data-skin]:not([data-skin=winamp],[data-skin=pulso]) body[data-layout] #main .page.collection #results .catalogGroups,
+  :root:is([data-skin=prisma],[data-skin=pixel]) body[data-layout] #main .page.collection #results .catalogSongs{
+    grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--tile)),1fr));
+    gap:clamp(16px,2vw,26px);
+  }
+  body[data-layout] #main .page.collection #results .catalogGroups .row>.grow b{
+    white-space:normal;
+    overflow-wrap:anywhere;
+    display:-webkit-box;
+    -webkit-line-clamp:2;
+    -webkit-box-orient:vertical;
+  }
+  :root[data-skin=brisa] body[data-layout] #main .page.collection #results .catalogGroups{row-gap:30px}
+  :root[data-skin=surco] body[data-layout] #main .collection .catalogSongs .row{--lp:clamp(50px,6.6vw,68px)}
+  :root[data-skin=linde] body[data-layout] #main .collection .catalogSongs .row{gap:12px}
+  :root[data-skin=linde] body[data-layout] #main .collection .catalogSongs .cover{width:clamp(49px,6.8vw,69px)}
+  :root[data-skin=brisa] body[data-layout] #main .collection #results .catalogSongs .cover{width:clamp(51px,7vw,78px)}
+  :root[data-skin=cyber] body[data-layout] #main .collection #results .catalogSongs .track:not(:first-child) .cover{width:clamp(47px,6vw,68px)}
+  :root[data-skin=cyber] body[data-layout] #main .collection #results .catalogSongs .track:first-child{grid-row:span 2;align-self:start}
+  :root[data-skin=cyber] body[data-layout] #main .collection #results .catalogSongs .track:first-child .row{grid-template-columns:min(44%,163px) minmax(0,1fr)}
+  :root[data-skin=cyber] body[data-layout] #main .collection #results .catalogSongs .track:first-child{grid-template-columns:min(44%,163px) minmax(0,1fr) 44px}
+  :root[data-skin=winamp] body[data-layout] #main .page.collection{--space:10px;--p:clamp(9px,1.5vw,18px)}
+
+  /* Separar los accesos del campo sin desmontar la pantalla LCD de Pixel. */
+  :root[data-skin=brisa] body[data-layout] #main .page.collection>.catalogHead{
+    background-position:50% 35%;
+    padding-inline:10px;
+    border-radius:4px 16px 4px 4px;
+  }
+  :root[data-skin=linde] body[data-layout] #main .page.collection>.catalogHead{justify-content:flex-start;padding:0 45px 0 0}
+  :root[data-skin=pixel] body[data-layout] #main .page.collection>.search{margin-top:0;align-self:stretch}
+  :root[data-skin=pixel] body[data-layout] #main .page.collection>.catalogHead{padding-inline:8px}
+  :root[data-skin=pixel] body[data-layout] #main .page.collection .catalogHead h1{font-size:clamp(21px,2.95vw,34px)}
+  :root[data-skin=cyber] body[data-layout] #main .page.collection .catalogHead h1{font-size:clamp(40px,6.4vw,70px)}
+  :root[data-skin=pulso] body[data-layout] #main .page.collection .catalogHead h1{font-size:clamp(36px,5.6vw,56px)}
+  :root[data-skin=cinta] body[data-layout] #main .page.collection .catalogHead h1{font-size:clamp(26px,3.8vw,33px)}
+  :root[data-skin=winamp] body[data-layout] #main .page.collection .catalogHead h1{font-size:clamp(14px,1.9vw,19px)}
+
+  /* Sesiones sin conexión, con su subtítulo y la búsqueda en la misma cabecera. */
+  :root[data-journey=yes] body[data-layout] #main .page:not(.collection):has(>#results){
+    display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(200px,43%);
+    grid-template-areas:'title find' 'info find' 'items items';
+    grid-template-rows:auto auto 1fr;
+    gap:0 20px;
+    padding:12px clamp(14px,2.4vw,36px);
+  }
+  :root[data-journey=yes] body[data-layout] #main .page>#results{
+    grid-area:items;
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(min(100%,282px),1fr));
+    column-gap:22px;
+    margin-top:12px;
+    align-content:start;
+  }
+  :root[data-journey=yes] body[data-layout] #main .page>#results>:not(.track){grid-column:1/-1}
+  :root[data-journey=yes] body[data-layout] #main .page:has(>#results)>.subtitle{grid-area:info;overflow-wrap:anywhere}
+  :root[data-journey=yes] body[data-layout] #main .page:has(>#results)>.search{grid-area:find;align-self:center;min-width:0;margin:0}
+  :root[data-journey=yes] body[data-layout] #main .page:has(>#results)>.search input{min-width:0}
+}
+
+/* En pantallas amplias, el buscador central deja la fila de secciones entera. */
+@media (min-width:820px){
+  :root[data-skin] body[data-layout]:not([data-layout=book]) #main .page.collection{
+    --head:clamp(225px,27.5vw,302px);
+    grid-template-columns:var(--head) minmax(0,1fr) clamp(245px,29vw,342px);
+    grid-template-areas:'title find links' 'tabs tabs tabs' 'items items items';
+  }
+  :root[data-skin] body[data-layout]:not([data-layout=book]) #main .page.collection>.search{margin-top:0}
+  :root[data-skin=pixel] body[data-layout]:not([data-layout=book]) #main .page.collection>.catalogHead{
+    border-right:none;
+    border-bottom:5px solid #282830;
+    border-radius:9px 0 0 9px;
+  }
+  :root[data-skin=pixel] body[data-layout]:not([data-layout=book]) #main .page.collection>.search{
+    margin-left:calc(-1 * var(--gap));
+    align-self:stretch;
+    border-left:none;
+    border-top:5px solid #282830;
+    border-radius:0 9px 23px 0;
+    box-shadow:inset 0 3px #162c1f32;
+  }
+
+}
+@media (min-width:500px) and (max-width:950px){
+  :root[data-skin] body[data-layout] #main .page.collection>.search input::placeholder{font-size:13px;letter-spacing:-.03em}
+  :root[data-skin=pixel] body[data-layout] #main .page.collection>.search input::placeholder{font:400 13px/1.3 DM,sans-serif}
+  :root[data-skin=winamp] body[data-layout] #main .page.collection>.libraryLinks :is(.tripEntry,.sourceLink){padding-inline:6px;gap:5px}
+}
+@media (min-width:1000px){
+  :root[data-skin] body[data-layout] #main .page.collection{--row:344px}
+  :root[data-skin] body[data-layout] #main .page.collection>.filters{margin-top:14px}
+  :root[data-skin] body[data-layout] #main .page.collection .catalogActions{min-height:64px}
+}
+@media (min-width:500px) and (max-height:510px){
+  :root[data-skin] body[data-layout] #main .page.collection{padding-block:5px 12px;--space:18px;--tile:130px}
+  :root[data-skin] body[data-layout] #main .page.collection>.filters{margin-top:4px;padding-block:0}
+  :root[data-skin] body[data-layout] #main .page.collection .catalogActions{min-height:47px;padding-block:1px}
+  :root[data-skin] body[data-layout] #main .page.collection #results>[data-a=create]{margin-block:5px}
+  :root[data-skin]:not([data-skin=prisma],[data-skin=pixel],[data-skin=winamp]) body[data-layout] #main .page.collection #results .catalogSongs .track{
+    padding-block:5px;
+    min-height:56px;
+  }
+}
+
+/* Al entrar en un álbum, el regreso y las acciones comparten renglón.
+   No se crean otra barra fija ni una zona de desplazamiento interior. */
+@media (min-width:500px) and (max-height:510px), (min-width:720px){
+  :root[data-skin] body[data-layout] #main .page.collection #results:has(>[data-a=allgroups],>.between){
+    display:grid;
+    grid-template-columns:max-content minmax(0,1fr);
+    gap:0 var(--gap);
+    align-content:start;
+    align-items:center;
+  }
+  :root[data-skin] body[data-layout] #main .page.collection #results>[data-a=allgroups]{min-width:0}
+  body[data-layout] #main .page.collection #results>.between{gap:var(--gap)}
+  body[data-layout] #main .page.collection #results>:is(.catalogSongs,.empty,[data-a=more]){grid-column:1/-1}
+  body[data-layout] #main .page.collection #results .catalogCount:has(h2){flex-basis:70px}
+}
+
+/* En horizontal bajo, se puede identificar y abrir el primer álbum o
+   cartucho sin tener que desplazar antes la página para revelar el título. */
+@media (min-width:500px) and (max-height:380px){
+  :root[data-skin] body[data-layout] #main .page.collection{--space:13px}
+  :root[data-skin]:not([data-skin=winamp]) body[data-layout] #main .page.collection #results .catalogGroups,
+  :root:is([data-skin=prisma],[data-skin=pixel]) body[data-layout] #main .page.collection #results .catalogSongs{
+    grid-template-columns:repeat(auto-fill,minmax(min(100%,225px),1fr));
+    gap:12px;
+    padding-block:8px;
+  }
+  :root[data-skin]:not([data-skin=winamp]) body[data-layout] #main .page.collection #results .catalogGroups .track,
+  :root:is([data-skin=prisma],[data-skin=pixel]) body[data-layout] #main .page.collection #results .catalogSongs .track{
+    display:flex;
+    align-items:center;
+    top:auto;
+  }
+  :root[data-skin]:not([data-skin=winamp]) body[data-layout] #main .page.collection #results .catalogGroups .track>.row,
+  :root:is([data-skin=prisma],[data-skin=pixel]) body[data-layout] #main .page.collection #results .catalogSongs .track>.row{
+    display:flex;
+    flex-direction:row;
+    align-items:center;
+    padding:3px;
+    gap:9px;
+  }
+  :root[data-skin]:not([data-skin=winamp]) body[data-layout] #main .page.collection #results .catalogGroups .track .cover,
+  :root:is([data-skin=prisma],[data-skin=pixel]) body[data-layout] #main .page.collection #results .catalogSongs .track .cover{width:58px}
+  :root[data-skin=surco] body[data-layout] #main .page.collection #results .catalogGroups .row::before{width:58px;left:15px;top:3px}
+  :root[data-skin=surco] body[data-layout] #main .page.collection #results .catalogGroups .cover{margin-right:12px}
+  :root[data-skin=pixel] body[data-layout] #main .page.collection #results .track>.row::before{display:none}
+  :root:is([data-skin=prisma],[data-skin=pixel]) body[data-layout] #main .page.collection #results .catalogSongs .track>span{
+    position:absolute;
+    inset:auto auto 4px 5px;
+    margin:0;
+    font-size:11px;
+    padding:1px 3px;
+    color:white;
+    background:#100e16d9;
+  }
+  :root[data-skin=prisma] body[data-layout] #main .page.collection #results .catalogSongs .track>.icon{position:static}
+}
+
+/* En formato libro, la separación entre los dos índices cae en el
+   centro de la pantalla física, descontando el raíl izquierdo. */
+@media (min-width:690px){
+  :root[data-skin] body[data-layout=book] #main .page.collection{
+    --gap:4vw;
+    --head:calc(50% - var(--rail)*.5 - 2vw);
+    grid-template-columns:var(--head) minmax(0,1fr);
+    grid-template-areas:'title links' 'find tabs' 'items items';
+  }
+  :root:not([data-skin=pixel]) body[data-layout=book] #main .page.collection>.search{margin-top:8px}
+  :root[data-skin] body[data-layout=book] #main .page.collection>.libraryLinks{justify-self:start;max-width:none}
+  :root[data-skin] body[data-layout=book] #main .page.collection #results:has(>[data-a=create]),
+  :root[data-skin]:not([data-skin=prisma],[data-skin=pixel]) body[data-layout=book] #main .page.collection #results .catalogSongs,
+  :root:is([data-skin=winamp],[data-skin=pulso]) body[data-layout=book] #main .page.collection #results .catalogGroups,
+  :root[data-journey=yes] body[data-layout=book] #main .page>#results{
+    grid-template-columns:minmax(0,calc(50% - var(--rail)*.5 - 2vw)) minmax(0,1fr);
+    column-gap:4vw;
+  }
+}
+@media (min-width:690px) and (max-width:835px){
+  :root[data-skin=pulso] body[data-layout=book] #main .collection .catalogSongs .row{gap:7px}
+  :root[data-skin=pulso] body[data-layout=book] #main .collection .catalogSongs .row::before{font-size:23px}
+  :root[data-skin=pulso] body[data-layout=book] #main .collection .catalogSongs .row .cover{width:37px;margin-right:0}
+  :root:is([data-skin=pulso],[data-skin=linde],[data-skin=brisa],[data-skin=cyber]) body[data-layout=book] #main .collection #results .catalogSongs .track>.row>.grow b{font-size:18px}
+}
+@media (min-width:500px) and (max-height:380px){
+  :root[data-skin=cyber] body[data-layout] #main .page.collection #results .catalogSongs .track:first-child{
+    display:flex;
+    grid-row:auto;
+  }
+  :root[data-skin=cyber] body[data-layout] #main .page.collection #results .catalogSongs .track:first-child .row{display:flex;align-items:center}
+  :root[data-skin=cyber] body[data-layout] #main .page.collection #results .catalogSongs .track:first-child .row::before{width:auto;font-size:33px}
+  :root[data-skin=cyber] body[data-layout] #main .page.collection #results .catalogSongs .track:first-child .cover{width:63px}
+  :root[data-skin=cyber] body[data-layout] #main .page.collection #results .catalogSongs .track:first-child .grow b{font-size:27px}
+}
+@media (min-width:500px) and (min-height:381px) and (max-height:440px){
+  :root[data-skin=pixel] body[data-layout] #main .page.collection #results .catalogSongs .track{grid-template-rows:auto;}
+  :root[data-skin=pixel] body[data-layout] #main .page.collection #results .catalogSongs .row{padding-bottom:10px}
+  :root[data-skin=pixel] body[data-layout] #main .page.collection #results .catalogSongs .track>span{
+    position:absolute;
+    grid-area:auto;
+    margin:0;
+    top:28px;left:15px;
+    font-size:11px;
+    padding:1px 3px;
+    color:white;
+    background:#100e16d9;
+  }
+  :root[data-skin=pixel] body[data-layout] #main .page.collection #results .catalogSongs .track>.icon{position:absolute;top:17px;right:9px;grid-area:auto}
+}

@@ -1,0 +1,29 @@
+:root[data-skin=surco] :is(.radio>.hero,.mainart) {
+ cursor:grab;touch-action:none;user-select:none;-webkit-touch-callout:none;
+}
+:root[data-skin=surco] .vinylTouch {cursor:grabbing}
+.groove {overflow:hidden}
+.groove:after {
+ content:'';position:absolute;inset:0;border-radius:50%;opacity:.65;
+ background:repeating-conic-gradient(#f5e5c3aa 0 .85deg,transparent 1deg 3deg);
+ mask-image:radial-gradient(closest-side,#0000 96%,#000 96.4% 98%,#0000 98.5%);
+}
+.rpm span {font:inherit}
+:root[data-rpm="45"] .rpm span:first-child,:root:not([data-rpm="45"]) .rpm span:last-child{display:none}
+.needleReadout {display:none}
+.vinylTouch .needleReadout {
+ display:block;position:absolute;bottom:3.3%;right:4%;z-index:6;
+ font:600 3.45cqw/1.1 var(--mono);font-variant-numeric:tabular-nums;
+ color:#ffdf9b;letter-spacing:.04em;background:#211812;
+ padding:1.1cqw 2.2cqw;border-radius:1cqw;
+ box-shadow:inset 0 .5cqw .9cqw #0009,0 1px #f7c69455;
+ text-shadow:0 0 1.1cqw #ff832580;
+}
+.vinylTouch :is(.heroArt,.art,.fallback,.vinyl,img){animation-play-state:paused!important}
+.vinylTouch .groove:after{opacity:1}
+.vinylTouch .groove{outline:.45cqw solid #ffd092b0}
+.vinylTouch .rpm:before{background:#ff7949;box-shadow:0 0 2.5cqw #ff6632}
+.segment button[data-key=platterSpeed][aria-pressed=true]{background:var(--selected);color:var(--ink)}
+@media(prefers-reduced-motion:reduce){
+ .vinylTouch :is(.heroArt,.art){rotate:var(--by-hand,0turn)}
+}

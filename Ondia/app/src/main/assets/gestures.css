@@ -1,0 +1,82 @@
+/* La captura táctil se acota a las superficies que se arrastran.
+   El resto de la página y las filas de la cola conservan scroll nativo. */
+.radio .hero,.miniContent>.row,.gQueue .track [data-a=jump] .cover{touch-action:none}
+.radio .hero img,.miniContent img,.gQueue img{-webkit-user-drag:none}
+.radio .info>.between>.grow{touch-action:pan-y}
+.radio .hero,.radio .info>.between>.grow,.miniContent>.row{position:relative}
+#main{overflow-x:hidden}
+.radio .hero,.miniContent>.row,.gQueue [data-a=jump] .cover{cursor:grab}
+.gSliding,.gSliding *{cursor:grabbing!important}
+ .radio.gSliding>.hero,.gSliding:not(.radio)>.cover,.gSliding .gSong,.gSliding .gOrigin{will-change:transform,opacity;transition:none!important;pointer-events:none}
+.gSliding .gOrigin,.gSliding .gSong{min-width:0}
+.gSliding .gSong{display:block;position:absolute;inset:0;text-align:inherit;overflow:hidden}
+.gSliding .gSong .ellipsis{max-width:100%}
+.gSliding .gSong span,.gSliding .marquee span{animation:none!important}
+.gSliding .gSong .artist{max-width:100%;width:100%}
+.gSliding .gCover{position:absolute!important;pointer-events:none!important;z-index:1;margin:0!important;grid-area:auto!important;right:auto!important;bottom:auto!important}
+.gSliding .gCover img{display:block}
+.gSliding .gText{position:relative;overflow:hidden}
+.miniContent>.row.gSliding:active,.gQueue .track>.row:active{opacity:1;transform:none}
+.radio header .gFold{width:40px;height:42px}
+.radio header .gFold svg{width:21px;height:21px}
+@media(max-width:381px){
+ .radio header .flex{gap:0}
+ .radio header .icon{width:39px}
+ .radio header .brand{font-size:26px}
+ .radio header .liveDot{font-size:0;gap:0;padding-right:8px}
+}
+@media(max-width:350px){
+ .radio header .brand{font-size:24px;gap:4px}
+ .radio header .brand svg{width:21px}
+ .radio header .tripBadge svg{display:none}
+}
+.gBurst{display:flex;align-items:center;justify-content:center;position:fixed;z-index:3;pointer-events:none;background:#0d0c10d9;color:white;padding:11px 14px;border-radius:40px;font-size:17px;font-weight:700;gap:7px;box-shadow:0 4px 16px #0002;transform:translate(-50%,-50%);white-space:nowrap}
+.gBurst svg{width:23px;height:23px}
+.gBurst.gHeart{color:white;padding:13px}
+.gBurst.gHeart.gLiked{background:var(--accent);color:var(--on-accent)}
+.gBurst.gHeart svg{width:38px;height:38px}
+@media(prefers-reduced-motion:no-preference){
+ .gBurst{animation:gPing .67s cubic-bezier(.2,.8,.3,1) forwards}
+ @keyframes gPing{0%{opacity:0;transform:translate(-50%,-35%) scale(.55)}26%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}47%,68%{opacity:1;transform:translate(-50%,-50%)}100%{opacity:0;transform:translate(-50%,-72%) scale(.91)}}
+}
+.gSeekTime{position:absolute;top:-29px;transform:translateX(-50%);border-radius:11px;font-size:13px;padding:6px 10px;white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums;background:var(--toast);color:var(--toast-text);box-shadow:0 3px 9px #0002;pointer-events:none;z-index:3}
+.radio .scrub{position:relative}
+.gQueue .track [data-a=jump] .cover:after{content:'';pointer-events:none;position:absolute;inset:auto 0 0;height:14px;background:linear-gradient(#0000,#000a)}
+.gQueue .track [data-a=jump] .cover:before{content:'';pointer-events:none;position:absolute;bottom:4px;left:50%;width:15px;height:2px;background:#fff;border-radius:5px;transform:translateX(-50%);z-index:1}
+.gQueue .track.gMoving{z-index:1;position:relative;border-radius:13px;background:var(--mini);box-shadow:0 0 0 1.5px var(--accent),0 9px 23px #0004}
+.gQueue .track.gMoving b{color:var(--accent)}
+.gQueue .gMoveSpace{transition:transform .15s cubic-bezier(.22,.8,.28,1)}
+/* La cabecera sigue siendo un asa incluso con la lista desplazada. */
+#sheet>.sheethead,.ly-pop>.between:first-child{cursor:grab;touch-action:none}
+.ly-pop>.between:first-child{position:relative}
+#sheet>.sheethead:after,.ly-pop>.between:first-child:after{
+ content:'';position:absolute;top:5px;left:calc(50% - 17px);height:4px;width:34px;
+ border-radius:10px;background:var(--track-bg);pointer-events:none
+}
+.ly-pop>.between:first-child:after{top:-10px}
+.gSheetDrag{will-change:transform}
+.gSheetDrag>.sheethead,.ly-pop.gSheetDrag>.between:first-child{cursor:grabbing}
+.gSheetDrag button:active{opacity:1;transform:none}
+
+/* La pantalla sigue el dedo. La navegación inferior se queda en su sitio.
+   Solo se abren los límites de recorte durante el vuelo de la portada. */
+#shell[data-return]::before{content:attr(data-return);pointer-events:none;position:absolute;top:19px;width:100%;text-align:center;color:var(--muted);font-weight:620;opacity:var(--reveal)}
+#main.gPull{overflow:hidden}
+#main.gPull>.radio{background:var(--bg);box-shadow:0 -1px 0 var(--line),0 -15px 42px #0002;will-change:transform;overflow:hidden}
+#main.gPull>.radio::after{content:'';position:absolute;top:5px;width:34px;height:4px;background:var(--track-bg);border-radius:4px;left:calc(50% - 17px);opacity:var(--reveal)}
+#mini.gFlight,#mini.gFlight .miniContent>.row{overflow:visible}
+#mini.gFlight .cover{z-index:1;pointer-events:none}
+#mini.gLift{z-index:1;will-change:transform;box-shadow:0 7px 25px #0003}
+#mini.gLift .row:active{opacity:1;transform:none}
+/* Los objetos decorativos viajan con el disco, la cinta o el póster. */
+.radio.gSliding>.hero{--motor:paused}
+.radio.gSliding>.hero.gCover{--elapsed:0%;--tilt:-4deg}
+.radio.gSliding>.hero.gCover .arm{transform:rotate(-4deg)}
+.radio.gSliding>.hero:not(.gCover){pointer-events:auto}
+/* Miniatura de destino visible incluso cuando la portada está integrada
+   en un casete y sólo se ha desplazado una pequeña parte del objeto. */
+.gCueRow{position:relative}
+.gCueRow>button{pointer-events:none;transition:none}
+.gCue{display:flex;align-items:center;justify-content:center;gap:5px;position:absolute;right:5px;top:50%;transform:translateY(-50%);pointer-events:none}
+.gCue .gTiny{display:block;width:clamp(34px,5.3vh,46px);border-radius:7px;box-shadow:0 3px 10px #0002}
+.gCue svg{width:17px;height:17px;color:var(--accent)}

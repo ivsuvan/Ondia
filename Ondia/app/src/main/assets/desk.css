@@ -1,0 +1,335 @@
+/* Ajustes y cabina comparten niveles de lectura. La operación inmediata
+   queda arriba y los ajustes de cada sección siguen en el flujo del móvil. */
+#main .deskTitle{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:46px}
+#main .deskTitle h1{font:700 clamp(32px,8.8vw,46px)/1.08 var(--display);letter-spacing:-.046em;min-width:0;margin:0;padding:0;border:0}
+.deskTitle .designLink,.deskTitle .powerDJ,.boothPage .stationSign{display:flex;align-items:center;min-height:44px;gap:8px;font-size:15px;color:var(--accent);font-weight:620}
+.designLink svg{width:19px;height:19px}
+.deskTitle .powerDJ .toggle{display:flex;align-items:center}
+.deskTitle .powerDJ[aria-checked=false]{color:var(--muted)}
+#main .prefs .prefSearch{margin:17px 0 0;min-height:46px}
+#main .prefs .deskCount:not(:empty){color:var(--muted);font-size:14px;margin-top:16px}
+.prefs #prefNone .under{display:block;margin:auto;min-height:44px}
+.prefs .prefUnit{margin-top:27px}
+#main .prefs .prefList{padding:0;box-shadow:none;background:transparent;border-radius:0;border:none;color:var(--ink);margin:0}
+#main .prefs .prefUnit .overline{margin:0 0 3px;color:var(--muted);font-size:12px;letter-spacing:.1em;line-height:1.3;overflow-wrap:anywhere}
+#main .prefs .prefRow{padding:12px 0;min-height:64px;gap:12px;justify-content:flex-start;overflow-wrap:anywhere}
+#main .prefs .prefRow .chip-icon{width:25px;height:25px;display:flex;align-items:center;justify-content:center;color:var(--accent);box-shadow:none;border:none;background:none}
+#main .prefs .prefRow .chip-icon svg{width:21px;height:21px}
+#main .prefs .prefRow .grow{margin:0;min-width:0}
+#main .prefs .prefRow b{font-size:16px;line-height:1.22;letter-spacing:-.3px}
+#main .prefs .prefRow small{font-size:13px;line-height:1.36;color:var(--muted)}
+#main .prefs .prefRow>svg{display:none}
+#main .prefs .prefRow:active{background:var(--tintSoft)}
+#main .boothPage .djCaption{display:flex;align-items:center;justify-content:space-between;gap:16px;min-width:0;margin:2px 0 12px;font-size:14px}
+.boothPage .djCaption>span{min-width:0;text-align:right;overflow-wrap:anywhere}
+.boothPage .stationSign{max-width:52%;font-size:15px;text-align:left;line-height:1.22;justify-content:flex-start;color:var(--ink);overflow-wrap:anywhere}
+.boothPage .stationSign svg{width:15px;height:15px;flex-shrink:0;color:var(--accent)}
+#main .boothPage .djTabs button{min-height:44px}
+#main .boothPage .block{background:none;border:0;border-top:1px solid var(--line);margin-top:19px;padding:20px 0 0;border-radius:0;box-shadow:none}
+#main .boothPage .block:first-of-type:not(.radioMix){margin-top:0;border:0}
+#main .boothPage .block h3{font:700 20px/1.2 var(--display);letter-spacing:-.025em}
+#main .boothPage .block p{font-size:14px;line-height:1.44}
+.boothPage .cueDesk{display:flex;gap:14px;align-items:center;margin-top:19px}
+.boothPage .cueDesk p{margin:0;color:var(--muted);font-size:13px;line-height:1.38}
+.boothPage .cueDJ{font-size:14px;background:var(--accent);color:var(--on-accent);min-height:46px;gap:8px;padding:0 14px;white-space:nowrap;font-weight:700;border-radius:10px}
+.boothPage .cueDJ svg{width:18px;height:18px}
+#main .boothPage .segment button{min-height:44px}
+#main .boothPage .program{display:flex;align-items:center;border-radius:0;box-shadow:none;border:0;border-top:1px solid var(--line);background:none;padding:18px 0 14px}
+#main .boothPage .prefList{border:0;background:transparent;padding:0;margin:0;border-radius:0;box-shadow:none}
+#main .boothPage .program+.prefList{border-top:1px solid var(--line)}
+.boothPage .program .grow{min-width:0}
+#main .boothPage .personaGrid button{min-height:46px}
+#main .boothPage .providersDesk .cloudModes button{min-height:58px}
+#main .boothPage .providersDesk .cloudModes button small{font-size:13px}
+#main .boothPage .providersDesk .cloudModes button b{font-size:15px}
+#main .boothPage #voicebox{margin-top:20px}
+#main .boothPage .mixNote{font-size:13.5px;line-height:1.38}
+:root[data-skin=classic] #main .boothPage .segment{background:var(--panel)}
+:root[data-skin=classic] #main .prefs .prefList{border-top:1px solid var(--line)}
+:root[data-skin=classic] #main .prefs .overline{padding:0 0 6px}
+:root[data-skin=classic] #main .prefs .prefRow b{font-family:var(--display)}
+/* Índice de carpeta de un LP. Cada cara conserva sus cortes al buscar. */
+:root[data-skin=surco] #main .deskTitle h1{font-weight:400;font-style:italic;font-size:clamp(36px,10.4vw,52px)}
+:root[data-skin=surco] #main .prefs .prefUnit .overline{font:400 italic 22px/1.2 var(--editorial);letter-spacing:-.04em;text-transform:none;color:var(--accent);margin-bottom:7px}
+:root[data-skin=surco] #main .prefs .prefList{counter-reset:cut;border-block:3px double var(--line)}
+:root[data-skin=surco] #main .prefs .prefRow{padding:11px 0;gap:14px}
+:root[data-skin=surco] #main .prefs .prefRow .chip-icon{display:none}
+:root[data-skin=surco] #main .prefs .prefRow:before{counter-increment:cut;content:counter(cut,decimal-leading-zero);font:400 16px var(--editorial);color:var(--muted);width:24px}
+:root[data-skin=surco] #main .prefs .prefRow b{font:400 18px/1.16 var(--editorial);letter-spacing:-.03em}
+:root[data-skin=surco] #main .boothPage .block h3{font-weight:400;font-size:23px}
+:root[data-skin=surco] #main .boothPage .cueDesk{flex-direction:row-reverse;justify-content:space-between}
+:root[data-skin=surco] .boothPage .cueDJ{border-radius:3px}
+:root[data-skin=surco] #main .boothPage .cueDesk p{font:400 italic 16px/1.3 var(--editorial);color:var(--ink)}
+:root[data-skin=surco] #main .boothPage .stationSign{font:400 18px/1.18 var(--editorial)}
+/* Pulso. Una retícula única contiene los ajustes, como un programa de sala. */
+:root[data-skin=pulso] #main .deskTitle{border-bottom:3px solid currentColor;padding-bottom:8px}
+:root[data-skin=pulso] #main .deskTitle h1{font-size:clamp(43px,12vw,61px);letter-spacing:-.025em;font-style:normal}
+:root[data-skin=pulso] #main .prefs .prefList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
+:root[data-skin=pulso] #main .prefs .prefRow{background:var(--bg);border:none;align-items:start;padding:12px 10px;min-height:76px}
+:root[data-skin=pulso] #main .prefs .prefRow:active{background:var(--panel)}
+:root[data-skin=pulso] #main .prefs .prefRow:last-child:nth-child(odd){grid-column:1/-1}
+:root[data-skin=pulso] #main .prefs .prefRow b{font:700 21px/.99 var(--display);text-transform:uppercase;letter-spacing:0}
+:root[data-skin=pulso] #main .prefs .prefRow small{margin-top:6px;line-height:1.23}
+:root[data-skin=pulso] #main .prefs .prefRow .chip-icon{display:none}
+:root[data-skin=pulso] #main .prefs .prefUnit .overline{color:var(--accent);margin-bottom:8px}
+:root[data-skin=pulso] #main .boothPage .cueDJ{border-radius:0}
+:root[data-skin=pulso] #main .boothPage .block h3{font-size:25px;letter-spacing:0}
+:root[data-skin=pulso] #main .boothPage .segment{padding:0;gap:1px;background:var(--line)}
+:root[data-skin=pulso] #main .boothPage .segment button:not(.selected){background:var(--panel)}
+:root[data-skin=pulso] #main .prefs:has(.deskCount:not(:empty)) .prefList{display:block}
+/* El panel de Cinta usa teclas y una sola ventana de lectura. */
+:root[data-skin=cinta] #main .deskTitle h1{font:700 italic 34px/1.1 var(--studio)}
+:root[data-skin=cinta] #main .prefs .prefList{background:var(--card);border:1px solid var(--line);border-radius:5px}
+:root[data-skin=cinta] #main .prefs .prefRow{gap:12px;padding:11px 12px}
+:root[data-skin=cinta] #main .prefs .prefRow .chip-icon{background:var(--well);width:34px;height:34px;border-radius:3px;box-shadow:inset 0 1px 3px #0002}
+:root[data-skin=cinta] #main .prefs .prefRow small{font-family:var(--instrument);font-size:12px}
+:root[data-skin=cinta] #main .boothPage .cueDesk{flex-direction:row-reverse;justify-content:space-between;align-items:stretch}
+:root[data-skin=cinta] .boothPage .cueDJ{height:100%;border-radius:3px;box-shadow:inset 0 -3px 0 #0004,inset 0 1px 1px #fff8,0 0 0 2px #111}
+:root[data-skin=cinta] #main .boothPage .cueDesk p{flex:1;font:400 12px/1.33 var(--instrument);display:flex;align-items:center;background:#101914;color:#d4ffcb;padding:8px 10px;border-radius:3px;box-shadow:inset 0 2px 5px #0008}
+:root[data-skin=cinta] #main .boothPage .block h3{font-size:17px;font-weight:400}
+/* En Prisma prima el espacio entre temas, sin recuadros por fila. */
+:root[data-skin=prisma] #main .deskTitle h1{font-size:clamp(40px,11vw,56px);font-weight:400}
+:root[data-skin=prisma] #main .prefs .prefList{padding:1px 16px;background:var(--panel);border-radius:21px}
+:root[data-skin=prisma] #main .prefs .prefRow{flex-direction:row-reverse}
+:root[data-skin=prisma] #main .prefs .prefRow b{font:400 19px/1.16 var(--display);letter-spacing:-.025em}
+:root[data-skin=prisma] #main .prefs .prefUnit .overline{font:400 19px/1.2 var(--display);letter-spacing:-.02em;margin:0 0 10px 12px;color:var(--accent)}
+:root[data-skin=prisma] .boothPage .cueDJ{border-radius:30px}
+:root[data-skin=prisma] #main .boothPage .block h3{font-size:22px;font-weight:400}
+:root[data-skin=prisma] #main .boothPage .djTabs{background:var(--panel)}
+@media(max-width:359px){
+ .boothPage .cueDJ{padding:0 10px;font-size:13px}
+ .boothPage .cueDJ svg{display:none}
+ :root[data-skin=pulso] #main .prefs .prefRow b{font-size:19px}
+}
+@media(min-width:690px){
+ #main #prefGroups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:0 32px}
+ #main .prefs #prefNone{grid-column:1/-1}
+ #main .boothPage[data-panel=show]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:0 32px}
+ .boothPage[data-panel=show] :is(.deskTitle,.djCaption,.djTabs,.cueDesk){grid-column:1/-1}
+ #main .boothPage .radioMix{border-top:0;margin-top:0}
+}
+/* Voz y personalidad: lista de catálogo, cartel, selector de estudio o teclas. */
+#main .boothPage .cloudModes button{overflow-wrap:anywhere;color:var(--ink);white-space:normal}
+#main .boothPage .cloudModes button[aria-pressed=true]{color:var(--accent)}
+#main .boothPage .cloudModes button small{max-width:100%}
+:root:is([data-skin=surco],[data-skin=prisma]) #main .boothPage .cloudModes{
+ grid-template-columns:1fr;gap:0;border-bottom:1px solid var(--line)
+}
+:root:is([data-skin=surco],[data-skin=prisma]) #main .boothPage .cloudModes button{
+ flex-direction:row;gap:14px;align-items:center;justify-content:space-between;border:0;border-top:1px solid var(--line);
+ min-height:52px;padding:8px 0;border-radius:0;background:none;box-shadow:none
+}
+:root:is([data-skin=surco],[data-skin=prisma]) #main .boothPage .cloudModes button b{font:400 18px/1.18 var(--display);letter-spacing:-.02em}
+:root:is([data-skin=surco],[data-skin=prisma]) #main .boothPage .cloudModes button small{max-width:50%;text-align:right;margin:0}
+:root:is([data-skin=surco],[data-skin=prisma]) #main .boothPage .cloudModes button[aria-pressed=true] b:before{content:'✓';font:700 15px DM,sans-serif;margin-right:8px}
+:root[data-skin=surco] #main .boothPage .personaGrid{gap:0;border-block:3px double var(--line)}
+:root[data-skin=surco] #main .boothPage .personaGrid button{font:400 18px var(--editorial);border:0;border-radius:0;padding-left:0;background:transparent}
+:root[data-skin=surco] #main .boothPage .personaGrid button.chosen{font-style:italic}
+:root[data-skin=pulso] #main .boothPage :is(.cloudModes,.personaGrid){background:var(--line);gap:1px;border:1px solid var(--line)}
+:root[data-skin=pulso] #main .boothPage :is(.cloudModes,.personaGrid) button{background:var(--bg);border:0;border-radius:0}
+:root[data-skin=pulso] #main .boothPage :is(.cloudModes button b,.personaGrid button){font:700 20px/1.05 var(--display);text-transform:uppercase;letter-spacing:0}
+:root[data-skin=pulso] #main .boothPage :is(.cloudModes,.personaGrid) button[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
+:root[data-skin=pulso] #main .boothPage .personaGrid button.chosen span{background:currentColor}
+:root[data-skin=prisma] #main .boothPage .personaGrid button{border-radius:32px;font:400 17px/1.15 var(--display)}
+:root[data-skin=cinta] #main .boothPage :is(.cloudModes,.personaGrid){background:#131517;border-radius:5px;gap:4px;padding:4px}
+:root[data-skin=cinta] #main .boothPage :is(.cloudModes,.personaGrid) button{
+ background:var(--card);color:var(--ink);border-radius:3px;border:0;box-shadow:inset 0 -3px 0 #0002,inset 0 1px 1px #fff5
+}
+:root[data-skin=cinta] #main .boothPage :is(.cloudModes,.personaGrid) button[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
+:root[data-skin=cinta] #main .boothPage .personaGrid button span{border-radius:1px;height:5px}
+:root[data-skin=cinta] #main .boothPage .personaGrid button.chosen span{background:currentColor}
+:root[data-skin=cinta] #main .boothPage .cloudModes button small{font:400 12px/1.28 var(--instrument)}
+
+/* Cyberpunk. Índice de secciones a la izquierda y órdenes con tinta plana. */
+:root[data-skin=cyber] #main .deskTitle{align-items:end;padding-bottom:5px;border-bottom:4px solid var(--accent)}
+:root[data-skin=cyber] #main .deskTitle h1{font:400 clamp(56px,17vw,80px)/.96 Volt,var(--condensed);letter-spacing:-.012em;text-transform:uppercase}
+:root[data-skin=cyber] #main .deskTitle button{font:400 14px var(--instrument);flex:none}
+:root[data-skin=cyber] #main .prefs .prefSearch{margin-top:15px;background:var(--panel);border-radius:0;border:1px solid var(--line)}
+:root[data-skin=cyber] #main #prefGroups{counter-reset:section}
+:root[data-skin=cyber] #main .prefs .prefUnit{margin-top:28px;padding-left:clamp(42px,13vw,56px)}
+:root[data-skin=cyber] #main .prefs .prefUnit .overline{position:relative;font:400 28px/1 Volt,var(--condensed);letter-spacing:.014em;color:var(--text);margin:0 0 5px;text-transform:uppercase}
+:root[data-skin=cyber] #main .prefs .overline:before{counter-increment:section;content:counter(section,decimal-leading-zero);position:absolute;right:calc(100% + 11px);white-space:nowrap;width:max-content;overflow-wrap:normal;color:var(--accent);font:400 32px/1 Volt,var(--condensed)}
+:root[data-skin=cyber] #main .prefs .prefRow{padding:12px 0;min-height:61px;border-top:1px solid var(--line);gap:8px}
+:root[data-skin=cyber] #main .prefs .prefRow .chip-icon{display:none}
+:root[data-skin=cyber] #main .prefs .prefRow>svg{display:block;height:15px;width:15px;color:var(--accent)}
+:root[data-skin=cyber] #main .prefs .prefRow b{font-weight:650;letter-spacing:-.013em}
+:root[data-skin=cyber] #main .boothPage .djCaption{font:400 12px/1.4 var(--instrument);margin-bottom:3px}
+:root[data-skin=cyber] #main .boothPage .stationSign{font:400 14px var(--instrument)}
+:root[data-skin=cyber] #main .boothPage .djTabs{padding:0;gap:0;border:1px solid var(--line)}
+:root[data-skin=cyber] #main .boothPage .djTabs button{font:400 22px/1 Volt,var(--condensed);letter-spacing:.025em;text-transform:uppercase;color:var(--text)}
+:root[data-skin=cyber] #main .boothPage .djTabs button+button{border-left:1px solid var(--line)}
+:root[data-skin=cyber] #main .boothPage .djTabs button:after,:root[data-skin=cyber] #main .boothPage .djTabs button svg{display:none}
+:root[data-skin=cyber] #main .boothPage .cueDesk{align-items:stretch;gap:15px;margin:23px 0 7px}
+:root[data-skin=cyber] #main .boothPage .cueDesk p{font:400 13px/1.4 var(--instrument);color:var(--text);align-self:center}
+:root[data-skin=cyber] #main .boothPage .cueDJ{height:100%;border-radius:0;font:400 23px/1 Volt,var(--condensed);letter-spacing:.015em;padding:8px 15px}
+:root[data-skin=cyber] #main .boothPage .block h3{font:400 29px/1 Volt,var(--condensed);letter-spacing:.01em}
+:root[data-skin=cyber] #main .boothPage :is(.segment,.personaGrid,.cloudModes){border-radius:0;padding:0;gap:1px;background:var(--line);border:1px solid var(--line)}
+:root[data-skin=cyber] #main .boothPage :is(.segment,.personaGrid,.cloudModes) button{background:var(--bg);color:var(--text);border:0;border-radius:0;box-shadow:none}
+:root[data-skin=cyber] #main .boothPage :is(.segment,.personaGrid,.cloudModes,.djTabs) button:is(.selected,[aria-pressed=true]){background:var(--accent);color:var(--on-accent)}
+:root[data-skin=cyber] #main .boothPage .personaGrid button span{border-radius:0;box-shadow:none}
+:root[data-skin=cyber] #main .boothPage .personaGrid button.chosen span{background:currentColor}
+:root[data-skin=cyber] #main .boothPage .cloudModes button small{color:inherit;opacity:1}
+:root[data-skin=cyber] #main .boothPage .cloudModes button:last-child:nth-child(odd){grid-column:1/-1}
+:root[data-skin=cyber] #main .boothPage :is(.toggle,.soulEdit,.secondary,select,.mixNote,.chip-icon),:root[data-skin=cyber] #main .boothPage .toggle:before{border-radius:0}
+:root[data-skin=cyber] #main .boothPage .mixNote{padding:9px 0;border-top:1px solid var(--line);background:none}
+
+/* Brisa. La ilustración forma una franja independiente del título. */
+:root[data-skin=brisa] #main :is(.boothPage,.prefs){font-family:var(--friendly);padding-top:0}
+:root[data-skin=brisa] #main .deskTitle{display:grid;grid-template-columns:minmax(0,1fr) auto;row-gap:15px;column-gap:8px;margin-inline:calc(-1 * var(--p));padding-inline:var(--p)}
+:root[data-skin=brisa]:where(:not([style*="--playing-art"])) #main .deskTitle{padding-top:13px}
+:root:where([style*="--playing-art"])[data-skin=brisa] #main .deskTitle:before{content:"";grid-column:1/-1;height:clamp(74px,24vw,142px);background:var(--artwork) center 51%/cover;margin-inline:calc(-1 * var(--p))}
+:root[data-skin=brisa] #main .deskTitle h1{font:italic 400 clamp(35px,10.4vw,55px)/1.08 var(--editorial);letter-spacing:-.055em}
+:root[data-skin=brisa] #main .deskTitle button{font:700 15px/1.3 var(--friendly)}
+:root[data-skin=brisa] #main .prefs .prefSearch{margin-top:13px;border-radius:24px;background:var(--panel);border:1px solid var(--line)}
+:root[data-skin=brisa] #main .prefs .prefUnit .overline{font:italic 400 23px/1.22 var(--editorial);color:var(--accent);letter-spacing:-.04em;text-transform:none;padding-bottom:8px;border-bottom:1px solid var(--line)}
+:root[data-skin=brisa] #main .prefs .prefRow{gap:13px;min-height:64px;border:none}
+:root[data-skin=brisa] #main .prefs .prefRow b{font:700 17px/1.25 var(--friendly)}
+:root[data-skin=brisa] #main .prefs .prefRow .chip-icon{width:25px;height:25px}
+:root[data-skin=brisa] #main .prefs .prefRow small{font:400 14px/1.37 DM,sans-serif}
+:root[data-skin=brisa] #main .boothPage .djCaption{margin:0 0 5px}
+:root[data-skin=brisa] #main .boothPage .stationSign{font:700 17px var(--friendly)}
+:root[data-skin=brisa] #main .boothPage .djTabs{padding:6px 0;gap:4px;border:none}
+:root[data-skin=brisa] #main .boothPage .djTabs button{border-radius:32px;font:700 15px/1.2 var(--friendly)}
+:root[data-skin=brisa] #main .boothPage .djTabs button[aria-pressed=true]{color:var(--on-accent);background:var(--accent)}
+:root[data-skin=brisa] #main .boothPage .djTabs button:after{display:none}
+:root[data-skin=brisa] #main .boothPage .cueDesk{flex-direction:row-reverse;justify-content:space-between;align-items:center;margin-top:16px}
+:root[data-skin=brisa] #main .boothPage .cueDesk p{font:400 14px/1.4 DM,sans-serif}
+:root[data-skin=brisa] #main .boothPage .cueDJ{border-radius:25px;min-height:48px}
+:root[data-skin=brisa] #main .boothPage .block h3{font:italic 400 24px/1.17 var(--editorial);letter-spacing:-.045em}
+:root[data-skin=brisa] #main .boothPage .block p{font:400 15px/1.45 DM,sans-serif}
+:root[data-skin=brisa] #main .boothPage :is(.segment,.segment button,.personaGrid button){border-radius:26px}
+:root[data-skin=brisa] #main .boothPage .segment{background:var(--panel)}
+:root[data-skin=brisa] #main .boothPage .segment .selected{background:var(--accent);color:var(--on-accent)}
+:root[data-skin=brisa] #main .boothPage .cloudModes{grid-template-columns:minmax(0,1fr);gap:0;border-bottom:1px solid var(--line)}
+:root[data-skin=brisa] #main .boothPage .cloudModes button{display:flex;flex-direction:row;align-items:center;justify-content:space-between;border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none;gap:10px;background:transparent;padding:10px 2px;min-height:53px}
+:root[data-skin=brisa] #main .boothPage .cloudModes button small{max-width:45%;text-align:right;margin-top:0}
+:root[data-skin=brisa] #main .boothPage .cloudModes button[aria-pressed=true] b:before{content:'✓ ';color:var(--accent)}
+:root[data-skin=brisa] #main .boothPage .mixNote{background:none;color:var(--accent);padding:4px 0;font:700 14px/1.5 var(--friendly)}
+@media(orientation:landscape) and (max-height:500px){
+:root[data-skin=brisa] #main .deskTitle:before{display:none}
+:root[data-skin=brisa] #main .deskTitle{padding-top:14px}
+}
+@media(max-width:359px){
+:root[data-skin=brisa] #main .boothPage .djTabs button{font-size:14px}
+}
+
+/* 8 bits. Una sola pantalla de estado en la parte superior. Los controles
+   conservan el relieve y el contraste en las dos carcasas. */
+:root[data-skin=pixel] #main :is(.prefs,.boothPage){--lcd-rim:#343637;--lcd-action:#a21e50;--lcd-key:0 3px #1315205e,inset 0 1px #fff3}
+:root[data-skin=pixel] #main .deskTitle{background:var(--lcd);color:var(--lcd-ink,#112f2a);border:6px solid var(--lcd-rim);border-radius:8px 8px 21px 8px;box-shadow:inset 0 2px 4px #30411575,0 1px 1px #fff4;padding:9px 14px;gap:6px}
+:root[data-skin=pixel] #main .deskTitle h1{font:400 clamp(17px,5.3vw,27px)/1.45 Chip,var(--instrument);letter-spacing:.015em;text-transform:uppercase}
+:root[data-skin=pixel] #main .deskTitle :is(.powerDJ,.designLink){font:400 13px/1.2 var(--instrument);color:inherit;gap:7px}
+:root[data-skin=pixel] #main .deskTitle .powerDJ .toggle{background:var(--lcd-rim)}
+:root[data-skin=pixel] #main .deskTitle .powerDJ .toggle.on{background:var(--lcd-action)}
+:root[data-skin=pixel] #main .deskTitle .powerDJ .toggle:before{background:#fff}
+:root[data-skin=pixel] #main .deskTitle button:focus-visible{outline-color:var(--lcd-ink,#112f2a)}
+:root[data-skin=pixel] #main .prefs .prefSearch{border:1px solid var(--line);background:var(--panel);box-shadow:inset 0 2px 4px #0002;border-radius:6px}
+:root[data-skin=pixel] #main .prefs .prefUnit .overline{font:400 14px/1.5 var(--instrument);color:var(--text);text-transform:uppercase;letter-spacing:.035em;padding-bottom:7px}
+:root[data-skin=pixel] #main .prefs .prefList{background:var(--panel);border-radius:8px 8px 24px 8px;padding-inline:13px;border:1px solid var(--line);box-shadow:var(--lcd-key)}
+:root[data-skin=pixel] #main .prefs .prefRow{gap:12px;padding:12px 0}
+:root[data-skin=pixel] #main .prefs .prefRow .chip-icon{width:22px;height:22px;border-radius:0}
+:root[data-skin=pixel] #main .prefs .prefRow b{font:400 15px/1.34 var(--instrument);letter-spacing:-.045em}
+:root[data-skin=pixel] #main .prefs .prefRow small{margin-top:2px}
+:root[data-skin=pixel] #main .boothPage .djCaption{font:400 13px/1.35 var(--instrument);margin:6px 0 5px}
+:root[data-skin=pixel] #main .boothPage .stationSign{font:400 14px var(--instrument)}
+:root[data-skin=pixel] #main .boothPage .djTabs{gap:8px;align-items:center;padding-block:4px 9px;border:none}
+:root[data-skin=pixel] #main .boothPage .djTabs button{font:400 14px/1 var(--instrument);border-radius:6px;letter-spacing:-.04em}
+:root[data-skin=pixel] #main .boothPage .djTabs button svg,:root[data-skin=pixel] #main .boothPage .djTabs button:after{display:none}
+:root[data-skin=pixel] #main .boothPage :is(.djTabs,.segment,.personaGrid,.cloudModes) button{background:var(--panel);color:var(--text);box-shadow:var(--lcd-key);border:1px solid var(--line);border-radius:6px}
+:root[data-skin=pixel] #main .boothPage :is(.djTabs,.segment,.personaGrid,.cloudModes) button:is(.selected,[aria-pressed=true]){background:var(--lcd-action);color:white;box-shadow:inset 0 2px 3px #29203690;border-color:transparent}
+:root[data-skin=pixel] #main .boothPage .cloudModes button[aria-pressed=true] small{color:white;opacity:1}
+:root[data-skin=pixel] #main .boothPage :is(.djTabs,.segment,.personaGrid,.cloudModes) button:active{box-shadow:none;translate:0 2px}
+:root[data-skin=pixel] #main .boothPage .cueDesk{align-items:center;padding:3px 0 5px}
+:root[data-skin=pixel] #main .boothPage .cueDJ{background:var(--lcd-action);color:#fff;border-radius:25px;box-shadow:var(--lcd-key)}
+:root[data-skin=pixel] #main .boothPage .cueDesk p{font:400 13px/1.38 var(--instrument)}
+:root[data-skin=pixel] #main .boothPage .segment{background:none;padding:0;gap:7px}
+:root[data-skin=pixel] #main .boothPage .block h3{font:400 16px/1.32 var(--instrument);text-transform:uppercase;letter-spacing:-.02em}
+:root[data-skin=pixel] #main .boothPage .personaGrid button.chosen span{background:currentColor;box-shadow:none}
+:root[data-skin=pixel] #main .boothPage .mixNote{background:var(--lcd);color:var(--lcd-ink,#112f2a);border-radius:4px;font:400 13px/1.4 var(--instrument);border:3px solid var(--lcd-rim);box-shadow:inset 0 2px 4px #0001}
+@media(max-width:359px){
+:root[data-skin=pixel] #main .deskTitle{padding:5px 9px}
+:root[data-skin=pixel] #main .deskTitle .designLink svg{display:none}
+:root[data-skin=pixel] #main .boothPage .segment button{font-size:12px}
+}
+
+/* Linde. Una portada de cancionero y un índice con emblemas de capítulo. */
+:root[data-skin=linde] #main .deskTitle{flex-direction:column;gap:0;justify-content:center;margin-bottom:11px}
+:root[data-skin=linde] #main .deskTitle h1{font:700 clamp(46px,13.2vw,67px)/1.07 Elder,serif;letter-spacing:-.035em}
+:root[data-skin=linde] #main .deskTitle button{font:italic 400 17px/1.22 var(--editorial)}
+:root[data-skin=linde] #main .prefs .prefSearch{margin:0 auto 23px;border-radius:0;border:0;border-block:1px solid var(--line);background:none;padding-inline:4px}
+:root[data-skin=linde] #main .prefs .prefUnit .overline{display:flex;align-items:center;gap:15px;font:italic 400 21px/1.27 var(--editorial);text-transform:none;color:var(--accent);letter-spacing:-.03em;margin-bottom:8px}
+:root[data-skin=linde] #main .prefs .prefUnit .overline:before,:root[data-skin=linde] #main .prefs .prefUnit .overline:after{content:'';height:1px;background:var(--line);flex:1}
+:root[data-skin=linde] #main .prefs .prefRow{border:0;gap:15px;min-height:69px;padding-block:12px}
+:root[data-skin=linde] #main .prefs .prefRow .chip-icon{flex:none;height:42px;width:42px;border-radius:50%;border:1px solid var(--accent-line);color:var(--accent)}
+:root[data-skin=linde] #main .prefs .prefRow .chip-icon svg{width:19px;height:19px}
+:root[data-skin=linde] #main .prefs .prefRow b{font:700 22px/1.09 Elder,serif;letter-spacing:-.02em}
+:root[data-skin=linde] #main .prefs .prefRow small{margin-top:3px;font-size:14px}
+:root[data-skin=linde] #main .boothPage .djCaption{margin-bottom:0;padding-block:4px;border-top:1px solid var(--line)}
+:root[data-skin=linde] #main .boothPage .stationSign{font:700 20px/1.2 Elder,serif}
+:root[data-skin=linde] #main .boothPage .djTabs{padding:9px 0 12px;border:0}
+:root[data-skin=linde] #main .boothPage .djTabs button{height:auto;display:flex;flex-direction:column;gap:4px;font:700 19px/1.15 Elder,serif}
+:root[data-skin=linde] #main .boothPage .djTabs button svg{width:42px;height:42px;padding:10px;border-radius:50%;border:1px solid var(--line)}
+:root[data-skin=linde] #main .boothPage .djTabs button[aria-pressed=true] svg{background:var(--accent);color:var(--on-accent);border-color:transparent}
+:root[data-skin=linde] #main .boothPage .djTabs button:after{display:none}
+:root[data-skin=linde] #main .boothPage .cueDesk{margin-top:8px;justify-content:space-between;gap:12px}
+:root[data-skin=linde] #main .boothPage .cueDJ{border-radius:25px;font:700 18px/1.2 Elder,serif}
+:root[data-skin=linde] #main .boothPage .cueDesk p{font:italic 400 15px/1.43 var(--editorial);letter-spacing:-.02em}
+:root[data-skin=linde] #main .boothPage .block h3{font:700 26px/1.14 Elder,serif;letter-spacing:-.025em}
+:root[data-skin=linde] #main .boothPage .segment{background:none;border-block:1px solid var(--line);border-radius:0;gap:0;padding:0}
+:root[data-skin=linde] #main .boothPage .segment button{border-radius:0;font-size:14px}
+:root[data-skin=linde] #main .boothPage .segment button.selected{background:var(--tint);color:var(--accent);box-shadow:inset 0 -2px currentcolor}
+:root[data-skin=linde] #main .boothPage :is(.personaGrid,.cloudModes) button{font:700 19px/1.2 Elder,serif;box-shadow:none;border-radius:2px;border:1px solid var(--line);background:none}
+:root[data-skin=linde] #main .boothPage .personaGrid button.chosen,:root[data-skin=linde] #main .boothPage .cloudModes button[aria-pressed=true]{background:var(--tint);border-color:var(--accent)}
+:root[data-skin=linde] #main .boothPage .cloudModes button b{font:700 19px/1.25 Elder,serif}
+:root[data-skin=linde] #main .boothPage .cloudModes button small{font:400 13px/1.3 DM,sans-serif}
+:root[data-skin=linde] #main .boothPage .personaGrid button span{box-shadow:none}
+:root[data-skin=linde] #main .boothPage .mixNote{background:none;font:italic 400 16px/1.4 var(--editorial);color:var(--accent);padding-inline:0}
+@media(orientation:landscape) and (max-height:500px){
+:root[data-skin=linde] #main .deskTitle{flex-direction:row;justify-content:space-between}
+:root[data-skin=linde] #main .boothPage .djTabs button{flex-direction:row}
+}
+
+/* Letras. No alteramos la escala elegida en Aa y se conservan el seguimiento
+   de palabra y la navegación por verso de la aplicación. */
+:root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) #lyricView{background:var(--bg)}
+:root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) #lyricView .ly-line{font-size:var(--ly-size)}
+:root[data-skin=cyber] #lyricView .ly-head .cover,:root[data-skin=cyber] #lyricView :is(.ly-toggle,.ly-head .ly-icon,.ly-action,.ly-badge,.ly-pop){border-radius:0;box-shadow:none}
+:root[data-skin=cyber] #lyricView .ly-head .cover{clip-path:none}
+:root[data-skin=cyber] #lyricView .ly-title{font:400 24px/1.18 Volt,var(--condensed);letter-spacing:.015em}
+:root[data-skin=cyber] #lyricView .ly-bar{border-top:3px solid var(--accent)}
+:root[data-skin=cyber] #lyricView :is(.ly-times,.ly-mode){font:400 12px/1.3 var(--instrument);letter-spacing:.025em}
+:root[data-skin=cyber] #lyricView .ly-line{font-family:var(--condensed);font-weight:700;line-height:1.18;letter-spacing:0}
+:root[data-skin=cyber] #lyricView .ly-line[data-mark]{position:relative;padding-left:46px}
+:root[data-skin=cyber] #lyricView .ly-line[data-mark]:before{content:attr(data-mark);position:absolute;left:0;top:.92em;font:400 12px/1.15 var(--instrument);background:none;width:auto;height:auto;color:currentColor}
+:root[data-skin=cyber] #lyricView .ly-line[data-mark].ly-current:before{color:var(--accent)}
+:root[data-skin=cyber] #lyricView .ly-welcome h2{font:400 32px/1.04 Volt,var(--condensed);letter-spacing:.01em}
+:root[data-skin=brisa] #lyricView .ly-title{font:italic 400 18px/1.25 var(--editorial);letter-spacing:-.025em}
+:root[data-skin=brisa] #lyricView .ly-head .cover{border-radius:10px}
+:root[data-skin=brisa] #lyricView .ly-line{font-family:var(--friendly);font-weight:700;line-height:1.35;letter-spacing:-.03em;text-wrap:pretty}
+:root[data-skin=brisa] #lyricView .ly-current:before{height:7px;width:7px;background:var(--accent);top:calc(50% - 3px);border-radius:50%}
+:root[data-skin=brisa] #lyricView .ly-welcome h2{font:italic 400 26px/1.18 var(--editorial);letter-spacing:-.03em}
+:root[data-skin=brisa] #lyricView .ly-action{border-radius:25px}
+:root[data-skin=pixel] #lyricView .ly-head .cover,:root[data-skin=pixel] #lyricView .ly-head .ly-icon,:root[data-skin=pixel] #lyricView :is(.ly-action,.ly-pop,.ly-badge){border-radius:5px}
+:root[data-skin=pixel] #lyricView .ly-title{font:400 16px/1.34 var(--instrument);letter-spacing:-.035em}
+:root[data-skin=pixel] #lyricView .ly-stage{margin-inline:10px;border:5px solid #343637;border-radius:8px 8px 19px 8px;background:var(--lcd);color:var(--lcd-ink,#112f2a);box-shadow:inset 0 2px 5px #0003}
+:root[data-skin=pixel] #lyricView .ly-lines{padding-inline:20px 11px}
+:root[data-skin=pixel] #lyricView .ly-line{font-family:var(--instrument);font-weight:400;color:var(--lcd-ink,#112f2a);line-height:1.36;letter-spacing:-.04em}
+:root[data-skin=pixel] #lyricView .ly-timed .ly-line{color:#394d2c}
+:root[data-skin=pixel] #lyricView .ly-timed .ly-line.ly-current{color:var(--lcd);background:var(--lcd-ink,#112f2a);padding-inline:7px}
+:root[data-skin=pixel] #lyricView .ly-line.ly-current:before{content:'';position:absolute;left:-12px;top:calc(50% - 6px);width:8px;height:12px;background:var(--lcd-ink,#112f2a);clip-path:polygon(0 0,100% 50%,0 100%);border-radius:0}
+:root[data-skin=pixel] #lyricView .ly-line.ly-current .ly-word{color:var(--lcd)}
+:root[data-skin=pixel] #lyricView .ly-line.ly-current .ly-word.ly-sung{color:#fffce4;text-decoration:underline;text-underline-offset:.14em}
+:root[data-skin=pixel] #lyricView .ly-line:focus-visible{outline-color:var(--lcd-ink,#112f2a)}
+:root[data-skin=pixel] #lyricView .ly-stage:has(.ly-lines[hidden]),:root[data-skin=pixel] #lyricView .ly-stage:has(.ly-empty:not([hidden])){background:var(--bg);color:var(--text);border:0;border-radius:0;box-shadow:none}
+:root[data-skin=pixel] #lyricView .ly-mode{font:400 12px/1.2 var(--instrument);letter-spacing:0}
+:root[data-skin=pixel] #lyricView .ly-toggle{border-radius:50%;background:#a21e50;color:#fff;box-shadow:0 3px #1114,inset 0 2px #fff3}
+:root[data-skin=pixel] #lyricView .ly-times{font:400 12px var(--instrument)}
+:root[data-skin=linde] #lyricView .ly-title{font:700 21px/1.18 Elder,serif;letter-spacing:-.015em}
+:root[data-skin=linde] #lyricView .ly-head .cover{border-radius:50%;outline:1px solid var(--accent);outline-offset:2px}
+:root[data-skin=linde] #lyricView .ly-mode{font:italic 400 16px/1.3 var(--editorial);text-transform:none;letter-spacing:0}
+:root[data-skin=linde] #lyricView .ly-line{font-family:Elder,serif;font-weight:700;line-height:1.24;text-align:center;letter-spacing:-.02em;text-wrap:balance}
+:root[data-skin=linde] #lyricView .ly-current:before{display:none}
+:root[data-skin=linde] #lyricView .ly-toggle{border:3px double var(--accent);background:transparent;color:var(--accent);box-shadow:none}
+:root[data-skin=linde] #lyricView .ly-welcome h2{font:700 28px/1.2 Elder,serif;letter-spacing:-.03em}
+:root[data-skin=linde] #lyricView .ly-welcome .ly-badge{border-radius:50%;background:transparent;border:1px solid var(--line)}
+:root[data-skin=linde] #lyricView .ly-action{border-radius:4px}

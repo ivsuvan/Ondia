@@ -1,0 +1,220 @@
+/* La letra conserva el ancho de lectura mientras crece la carátula.
+   La posición de cada verso se sigue midiendo en .ly-lines. */
+:root[data-skin] #lyricView .ly-bar:has([data-ly="edit"]:not([hidden])) {
+ height:auto;min-height:44px;
+}
+@media (min-width:520px) and (min-aspect-ratio:119/100), (min-width:640px) and (min-aspect-ratio:83/100) {
+ :root[data-skin] #lyricView {
+   --ly-pad:clamp(18px,3vw,46px);
+   --ly-side:clamp(8px,2.4vmin,30px);
+   --ly-controls:clamp(108px,20vh,146px);
+   padding:var(--ly-side);
+ }
+ :root[data-skin] #lyricView .ly-frame {
+   display:grid;
+   grid-template: auto minmax(0,1fr) auto auto / minmax(244px,38%) minmax(0,1fr);
+   column-gap:var(--ly-side);
+   max-width:1420px;
+ }
+ :root[data-skin] #lyricView .ly-frame>* {min-width:0;min-height:0}
+ :root[data-skin] body[data-layout=book] #lyricView .ly-frame {
+   grid-template-columns:minmax(0,43%) minmax(0,1fr)
+ }
+ :root[data-skin] #lyricView .ly-head {
+   grid-area:1/1/-1/2;display:grid;align-items:center;
+   grid-template: auto minmax(0,1fr) / 44px minmax(0,1fr) 44px;
+   gap:clamp(4px,1.3vh,14px) 7px;
+   padding:0;margin:0 0 var(--ly-controls);border-bottom:0
+ }
+ :root[data-skin] #lyricView .ly-head>.grow {
+   grid-area:1/2;margin:0;min-height:0;
+ }
+ :root[data-skin] #lyricView .ly-head>.ly-icon {
+   width:44px;height:44px;grid-row:1
+ }
+ :root[data-skin] #lyricView .ly-head>[data-ly="options"] {grid-column:3}
+ :root[data-skin] #lyricView .ly-art {
+   grid-area:2/1/3/-1;display:grid;place-items:center;
+   margin:0;width:100%;height:100%;min-height:0;min-width:0;
+   container-type:size;
+ }
+ :root[data-skin] #lyricView .ly-head .ly-art .cover {
+   width:min(30vw,40vh);height:auto;aspect-ratio:1;
+   width:min(96cqw,96cqh,470px);
+ }
+ :root[data-skin] #lyricView .ly-bottom {
+   grid-area:1/1/-1/2;align-self:end;height:var(--ly-controls);
+   padding:0 4px;position:static;display:flex;flex-direction:column;justify-content:center;
+ }
+ :root[data-skin] #lyricView .ly-bottom>.ly-seek {height:35px;flex-shrink:0}
+ :root[data-skin] #lyricView .ly-times {margin:-3px 0 3px}
+ :root[data-skin] #lyricView .ly-keys {
+   position:static;inset:auto;width:100%;max-width:380px;gap:0;justify-content:space-between;
+ }
+ :root[data-skin] #lyricView .ly-keys .ly-icon {
+   width:clamp(44px,6vmin,56px);height:clamp(44px,6vmin,56px);flex-shrink:0;
+ }
+ :root[data-skin] #lyricView .ly-keys .ly-icon.ly-toggle {
+   width:clamp(48px,8vmin,66px);height:clamp(48px,8vmin,66px)
+ }
+ :root[data-skin=winamp] #lyricView .ly-keys {gap:2px}
+ :root[data-skin=winamp] #lyricView .ly-keys .ly-icon.ly-toggle {width:44px;height:clamp(44px,6vmin,56px)}
+ :root[data-skin] #lyricView .ly-bar {
+   grid-area:1/2;min-height:44px;height:auto;padding-block:0;gap:8px;
+   margin:0 var(--ly-pad);
+ }
+ :root[data-skin] #lyricView .ly-bar .ly-mode {min-width:0;flex-shrink:1}
+ :root[data-skin] #lyricView .ly-bar .ly-readout {text-align:right}
+ :root[data-skin] #lyricView .ly-stage {grid-area:2/2;min-height:0;margin-inline:0}
+ :root[data-skin] #lyricView .ly-lines {padding-inline:var(--ly-pad)}
+ :root[data-skin] #lyricView .ly-credit {grid-area:4/2;margin-inline:8px}
+ :root[data-skin] #lyricView .ly-edit {grid-area:3/2;padding:6px 6px 0}
+ :root[data-skin] #lyricView .ly-edit .ly-action {min-height:44px}
+ :root[data-skin] #lyricView .ly-welcome .ly-action {
+   width:100%;min-height:44px;margin:6px 0 0
+ }
+ :root[data-skin] #lyricView .ly-welcome {max-width:390px;padding-inline:0}
+ :root[data-skin] #lyricView .ly-welcome p {margin-bottom:10px}
+ :root[data-skin=winamp] #lyricView .ly-welcome .ly-action:not(.ly-primary) {color:var(--ws-dark)}
+}
+@media (min-width:560px) and (aspect-ratio < 83/100){
+ :root[data-skin] #lyricView .ly-frame {max-width:810px;padding:clamp(12px,3vw,30px)}
+ :root[data-skin] #lyricView .ly-art .cover {width:clamp(64px,12vw,110px);height:auto}
+ :root[data-skin] #lyricView .ly-head {padding-block:10px 24px}
+ :root[data-skin] #lyricView .ly-head .ly-title {font-size:clamp(20px,3vw,29px)}
+ :root[data-skin] #lyricView .ly-keys {max-width:500px}
+ :root[data-skin] #lyricView .ly-keys .ly-icon {min-width:48px;min-height:48px}
+}
+@media (min-width:520px) and (max-height:369px){
+ :root[data-skin] #lyricView {--ly-side:5px;--ly-pad:16px}
+ :root[data-skin] #lyricView .ly-bar {margin-inline:8px;min-height:38px}
+ :root[data-skin] #lyricView .ly-edit p {font-size:12px;line-height:1.24;margin:0 0 4px}
+ :root[data-skin] #lyricView .ly-credit button {min-height:34px}
+ :root[data-skin] #lyricView .ly-edit .ly-action {font-size:13px}
+}
+@media (min-width:520px) and (max-height:245px){
+ :root[data-skin] #lyricView .ly-head {grid-template-rows:1fr}
+ :root[data-skin] #lyricView .ly-art {display:none}
+ :root[data-skin] #lyricView .ly-frame {overflow-y:auto;grid-template-rows:auto minmax(134px,1fr) auto auto}
+ :root[data-skin] #lyricView .ly-stage {min-height:134px}
+}
+
+/* En pantallas grandes la cola permanece en el extremo de la mano derecha.
+   El resto de los diálogos se leen en una columna con cabecera accesible. */
+#overlay #sheet,#lyricView .ly-pop {
+ scroll-padding-block:78px 22px;
+ overflow-wrap:anywhere;
+}
+#overlay #sheet :is(input,textarea,select), #lyricView .ly-pop .ly-action {
+ max-width:100%;min-width:0;
+}
+#overlay #sheet input:not([type=range]),#overlay #sheet textarea {scroll-margin-block:8px}
+#overlay #sheet .lineup .track {margin-inline:0}
+#lyricView .ly-pop .ly-icon {flex:none}
+@media (min-width:520px){
+ :root[data-skin] #overlay, :root[data-skin] #lyricView .ly-layer {
+   --dialog-inset:clamp(8px,2.6vmin,32px);
+   --dialog-corner:22px;
+   align-items:center;
+   padding:var(--dialog-inset);
+ }
+ :root:is([data-skin=winamp],[data-skin=linde],[data-skin=cyber]) :is(#overlay,#lyricView .ly-layer) {--dialog-corner:0px}
+ :root:is([data-skin=cinta],[data-skin=pulso],[data-skin=pixel]) :is(#overlay,#lyricView .ly-layer) {--dialog-corner:10px}
+ :root[data-skin] #overlay #sheet, :root[data-skin] #lyricView .ly-pop {
+   max-height:100%;max-width:620px;min-width:0;overscroll-behavior:contain;
+   border-radius:var(--dialog-corner);
+ }
+ :root[data-skin] #overlay #sheet {--p:clamp(16px,3vw,30px)}
+ :root[data-skin] #overlay #sheet>.sheethead {
+   padding-block:10px 7px;min-height:56px;
+ }
+ :root[data-skin] #overlay #sheet>.sheethead>button,
+ :root[data-skin] #lyricView .ly-pop .ly-icon {width:44px;height:44px;flex:none}
+ :root[data-skin] #overlay #sheet>.sheethead h2 {min-width:0}
+ :root[data-skin] #lyricView .ly-pop {padding:0 22px 18px;max-width:500px}
+ :root[data-skin] #lyricView .ly-pop>.between:first-child {
+   position:sticky;top:0;z-index:2;
+   margin:0 -22px 12px;padding:10px 22px 6px;
+   background:var(--surface);border-bottom:1px solid var(--line)
+ }
+ :root[data-skin] #lyricView .ly-pop>.between:first-child:after {top:5px}
+ :root[data-skin] #overlay #sheet[data-dialog=queue] {
+   margin-inline-start:auto;max-width:clamp(400px,57%,620px);
+   width:100%;height:100%;padding-inline:clamp(12px,2.6vw,24px)
+ }
+ :root[data-skin] #overlay #sheet[data-dialog=queue]>.sheethead {
+   padding-inline:clamp(12px,2.6vw,24px);
+   margin-inline:calc(-1 * clamp(12px,2.6vw,24px));
+ }
+ :root[data-skin] #overlay #sheet .queueSummary {flex-wrap:wrap}
+ :root[data-skin] #overlay #sheet[data-dialog=look] {max-width:1000px}
+ :root[data-skin] #overlay #sheet .editions {
+   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(9px,2vw,24px)
+ }
+ :root[data-skin] #overlay #sheet .editions button.skinOption[data-design] {
+   position:relative;display:grid;grid-column:auto;grid-template-columns:clamp(72px,16vw,132px) minmax(0,1fr) 20px;
+   gap:clamp(7px,1.35vw,15px);width:100%;min-width:0;padding:9px 3px;
+   border:0;border-bottom:1px solid var(--line);align-items:center
+ }
+ :root[data-skin] #overlay #sheet .editions button.skinOption[data-design] .skinMark {
+   position:static;width:20px;height:20px;
+ }
+ :root[data-skin] #overlay #sheet .editions button.skinOption[data-design] .skinWords b {
+   margin:0;line-height:1.22;
+ }
+ :root[data-skin] #overlay #sheet .editions button.skinOption[data-design] .skinWords small {font-size:13px;line-height:1.2}
+ :root[data-skin] #overlay #sheet[data-dialog=menu],
+ :root[data-skin] #overlay #sheet[data-dialog=keys] {
+   max-width:740px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px;
+ }
+ #overlay #sheet:is([data-dialog=menu],[data-dialog=keys])>:not(.linebtn,.keyItem) {grid-column:1/-1}
+ #overlay #sheet[data-dialog=menu]>.linebtn {min-width:0;min-height:46px;gap:10px;border-top:1px solid var(--line)}
+ #overlay #sheet[data-dialog=menu]>.linebtn svg {flex:none}
+ #overlay #sheet[data-dialog=playSettings],#overlay #sheet[data-dialog=blocks] {
+   display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);column-gap:24px;
+ }
+ #overlay #sheet:is([data-dialog=playSettings],[data-dialog=blocks])>:not(label,select) {grid-column:1/-1}
+ #overlay #sheet:is([data-dialog=playSettings],[data-dialog=blocks])>label {
+   align-self:center;margin:0;padding-block:8px;font-size:15px
+ }
+ #overlay #sheet:is([data-dialog=playSettings],[data-dialog=blocks])>select {margin-block:5px}
+}
+@media (min-width:900px) and (min-height:560px) {
+ :root[data-skin] #overlay #sheet .editions {grid-template-columns:repeat(5,minmax(0,1fr));column-gap:10px}
+ :root[data-skin] #overlay #sheet .editions button.skinOption[data-design] {
+   display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:12px 4px;
+   min-width:0;gap:7px
+ }
+ :root[data-skin] #overlay #sheet .editions button.skinOption[data-design] .skinPreview {width:100%}
+ :root[data-skin] #overlay #sheet .editions button.skinOption[data-design] .skinMark {
+   position:absolute;top:calc((20cqw - 16px)/1.8 + 22px);right:4px
+ }
+ :root[data-skin] #overlay #sheet .editions button.skinOption[data-design] .skinWords b {margin-right:22px}
+}
+@media (min-width:520px) and (max-width:639px) {
+ :root[data-skin] #overlay #sheet .editions button.skinOption[data-design] {
+   grid-template-columns:72px minmax(0,1fr) 18px;gap:6px
+ }
+ :root[data-skin] #overlay #sheet .editions button.skinOption[data-design] .skinWords b {font-size:16px}
+ :root[data-skin] #overlay #sheet .editions button.skinOption[data-design] .skinWords small {font-size:12px}
+}
+@media (max-height:490px) {
+ :root[data-skin] #overlay #sheet, :root[data-skin] #lyricView .ly-pop {
+   max-height:100%;padding-bottom:14px;scroll-padding-block:60px 10px
+ }
+ :root[data-skin] #overlay #sheet>.sheethead, :root[data-skin] #lyricView .ly-pop>.between:first-child {
+   min-height:50px;padding-block:7px 3px;margin-bottom:8px
+ }
+ :root[data-skin] #overlay #sheet>.sheethead:after, :root[data-skin] #lyricView .ly-pop>.between:first-child:after {top:3px}
+ :root[data-skin] #overlay #sheet .sectionName {margin-top:12px;padding-top:10px}
+ :root[data-skin] #overlay #sheet .lineup .track {min-height:50px;padding-block:2px}
+ :root[data-skin] #overlay #sheet .lineup .track .cover {width:40px}
+ :root[data-skin] #lyricView .ly-pop .ly-action {min-height:44px}
+ :root[data-skin] #overlay #sheet .soulBox textarea {height:clamp(72px,30vh,120px)}
+ :root[data-skin] #overlay #sheet[data-dialog=menu]>.linebtn {padding-block:7px}
+}
+@media (max-height:280px) {
+ :root[data-skin] #overlay, :root[data-skin] #lyricView .ly-layer {padding-block:0}
+ :root[data-skin] #overlay #sheet {border-radius:0}
+ :root[data-skin] #overlay #sheet:focus-within>.sheethead {position:relative}
+}

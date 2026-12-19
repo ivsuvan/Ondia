@@ -1,0 +1,47 @@
+[data-sleeve]>.imprint{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none;user-select:none;z-index:1}
+[data-print=pixel]>.imprint{image-rendering:pixelated;object-fit:cover}
+[data-print]>:is(img,.fallback,.vinyl){visibility:hidden}
+[data-print].demo,[data-print].sample{background-image:none}
+.editions [data-design=cyber]{--preview-face:400 23px/1 Volt}
+.editions [data-design=brisa]{--preview-face:italic 400 21px/1.1 Folio}
+.editions [data-design=pixel]{--preview-face:400 15px/1.2 Chip}
+.editions [data-design=linde]{--preview-face:700 23px/1 Elder}
+.editions :is([data-design=cyber],[data-design=brisa],[data-design=pixel],[data-design=linde]) .skinPreview .pvPhoto{
+ display:block;position:absolute;top:0;left:0;aspect-ratio:1;width:auto;height:100%;border-radius:0;box-shadow:none
+}
+.editions [data-design=cyber] .skinPreview{background:#ff5c46}
+.editions [data-design=cyber] .skinPreview .pvPhoto{right:0;left:auto}
+.editions [data-design=cyber] .skinPreview:before{content:'01';text-align:center;inset:4% 55% 0 0;color:#141412;font:400 31px/1.22 Volt}
+.editions [data-design=cyber] .skinPreview:after{width:24%;height:12%;bottom:13%;left:10%;background:repeating-linear-gradient(112deg,#141412 0 4px,transparent 4px 6px)}
+.editions [data-design=brisa] .skinPreview .pvPhoto{width:100%;height:auto;top:50%;transform:translateY(-50%)}
+.editions [data-design=brisa] .skinPreview:after{inset:0;background:#fff9e9;clip-path:polygon(0 61%,9% 65%,16% 77%,23% 76%,32% 88%,66% 91%,81% 78%,92% 63%,100% 58%,100% 100%,0 100%)}
+.editions [data-design=pixel] .skinPreview{background:#dfded8}
+.editions [data-design=pixel] .skinPreview .pvPhoto{left:10%;height:80%;top:10%;border-radius:3%;outline:3px solid #35343b}
+.editions [data-design=pixel] .skinPreview:after{inset:0;background:radial-gradient(circle at 85% 42%,#9f1649 5%,transparent 6%),radial-gradient(circle at 70% 59%,#9f1649 5%,transparent 6%)}
+.editions [data-design=linde] .skinPreview{background:#251829}
+.editions [data-design=linde] .skinPreview .pvPhoto{left:50%;transform:translateX(-50%);border-radius:50%;top:12%;height:76%;outline:1px solid #efc786;outline-offset:3px}
+.editions [data-design=linde] .skinPreview:after,.editions [data-design=linde] .skinPreview:before{top:43%;width:9%;height:19%;background:#efc786;clip-path:polygon(0 50%,40% 40%,50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%)}
+.editions [data-design=linde] .skinPreview:before{left:9%}
+.editions [data-design=linde] .skinPreview:after{right:9%}
+
+:root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) :is(#main .radio>.hero,#stage .hero .mainart) {
+ isolation:isolate;min-width:0;min-height:0;rotate:none;filter:none;border:0;box-shadow:none;border-radius:0;position:relative
+}
+:root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) :is(#main .radio>.hero,#stage .hero .mainart) :is(.heroArt,.art) {
+ display:block;aspect-ratio:auto;border-radius:0;box-shadow:none;width:100%;height:100%;position:relative;overflow:hidden
+}
+:root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) :is(#main .hero .heroArt,#stage .mainart .art)::after{content:none}
+:is(.hero,.mainart) .skinDecor:is(.spine,.cloudBank,.lcdLens,.wreath){display:block;position:absolute;inset:0;z-index:4;pointer-events:none}
+.spine>div{height:100%;width:13%;min-width:0;display:flex;flex-direction:column;align-items:center;padding:2.5% 0;gap:4%;background:#ff5c46;color:#13100e;overflow:hidden}
+.spine b{font:400 10cqw/.95 Volt;letter-spacing:-.03em}
+.spine span{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-height:70%;font:700 4.2cqw/1 Bill;letter-spacing:.065em;text-transform:uppercase}
+.spine svg{width:66%;margin-top:auto;flex-shrink:0}
+.cloudBank .skyEdge{position:absolute;width:100%;height:24%;bottom:-1px;left:0;color:var(--bg)}
+.lcdLens{border-radius:4px;box-shadow:inset 2px 3px 4px #112f2a66;overflow:hidden}
+:root[data-skin=pixel] :is(#main .radio>.hero,#stage .hero .mainart) :is(.heroArt,.art){border-radius:4px;image-rendering:pixelated}
+:root[data-skin=linde] :is(#main .radio>.hero,#stage .hero .mainart) :is(.heroArt,.art){
+ position:absolute;width:78%;height:78%;inset:11%;border-radius:50%;background-color:var(--panel)
+}
+.wreath .compass{position:absolute;inset:0;width:100%;height:100%;color:var(--accent)}
+.compass .cycleMoon{transform-origin:200px 200px;transform:rotate(var(--lunar,0deg))}
+

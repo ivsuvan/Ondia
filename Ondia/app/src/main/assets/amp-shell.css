@@ -1,0 +1,421 @@
+/* El metal rodea la ventana, el negro identifica los visores y el verde indica señal. */
+:root[data-skin=winamp][data-theme],:root[data-skin=winamp] {
+  color-scheme:dark;
+  --ws-face:Tahoma,Arial,sans-serif;
+  --ws-brass:#f5d485;
+  --ws-title:repeating-linear-gradient(#171420 0 1px,#97713b 1px 2px,#ffebb0 2px 3px,#624c32 3px 4px);
+  --ws-bezel:inset 1px 1px #87879d,inset -1px -1px #070711,inset 2px 2px #565677,inset -2px -2px #191928;
+  --ws-inset:inset 1px 1px #090912,inset -1px -1px #767692,inset -2px -2px #494965,inset 2px 2px #151524;
+  --ws-key:linear-gradient(#cfd4dc,#afb6c4);
+  --ws-raised:inset 1px 1px #fbfdff,inset -1px -1px #0e0e1e,inset -2px -2px #636679,inset 2px 2px #dce1ea;
+  --ws-dark:#131525;--ws-active:#0000c6;
+  --display:var(--ws-face);--p:clamp(10px,3vw,16px);--round:0px;--nav:58px;
+  --bg:#292941;--surface:#3b3b58;--panel:var(--surface);--card:#31314e;--bar:#31314e;
+  --nav-bg:#292941;--mini:#3b3b58;--sheet:#33334f;--search:#000;
+  --ink:#e2e4ed;--text:#e2e4ed;--nav-text:#e2e4ed;--muted:#c0c4d2;
+  --artist:var(--muted);--timing:var(--muted);--faint:#bfc2d4;--icon:var(--text);--program-info:var(--text);
+  --accent-rgb:0,255,0;--accent:#0f0;--accent-line:#809a84;--on-accent:#070c12;--onaccent:#070c12;
+  --accent-shadow:none;--subtle:#484869;--tint:#18182b;--tintSoft:#26263f;
+  --track-bg:#080811;--field:#101020;--field-text:var(--text);--placeholder:#b5b7c8;--well:#11111e;
+  --line:#5b5b79;--stroke:#8585a2;--warning:var(--ws-brass);--danger:#ffac9a;--warn:#ffe097;
+  --overline:var(--ws-brass);--filter:var(--panel);--toggle-off:#171725;--selected:#000;--segment-text:var(--text);
+  --veil:#090913b3;--toast:#05050c;--toast-text:var(--accent);--sheet-shadow:var(--ws-bezel);
+  --radio-card:var(--surface);--voice-art:var(--surface);--program:var(--surface)
+}
+:root[data-skin=winamp] :is(#nav,#mini,.page,#sheet,#lyricView,#toast,#tripBar){font-family:var(--ws-face);letter-spacing:0}
+:root[data-skin=winamp] :is(.page,#sheet,#lyricView,#mini,#nav,#tripBar) button{border-radius:0;transition:none}
+:root[data-skin=winamp] :is(.page,#sheet,#lyricView,#mini,#nav,#tripBar) button:active{transform:none;opacity:1}
+:root[data-skin=winamp] :is(.page,#sheet,#lyricView,#mini,#nav,#tripBar) :focus-visible{outline:2px solid #fff;outline-offset:-3px}
+:root[data-skin=winamp] #toast{border-radius:0;box-shadow:var(--ws-inset);outline:2px solid var(--panel);font-weight:500}
+
+/* Los cuatro conmutadores ocupan una sola fila. El testigo encendido coincide con el estado hundido. */
+:root[data-skin=winamp] #nav{
+  grid-template-columns:1.04fr 1.15fr .83fr .98fr;gap:2px;
+  height:calc(var(--nav) + env(safe-area-inset-bottom,0px));
+  padding:4px 5px calc(5px + env(safe-area-inset-bottom,0px));
+  border:0;background:#30304d;box-shadow:var(--ws-bezel)
+}
+:root[data-skin=winamp] #nav button{
+  position:relative;min-width:0;min-height:0;
+  background:linear-gradient(#494968,#363651);box-shadow:var(--ws-bezel);color:var(--text);
+  font:700 clamp(11px,3.2vw,13px)/1.15 var(--ws-face);gap:2px;letter-spacing:0
+}
+:root[data-skin=winamp] #nav button>span{width:24px;height:20px}
+:root[data-skin=winamp] #nav button svg{width:18px;height:18px;stroke-width:2}
+:root[data-skin=winamp] #nav button.active,:root[data-skin=winamp] #nav button:active{
+  box-shadow:var(--ws-inset);background:#121220;color:var(--accent)
+}
+:root[data-skin=winamp] #nav button::before{
+  content:"";position:absolute;top:7px;left:7px;width:5px;height:5px;
+  background:#161625;box-shadow:-1px -1px #090911,1px 1px #71718d
+}
+:root[data-skin=winamp] #nav button.active::before{background:var(--accent);box-shadow:0 0 0 1px black}
+:root[data-skin=winamp] #nav.subSyncing [data-page=library]::after{border-radius:0;background:var(--ws-brass)}
+@media(max-height:500px){
+  :root[data-skin=winamp][data-theme]{--nav:50px}
+  :root[data-skin=winamp] #nav{padding-top:3px;padding-bottom:calc(3px + env(safe-area-inset-bottom,0px))}
+}
+@media(min-width:560px){
+  :root[data-skin=winamp] #nav button{flex-direction:row;gap:7px}
+}
+
+/* El icono de archivo solo queda visible cuando no llega ninguna carátula. */
+:root[data-skin=winamp] :is(#mini,.page,#sheet .lineup,#sheet .sheetCover,#lyricView) .cover .fallback{
+  background:#272742;box-shadow:var(--ws-bezel)
+}
+:root[data-skin=winamp] :is(#mini,.page,#sheet .lineup,#sheet .sheetCover,#lyricView) .cover .fallback::after{
+  width:16px;height:18px;border-radius:0;
+  background:linear-gradient(#fff0b0,#ffbd46);
+  clip-path:polygon(25% 12%,100% 0,100% 76%,88% 88%,69% 88%,62% 79%,62% 66%,75% 59%,81% 59%,81% 25%,44% 31%,44% 88%,31% 100%,6% 100%,0 92%,0 79%,12% 71%,25% 71%)
+}
+
+/* Un visor continuo, grupo de transporte y cursor de latón. */
+:root[data-skin=winamp] #mini{
+  margin:0;border:0;border-radius:0;box-shadow:var(--ws-bezel);
+  background:linear-gradient(#404060,#29293f)
+}
+:root[data-skin=winamp] #mini .miniContent{padding:7px 7px 13px;gap:1px}
+:root[data-skin=winamp] #mini .miniContent>.row{
+  min-height:46px;padding:4px 7px 4px 4px;gap:7px;margin:0 5px 0 0;background:#000;box-shadow:var(--ws-inset)
+}
+:root[data-skin=winamp] #mini .miniContent .cover{width:36px;border-radius:0;flex:none}
+:root[data-skin=winamp] #mini .miniContent b{color:var(--accent);font:400 14px/1.35 Panel,monospace;letter-spacing:0}
+:root[data-skin=winamp] #mini .miniContent small{color:#d2d6cf;font:400 12px/1.32 var(--ws-face)}
+:root[data-skin=winamp] #mini .miniContent>.icon{
+  height:44px;width:clamp(44px,11.8vw,52px);background:var(--ws-key);box-shadow:var(--ws-raised);color:var(--ws-dark)
+}
+:root[data-skin=winamp] #mini .miniContent>.icon svg{width:20px;height:20px;stroke-width:2.2}
+:root[data-skin=winamp] #mini .miniContent>.icon[data-a=queue]{background:#454564;box-shadow:var(--ws-bezel);color:var(--text)}
+:root[data-skin=winamp] #mini .miniContent>.icon:active{background:#828799;box-shadow:var(--ws-inset);color:#000}
+:root[data-skin=winamp] #mini::before,:root[data-skin=winamp] #mini #miniprogress{
+  content:"";position:absolute;left:7px;bottom:5px;max-width:calc(100% - 14px);height:5px;
+  background:#080811;width:calc(100% - 14px);box-shadow:0 1px #737390;pointer-events:none
+}
+:root[data-skin=winamp] #mini #miniprogress{background:repeating-linear-gradient(90deg,#00eb00 0 5px,#091309 5px 6px);box-shadow:none}
+:root[data-skin=winamp] #mini #miniprogress::after{
+  content:"";position:absolute;right:-5px;bottom:-1px;width:11px;height:7px;background:var(--ws-brass);
+  box-shadow:inset 1px 1px #fff3cc,inset -1px -1px #935c24
+}
+
+/* La cabecera dorada de cada ventana deja sitio al cierre o la acción principal. */
+:root[data-skin=winamp] #main .page{padding:6px var(--p) 20px;box-shadow:var(--ws-bezel);min-height:100%}
+:root[data-skin=winamp] #main .page.collection{
+  align-content:start;grid-template-rows:auto auto auto auto 1fr;padding-bottom:8px
+}
+:root[data-skin=winamp] #main .collection #results{display:flex;flex-direction:column}
+:root[data-skin=winamp] #main .collection #results :is(.catalogSongs,.catalogGroups){flex:1}
+:root[data-skin=winamp] #main .collection #results .catalogGroups{margin-top:5px}
+:root[data-skin=winamp] #main .collection #results .catalogActions{flex:none}
+:root[data-skin=winamp] #main .collection #results .catalogCount .catalogSpan{display:inline}
+:root[data-skin=winamp] #main .page :is(.deskTitle,.catalogHead),:root[data-skin=winamp] #sheet .sheethead{
+  display:flex;align-items:center;gap:9px;min-height:46px;padding:0;margin:0;background:transparent;border:0
+}
+:root[data-skin=winamp] #main .page h1,:root[data-skin=winamp] #sheet .sheethead h2{
+  display:flex;align-items:center;flex:1;min-width:0;min-height:40px;gap:9px;
+  padding:0;margin:0;color:#f5f5ff;text-shadow:1px 1px #05050f;
+  text-align:center;text-transform:uppercase;white-space:normal;overflow-wrap:anywhere;
+  font:400 clamp(14px,4.2vw,19px)/1.35 Chip,monospace;letter-spacing:.035em
+}
+:root[data-skin=winamp] #main .page h1::before,:root[data-skin=winamp] #main .page h1::after,
+:root[data-skin=winamp] #sheet .sheethead h2::before,:root[data-skin=winamp] #sheet .sheethead h2::after{
+  content:"";display:block;flex:1 0 8px;height:12px;background:var(--ws-title);box-shadow:0 1px #11111d
+}
+:root[data-skin=winamp] #sheet{border-radius:0;box-shadow:var(--ws-bezel);padding:0 var(--p) 18px;max-height:92%}
+:root[data-skin=winamp] #sheet .sheethead{
+  background:var(--sheet);margin:0 calc(0px - var(--p)) 9px;padding:6px var(--p);
+  box-shadow:inset 1px 1px #87879d,inset -1px 0 #070711,inset 2px 2px #565677,inset -2px 0 #191928,0 1px #121226
+}
+:root[data-skin=winamp] #sheet .sheethead h2{font-size:clamp(13px,3.65vw,17px)}
+:root[data-skin=winamp] #sheet .sheethead .icon,:root[data-skin=winamp] #main .catalogHead .icon{
+  width:44px;height:44px;min-width:44px;box-shadow:var(--ws-bezel);background:#414163;color:var(--text)
+}
+:root[data-skin=winamp] #sheet .sheethead .icon svg,:root[data-skin=winamp] #main .catalogHead .icon svg{width:21px;height:21px;stroke-width:2.6}
+:root[data-skin=winamp] #main .page :is(.subtitle,.tripBack){margin-block:5px}
+:root[data-skin=winamp] #main .page :is(.designLink,.powerDJ,.tripBack){
+  background:#444463;box-shadow:var(--ws-bezel);padding:0 10px;gap:6px;color:var(--text);
+  font:700 13px/1.2 var(--ws-face);min-height:44px;border:0
+}
+:root[data-skin=winamp] #main .page .designLink svg{color:var(--ws-brass)}
+:root[data-skin=winamp] #main .page .powerDJ[aria-checked=true]{color:var(--accent);box-shadow:var(--ws-inset);background:#151525}
+
+/* Las canciones y los resultados comparten el editor de lista. */
+:root[data-skin=winamp] #main .page .search,:root[data-skin=winamp] #main .page.prefs .prefSearch{
+  margin:6px 0 0;padding:0 12px;min-height:46px;gap:8px;
+  color:var(--accent);background:#000;box-shadow:var(--ws-inset);border:0;border-radius:0
+}
+:root[data-skin=winamp] #main .page .search input{
+  border:none;box-shadow:none;background:transparent;color:var(--accent);caret-color:var(--accent);
+  font:400 15px/1.25 var(--ws-face);padding:0;min-height:44px
+}
+:root[data-skin=winamp] #main .page .search:focus-within{outline:2px solid var(--ws-brass);outline-offset:-2px}
+:root[data-skin=winamp] #main .page .search input:focus-visible{outline:none}
+:root[data-skin=winamp] #main .page.collection .libraryLinks{gap:4px;margin:6px 0 0}
+:root[data-skin=winamp] #main .page.collection .libraryLinks :is(.tripEntry,.sourceLink){
+  padding:5px 10px;gap:8px;background:#3e3e5b;box-shadow:var(--ws-bezel);min-height:48px
+}
+:root[data-skin=winamp] #main .page.collection .libraryLinks svg:first-child{width:19px;height:19px;color:var(--ws-brass)}
+:root[data-skin=winamp] #main .page.collection .libraryLinks small{margin-top:2px}
+:root[data-skin=winamp] #main .collection .filters{
+  margin:6px 0 0;gap:1px;padding:0;background:#141422;border:0;scroll-padding-inline:6px
+}
+:root[data-skin=winamp] #main .page.collection .filters button{
+  flex:1 0 auto;padding:0 8px;min-height:44px;color:var(--text);background:var(--surface);box-shadow:var(--ws-bezel);
+  font:700 13px/1.2 var(--ws-face)
+}
+:root[data-skin=winamp] #main .page.collection .filters button.selected{box-shadow:var(--ws-inset);background:#11111f;color:var(--accent)}
+:root[data-skin=winamp] #main .collection .filters button.selected::after{left:10px;right:10px;height:2px;bottom:6px}
+:root[data-skin=winamp] #main .collection .catalogActions{gap:6px;min-height:54px;padding:5px 0}
+:root[data-skin=winamp] #main .collection .catalogCount{color:var(--text);line-height:1.38;font-variant-numeric:tabular-nums}
+:root[data-skin=winamp] #main .collection .catalogCount h2{padding-top:0;font:700 16px var(--ws-face);color:var(--ws-brass)}
+:root[data-skin=winamp] #main .collection .catalogTools{gap:3px}
+:root[data-skin=winamp] #main .collection .catalogTool{min-width:0;padding:0 8px;gap:5px;font:700 12px var(--ws-face)}
+:root[data-skin=winamp] #main .collection #results :is(.catalogSongs,.catalogGroups),
+:root[data-skin=winamp] #sheet .lineup{
+  display:block;padding:3px;box-shadow:var(--ws-inset);background:#000;border-radius:0
+}
+:root[data-skin=winamp] #main .collection #results .track,:root[data-skin=winamp] #sheet .lineup .track{
+  margin:0;padding:2px 0;min-height:52px;gap:0;box-shadow:none;border:0;border-radius:0;
+  color:var(--accent);background:#000
+}
+:root[data-skin=winamp] #main .collection #results .track.current,:root[data-skin=winamp] #sheet .lineup .track.current:not(.gMoving),
+:root[data-skin=winamp] #main .collection #results .track:active,:root[data-skin=winamp] #sheet .lineup .track:focus-within{
+  background:var(--ws-active);color:#fff
+}
+:root[data-skin=winamp] #main .collection #results .track>.row,:root[data-skin=winamp] #sheet .lineup .track>.row{
+  padding:0 6px;gap:8px;min-height:48px;display:flex;flex-direction:row;align-items:center;justify-content:flex-start
+}
+:root[data-skin=winamp] #main .collection #results .catalogSongs .row::before{
+  content:counter(position) ".";font:400 13px/1.2 var(--ws-face);font-variant-numeric:tabular-nums;
+  text-align:right;min-width:1.3em;color:inherit
+}
+:root[data-skin=winamp] #main .collection #results .track>.row>.grow b,:root[data-skin=winamp] #sheet .lineup .track>.row>.grow b{
+  color:inherit;font:500 15px/1.26 var(--ws-face);letter-spacing:0
+}
+:root[data-skin=winamp] #main .collection #results .track .grow small,:root[data-skin=winamp] #sheet .lineup .track .grow small{
+  color:#b5dbb5;font:400 13px/1.32 var(--ws-face)
+}
+:root[data-skin=winamp] #main .collection #results .track.current .grow small,:root[data-skin=winamp] #sheet .lineup .track.current small{color:white}
+:root[data-skin=winamp] #main .collection #results .track .muted,:root[data-skin=winamp] #sheet .lineup .track .row[data-duration]::after{
+  font:400 13px/1.2 var(--ws-face);color:inherit;font-variant-numeric:tabular-nums;margin:0
+}
+:root[data-skin=winamp] #main .collection #results .track .cover,:root[data-skin=winamp] #sheet .lineup .track .cover{
+  width:36px;flex:none;aspect-ratio:1;border-radius:0
+}
+:root[data-skin=winamp] #main .collection #results .track .icon{margin:0;width:44px;color:inherit}
+:root[data-skin=winamp] #sheet .lineup .track .icon{width:44px;height:44px;color:var(--text)}
+:root[data-skin=winamp] #sheet .lineup .track .icon:active{background:#444463;box-shadow:var(--ws-inset)}
+:root[data-skin=winamp] #sheet .lineup .track .tint{color:currentColor}
+:root[data-skin=winamp] #sheet .lineup .track .row>.cover{width:42px}
+:root[data-skin=winamp] #sheet .lineup .track .row[data-slot]::before{
+  content:attr(data-slot);color:inherit;font-size:12px;font-variant-numeric:tabular-nums
+}
+:root[data-skin=winamp] #sheet .queueSummary{flex-wrap:wrap;gap:3px 8px;margin:6px 0 10px;color:var(--ws-brass)}
+:root[data-skin=winamp] #sheet .queueSummary span{color:var(--text)}
+:root[data-skin=winamp] #sheet .lineup .blocktitle{border-radius:0;color:var(--ws-brass);background:var(--bg);margin-top:0}
+:root[data-skin=winamp] #sheet .lineup .track.gMoving{box-shadow:0 0 0 2px var(--ws-brass);background:#18182b}
+@media(max-width:425px){
+  :root[data-skin=winamp] #sheet .lineup .track .row[data-slot]::before{display:none}
+}
+/* Botones de acción y botones de modo. El relieve se invierte al pulsarlos. */
+:root[data-skin=winamp] :is(#main .page,#sheet,#lyricView) :is(.primary,.cueDJ,.catalogTool,.ly-primary,.tripDial .icon){
+  color:var(--ws-dark);background:var(--ws-key);box-shadow:var(--ws-raised);border:0;
+  min-height:44px;font-weight:700;letter-spacing:0;border-radius:0
+}
+:root[data-skin=winamp] :is(#main .page,#sheet,#lyricView) :is(.secondary,.ly-action:not(.ly-primary),.soulEdit,.tiny,.lookModes button,.lookShapes button,.castGrid button){
+  box-shadow:var(--ws-bezel);background:#424261;color:var(--text);border:0;min-height:44px
+}
+:root[data-skin=winamp] :is(#main .page,#sheet,#lyricView) :is(.primary,.secondary,.cueDJ,.catalogTool,.tripDial .icon) svg{color:inherit}
+:root[data-skin=winamp] :is(#main .page,#sheet,#lyricView) :is(.primary,.cueDJ,.catalogTool,.ly-primary,.tripDial .icon):focus-visible{outline-color:#16162d}
+:root[data-skin=winamp] :is(#main .page,#sheet) :is(.segment,.personaGrid,.djTabs,.cloudModes){gap:2px;border-radius:0;border:0;padding:0;background:#19192b}
+:root[data-skin=winamp] :is(#main .page,#sheet) :is(.segment,.personaGrid,.djTabs,.cloudModes) button{
+  height:auto;min-height:44px;min-width:0;background:var(--surface);border:0;box-shadow:var(--ws-bezel);color:var(--text);
+  font-weight:700;overflow-wrap:anywhere;line-height:1.28;padding:6px;letter-spacing:0
+}
+:root[data-skin=winamp] :is(#main .page,#sheet) :is(.segment,.personaGrid,.djTabs,.cloudModes,.lookModes,.castGrid,.lookShapes) button:is(.selected,.chosen,[aria-pressed=true]){
+  color:var(--accent);box-shadow:var(--ws-inset);background:#0b0b16
+}
+:root[data-skin=winamp] :is(#main .page,#sheet,#lyricView) :is(.primary,.secondary,.tiny,.cueDJ,.catalogTool,.segment button,.djTabs button,.tripDial .icon,.designLink,.tripBack,.sheethead button,.catalogHead .icon,.ly-action,.libraryLinks button):active{
+  box-shadow:var(--ws-inset);background:#1b1b2b;color:white
+}
+:root[data-skin=winamp] :is(#main .page,#sheet) :is(.prefSwitch,.between):has(>.toggle){padding-top:5px}
+:root[data-skin=winamp] :is(#main .page,#sheet) .toggle{
+  height:44px;width:50px;padding:0 4px;box-shadow:none;border:0;background:none;
+  position:relative;display:flex;align-items:center
+}
+:root[data-skin=winamp] :is(#main .page,#sheet) .toggle::before{
+  content:"";width:20px;height:20px;transform:none;position:relative;z-index:1;
+  background:var(--ws-key);box-shadow:var(--ws-raised);border-radius:0
+}
+:root[data-skin=winamp] :is(#main .page,#sheet) .toggle::after{
+  content:"";position:absolute;inset:9px 0;background:#161625;box-shadow:var(--ws-inset)
+}
+:root[data-skin=winamp] :is(#main .page,#sheet) .toggle.on::before{transform:translateX(22px)}
+:root[data-skin=winamp] :is(#main .page,#sheet) .toggle.on::after{background:linear-gradient(90deg,#00cd00,#0f0 54%,#121222 54%)}
+:root[data-skin=winamp] #main .deskTitle .powerDJ .toggle{height:42px}
+:root[data-skin=winamp] :is(#main .page,#sheet) :is(select,textarea,input:not([type=range],[type=search])){
+  color:var(--accent);box-shadow:var(--ws-inset);border:0;border-radius:0;background:#000;caret-color:var(--accent);line-height:1.35;
+  padding:12px;min-height:46px;max-width:100%
+}
+:root[data-skin=winamp] :is(#main .page,#sheet) select option{background:#000;color:var(--text)}
+:root[data-skin=winamp] :is(#main .page,#sheet,#lyricView) input[type=range]{height:42px;cursor:pointer}
+:root[data-skin=winamp] :is(#main .page,#sheet,#lyricView) input[type=range]::-webkit-slider-runnable-track{
+  height:8px;box-shadow:var(--ws-inset);border-radius:0;
+  background:linear-gradient(to right,#23c400,var(--accent) var(--percent),#0b0b10 var(--percent))
+}
+:root[data-skin=winamp] :is(#main .page,#sheet,#lyricView) input[type=range]::-webkit-slider-thumb{
+  height:18px;width:27px;margin-top:-5px;border-radius:0;transform:none;
+  background:repeating-linear-gradient(90deg,#5c411e 0 1px,#fff3bd 1px 2px,#e6a84d 2px 4px) center / 10px 9px no-repeat,
+    linear-gradient(#ffedb5,#dea550);
+  box-shadow:inset 1px 1px #fff3cc,inset -1px -1px #281528,inset -2px -2px #935c24,0 0 0 1px #17131e
+}
+:root[data-skin=winamp] :is(#main .page,#sheet,#lyricView) input[type=range]:active::-webkit-slider-thumb{filter:brightness(.85)}
+:root[data-skin=winamp] :is(#main .page,#sheet) .range b{font:400 15px/1.35 Panel,monospace;color:var(--accent);background:#000;padding:2px 8px;box-shadow:var(--ws-inset)}
+:root[data-skin=winamp] :is(#main .page,#sheet) .meter{height:9px;background:#000;border-radius:0}
+:root[data-skin=winamp] :is(#main .page,#sheet) .meter div{background:repeating-linear-gradient(90deg,#0f0 0 5px,#070710 5px 6px)}
+
+/* Categorías de preferencias y herramientas de emisión. */
+:root[data-skin=winamp] #main .prefs .prefUnit{margin-top:15px}
+:root[data-skin=winamp] #main .prefs .prefUnit .overline,:root[data-skin=winamp] #main .page .block>h3,
+:root[data-skin=winamp] #sheet :is(.sectionName,.lookTitle h3){
+  display:flex;align-items:center;gap:8px;
+  font:700 13px/1.35 var(--ws-face);letter-spacing:.045em;text-transform:uppercase;
+  color:var(--ws-brass);margin:0 0 6px;padding:0;border:0
+}
+:root[data-skin=winamp] #main .prefs .prefUnit .overline::after,:root[data-skin=winamp] #main .page .block>h3::after,
+:root[data-skin=winamp] #sheet :is(.sectionName,.lookTitle h3)::after{
+  content:"";height:4px;flex:1;min-width:4px;background:linear-gradient(#121220 0 1px,#808098 1px 2px,#292941 2px 3px,#6a6a87 3px)
+}
+:root[data-skin=winamp] #sheet .sectionName{margin-top:18px}
+:root[data-skin=winamp] #main .page .prefList,:root[data-skin=winamp] #main .page.prefs .prefList{
+  box-shadow:var(--ws-inset);padding:3px;background:#161625;border:0;border-radius:0
+}
+:root[data-skin=winamp] #main .page .prefRow{
+  min-height:56px;padding:8px 7px;gap:11px;border-color:#40405a;overflow-wrap:anywhere
+}
+:root[data-skin=winamp] #main .page .prefRow .chip-icon{
+  width:29px;height:29px;color:var(--accent);background:none;box-shadow:none;border:0
+}
+:root[data-skin=winamp] #main .page .prefRow .chip-icon svg{width:19px;height:19px}
+:root[data-skin=winamp] #main .page .prefRow :is(.grow,b){margin:0;font:700 15px/1.24 var(--ws-face);letter-spacing:0}
+:root[data-skin=winamp] #main .page .prefRow small{font:400 13px/1.35 var(--ws-face);color:var(--muted)}
+:root[data-skin=winamp] #main .page .prefRow>svg{display:block;color:var(--text)}
+:root[data-skin=winamp] :is(#main .page,#sheet) :is(.prefRow,.linebtn,.skinOption):active{background:var(--ws-active);color:white}
+:root[data-skin=winamp] #main .boothPage .djCaption{
+  margin:6px 0;gap:8px;min-height:46px;background:#000;color:var(--text);padding:0 10px;box-shadow:var(--ws-inset);font-size:13px
+}
+:root[data-skin=winamp] #main .boothPage .stationSign{color:var(--accent);font:400 15px/1.3 Panel,monospace}
+:root[data-skin=winamp] #main .boothPage .djTabs{border:0;padding:0;background:#141422}
+:root[data-skin=winamp] #main .boothPage .djTabs button::after{display:none}
+:root[data-skin=winamp] #main .boothPage .cueDesk{margin-top:9px;gap:10px}
+:root[data-skin=winamp] #main .boothPage .cueDJ{padding:0 10px}
+:root[data-skin=winamp] #main .boothPage .cueDesk p{font-size:13px}
+:root[data-skin=winamp] #main .page .block,:root[data-skin=winamp] #main .boothPage .block:first-of-type:not(.radioMix){
+  margin-top:10px;padding:12px;background:var(--surface);border:0;border-radius:0;box-shadow:var(--ws-bezel)
+}
+:root[data-skin=winamp] #main .page .block p{font:400 14px/1.42 var(--ws-face)}
+:root[data-skin=winamp] #main .page .block .divider{margin:13px 0;border:none;background:#181827;box-shadow:0 1px #737390}
+:root[data-skin=winamp] #main .boothPage .personaGrid button span{width:8px;height:8px;border-radius:0;box-shadow:none}
+:root[data-skin=winamp] #main .boothPage .cloudModes button{padding:8px 10px}
+:root[data-skin=winamp] #main .boothPage .cloudModes button b{font-size:14px;letter-spacing:0}
+:root[data-skin=winamp] #main .boothPage .cloudModes button small{color:var(--muted)}
+:root[data-skin=winamp] #main .boothPage .soulEdit{margin-top:10px;padding:10px}
+:root[data-skin=winamp] #main .boothPage .program{margin-top:10px;border:0;padding:10px 4px}
+:root[data-skin=winamp] :is(#main .page,#sheet) :is(.mixNote,.tripMessage,.tripWait,.voiceArt,.ls-card,.sceneArc,.tripFacts,.tripStats){
+  border-radius:0;box-shadow:var(--ws-inset);background:#11111e;border:0
+}
+:root[data-skin=winamp] :is(#main .page,#sheet) :is(.sourceicon,.chip-icon,.tripTape,.ls-header>span,.voiceArt>span,.sheetCover .cover){
+  color:var(--accent);box-shadow:var(--ws-inset);background-color:#000;border-radius:0
+}
+:root[data-skin=winamp] #main .page .sourceicon svg{color:var(--accent)}
+:root[data-skin=winamp] #main .tripPage .tripBuilder{
+  border:0;border-radius:0;background:var(--surface);box-shadow:var(--ws-bezel);margin-top:9px
+}
+:root[data-skin=winamp] #main .tripPage .tripHours{padding:14px;background:none}
+:root[data-skin=winamp] #main .tripPage .tripOptions{padding:0 14px 14px;min-width:0}
+:root[data-skin=winamp] #main .tripPage .tripLength{
+  color:var(--accent);background:#000;box-shadow:var(--ws-inset);min-width:0
+}
+:root[data-skin=winamp] #main .tripPage .tripLength b{font:400 30px/1.7 Chip,monospace;letter-spacing:0}
+:root[data-skin=winamp] #main .tripPage .tripLength>span{font:400 14px/1.32 var(--ws-face);letter-spacing:0}
+:root[data-skin=winamp] #main .tripPage .tripDial .icon{min-width:44px}
+:root[data-skin=winamp] #main .tripPage .tripScale span{font-size:12px}
+:root[data-skin=winamp] #main .tripPage .tripScale>div{margin-inline:14px}
+:root[data-skin=winamp] #main .page:not(.collection) #results .track{
+  margin:0;padding:4px 8px;min-height:52px;color:var(--accent);background:#000
+}
+:root[data-skin=winamp] #main .page:not(.collection) #results .track.current{color:white;background:var(--ws-active)}
+:root[data-skin=winamp] #main .page:not(.collection) #results .track.current b{color:inherit}
+:root[data-skin=winamp] #main .page:not(.collection) #results .track .cover{width:40px;border-radius:0}
+:root[data-skin=winamp] #tripBar{color:var(--accent);background:#000;box-shadow:var(--ws-inset)}
+:root[data-skin=winamp] #tripBar button{min-height:44px}
+
+/* Ventanas secundarias, catálogo de diseños y letras. */
+:root[data-skin=winamp] #sheet>.sheethead::after,:root[data-skin=winamp] #lyricView .ly-pop>.between:first-child::after{
+  background:repeating-linear-gradient(90deg,#8c8ca4 0 2px,#222239 2px 4px);
+  height:4px;border-radius:0
+}
+:root[data-skin=winamp] #sheet .editions{border:0;background:#151525;box-shadow:var(--ws-inset);padding:3px}
+:root[data-skin=winamp] #sheet .editions button.skinOption[data-design]{padding:6px;gap:10px;min-height:64px}
+:root[data-skin=winamp] #sheet .editions button.skinOption[data-design] :is(.skinPreview,.skinMark){border-radius:0}
+:root[data-skin=winamp] #sheet .editions button.skinOption[data-design] .skinWords small{font-family:var(--ws-face)}
+:root[data-skin=winamp] #sheet .editions button.skinOption[data-design][aria-pressed=true]{background:#000}
+:root[data-skin=winamp] #sheet .editions button.skinOption[data-design] .skinMark:empty{border:0;background:#080812;box-shadow:var(--ws-inset)}
+:root[data-skin=winamp] #sheet .storageView{--disk-models:#efc461;--disk-app:#94acf7;--disk-more:#c0c3d6}
+:root[data-skin=winamp] #sheet :is(.linebtn,.prefRow){padding:10px 6px;gap:10px;min-height:46px}
+:root[data-skin=winamp] #sheet .linebtn:not(.danger) svg:first-child{color:var(--accent)}
+:root[data-skin=winamp] #lyricView{background:var(--bg);--ly-pad:clamp(14px,4vw,25px)}
+:root[data-skin=winamp] #lyricView .ly-frame{padding:7px;box-shadow:var(--ws-bezel)}
+:root[data-skin=winamp] #lyricView .ly-head{padding:0 0 6px;gap:5px}
+:root[data-skin=winamp] #lyricView .ly-head>.grow{margin:0;padding:5px 8px;background:#000;box-shadow:var(--ws-inset)}
+:root[data-skin=winamp] #lyricView .ly-title{color:var(--accent);font:400 15px/1.28 Panel,monospace;letter-spacing:0}
+:root[data-skin=winamp] #lyricView .ly-artist{font:400 13px/1.32 var(--ws-face);margin:0}
+:root[data-skin=winamp] #lyricView .ly-art{margin-left:0}
+:root[data-skin=winamp] #lyricView .ly-art .cover{width:44px;height:44px;border-radius:0}
+:root[data-skin=winamp] #lyricView .ly-icon{
+  height:44px;width:44px;border:0;background:var(--surface);color:var(--text);box-shadow:var(--ws-bezel)
+}
+:root[data-skin=winamp] #lyricView .ly-keys{gap:2px}
+:root[data-skin=winamp] #lyricView .ly-keys .ly-icon{flex:1}
+:root[data-skin=winamp] #lyricView .ly-keys .ly-icon:not(.ly-minor){color:var(--ws-dark);background:var(--ws-key);box-shadow:var(--ws-raised)}
+:root[data-skin=winamp] #lyricView .ly-keys .ly-icon:active{color:var(--text);background:var(--bg);box-shadow:var(--ws-inset)}
+:root[data-skin=winamp] #lyricView .ly-keys .ly-icon svg{height:23px;width:23px}
+:root[data-skin=winamp] #lyricView .ly-bar{margin:0 6px;border:0;padding:0}
+:root[data-skin=winamp] #lyricView .ly-mode{font:400 12px/1.2 Chip,monospace;letter-spacing:.02em;color:var(--ws-brass)}
+:root[data-skin=winamp] #lyricView .ly-stage{background:#000;box-shadow:var(--ws-inset)}
+:root[data-skin=winamp] #lyricView .ly-line{font-family:var(--ws-face);letter-spacing:0}
+:root[data-skin=winamp] #lyricView .ly-current::before{border-radius:0;background:var(--ws-brass);left:-9px}
+:root[data-skin=winamp] #lyricView .ly-bottom{padding:2px 2px 0}
+:root[data-skin=winamp] #lyricView .ly-times{font:400 13px/1.2 Panel,monospace;color:var(--accent)}
+:root[data-skin=winamp] #lyricView :is(.ly-busy,.ly-pop,.ly-badge,[data-ly="follow"]){background:var(--surface);box-shadow:var(--ws-bezel);border:0;border-radius:0}
+@media(orientation:landscape) and (min-width:450px) and (max-height:480px){
+  :root[data-skin=winamp] #lyricView .ly-bottom{padding-right:242px}
+  :root[data-skin=winamp] #lyricView .ly-keys{width:228px;right:2px;bottom:7px}
+}
+@media(max-width:365px){
+  :root[data-skin=winamp] #main .page.collection .libraryLinks :is(.tripEntry,.sourceLink){padding-inline:7px;gap:6px}
+  :root[data-skin=winamp] #main .collection .catalogTool{padding-inline:6px;gap:3px}
+  :root[data-skin=winamp] #main .page.collection .filters button{font-size:12px;padding-inline:5px}
+  :root[data-skin=winamp] #main .collection #results .catalogCount{flex-basis:45px}
+  :root[data-skin=winamp] #main .collection .catalogTools{gap:2px}
+  :root[data-skin=winamp] #main .collection .catalogTool svg{height:15px;width:15px}
+  :root[data-skin=winamp] #main .collection #results .track>.row,:root[data-skin=winamp] #sheet .lineup .track>.row{gap:5px;padding-inline:4px}
+  :root[data-skin=winamp] #main .page .block{padding:10px}
+  :root[data-skin=winamp] #main .page .segment button{font-size:12px;padding-inline:3px}
+  :root[data-skin=winamp] #main .page .powerDJ{padding:0 6px}
+  :root[data-skin=winamp] #main .tripPage .tripOptions{padding-inline:10px}
+  :root[data-skin=winamp] #main .tripPage .tripHours{padding:10px}
+  :root[data-skin=winamp] #sheet .editions button.skinOption[data-design]{gap:7px}
+}
+
+@media(min-width:625px) and (max-height:510px){
+  :root[data-skin=winamp] #main .page.collection{
+    grid-template-columns:minmax(210px,35%) minmax(0,1fr);column-gap:8px;grid-template-rows:auto auto 1fr
+  }
+  :root[data-skin=winamp] #main .collection .libraryLinks{grid-row:1;grid-column:2;margin:0}
+  :root[data-skin=winamp] #main .collection .search{grid-row:2;grid-column:1}
+  :root[data-skin=winamp] #main .collection .filters{grid-row:2;grid-column:2}
+  :root[data-skin=winamp] #main .collection #results{grid-row:3;grid-column:1/-1}
+  :root[data-skin=winamp] #main .page.collection .catalogHead h1{font-size:15px}
+  :root[data-skin=winamp] #main .page.collection .search{padding-inline:8px;gap:6px}
+  :root[data-skin=winamp] #main .page.collection .search input{font-size:14px}
+}

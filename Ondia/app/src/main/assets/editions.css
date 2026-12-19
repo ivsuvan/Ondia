@@ -1,0 +1,152 @@
+/* Los cuatro reproductores comparten botones y semántica. Cada uno decide
+   qué información queda junto a la carátula en su propio espacio. */
+:root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) #main .radio{
+ --head:clamp(46px,7.7cqh,65px);--key:clamp(51px,8.5cqh,70px);--dj:clamp(52px,8cqh,65px);
+ --sp:clamp(3px,.94cqh,11px);background:var(--bg)
+}
+:root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) #main .radio:before{content:none}
+:root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) #main .radio header{z-index:5;position:relative}
+:root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) #main .radio .scrub{min-width:0;margin:0}
+.arcadeIndex,.folioEntry{display:flex;align-items:center;width:100%;min-width:0;gap:8px;color:var(--muted)}
+.folioEntry .recordName,.arcadeIndex .recordName{text-align:left;flex:1}
+.arcadeIndex .cutNo,.folioEntry .cutNo{flex:none}
+:root[data-skin=cyber] #main .radio .brand{font:400 32px/.95 Volt;letter-spacing:.015em;text-transform:uppercase}
+:root[data-skin=cyber] #main .radio .brand>svg{color:var(--accent)}
+:root[data-skin=cyber] #main .radio .info h1{font:400 clamp(36px,min(13.5vw,7.7cqh),64px)/1.04 Volt;letter-spacing:.002em}
+:root[data-skin=cyber] #main .radio .info .artist{font:400 16px/1.3 var(--instrument);color:var(--muted);margin:0}
+:root[data-skin=cyber] #main .radio .times{font:400 13px/1.2 var(--instrument)}
+:root[data-skin=cyber] #main .radio #seek::-webkit-slider-runnable-track{height:5px;border-radius:0}
+:root[data-skin=cyber] #main .radio #seek::-webkit-slider-thumb{width:7px;height:17px;margin-top:-6px;background:var(--accent);border-radius:0}
+:root[data-skin=cyber] #main .radio .controls{gap:0;align-items:center}
+:root[data-skin=cyber] #main .radio .controls button{height:100%;border-radius:0;min-width:44px}
+:root[data-skin=cyber] #main .radio .controls .skip{flex:1}
+:root[data-skin=cyber] #main .radio .controls .play{width:31%;height:90%;color:var(--on-accent);background:var(--accent)}
+:root[data-skin=cyber] #main .radio .controls .active:after{display:none}
+:root[data-skin=cyber] #main .radio .quickDock button{font:700 15px/1 Bill;text-transform:uppercase;letter-spacing:.05em}
+:root[data-skin=cyber] #main .radio .djstrip .voice{background:var(--text);color:var(--bg);border-radius:0}
+:root[data-skin=cyber] #main .radio .djstrip .grow b{font:400 19px/1.1 Volt;letter-spacing:.04em}
+:root[data-skin=cyber] #main .radio .djstrip{border-top:1px solid var(--text)}
+:root[data-skin=cyber] #main .radio .info>.between{padding:0 0 var(--sp)}
+:root[data-skin=brisa] #main .radio .brand{font:italic 400 31px/1.12 var(--editorial);letter-spacing:-.03em}
+:root[data-skin=brisa] #main .radio .brand>svg{display:none}
+:root[data-skin=brisa] #main .radio .info h1{font:italic 400 clamp(26px,min(8.9vw,5.3cqh),44px)/1.18 var(--editorial);letter-spacing:-.032em}
+:root[data-skin=brisa] #main .radio .info .artist{font:700 17px/1.35 var(--friendly);color:var(--muted);margin:3px 0 0}
+:root[data-skin=brisa] #main .radio .times{font:700 14px/1.05 var(--friendly)}
+:root[data-skin=brisa] #main .radio .controls .play{color:var(--on-accent);background:var(--accent);border-radius:50%}
+:root[data-skin=brisa] #main .radio .controls button{color:var(--text)}
+:root[data-skin=brisa] #main .radio .controls button.active{color:var(--accent)}
+:root[data-skin=brisa] #main .radio .quickDock button{font:700 15px/1 var(--friendly)}
+:root[data-skin=brisa] #main .radio .djstrip .voice{background:var(--card);color:var(--text);border-radius:50%}
+:root[data-skin=brisa] #main .radio .djstrip b{font:700 17px/1.2 var(--friendly)}
+:root[data-skin=brisa] #main .radio #seek::-webkit-slider-runnable-track{height:3px}
+:root[data-skin=brisa] #main .radio #seek::-webkit-slider-thumb{width:14px;height:14px;margin-top:-5.5px}
+:root[data-skin=pixel] #main .radio .brand{font:400 20px/1.3 Chip;letter-spacing:.025em}
+:root[data-skin=pixel] #main .radio .brand>svg{display:none}
+:root[data-skin=pixel] #main .radio .info h1{font:400 clamp(16px,min(5.3vw,3.8cqh),26px)/1.3 Chip;letter-spacing:0}
+:root[data-skin=pixel] #main .radio .info .artist{font:400 14px/1.25 var(--instrument);color:inherit;margin-top:3px}
+:root[data-skin=pixel] #main .radio .controls{justify-content:space-between;padding-inline:0;gap:3px}
+:root[data-skin=pixel] #main .radio .controls button{width:var(--key);height:var(--key);border-radius:50%;color:#fff;background:#36343e;box-shadow:inset 0 2px 0 #ffffff35,0 3px 0 #121116,0 5px 3px #15182133}
+:root[data-skin=pixel] #main .radio .controls button.play{background:#a7194a;box-shadow:inset 0 2px 0 #ffffff40,0 3px 0 #610d30,0 5px 3px #31022038}
+:root[data-skin=pixel] #main .radio .controls .skip{width:calc(var(--key) * .81);height:calc(var(--key) * .81)}
+:root[data-skin=pixel] #main .radio .controls :is([data-a=shuffle],[data-a=repeat]){background:none;color:var(--muted);width:44px;box-shadow:none}
+:root[data-skin=pixel] #main .radio .controls button.active{color:var(--accent)}
+:root[data-skin=pixel] #main .radio .controls button:active{transform:translateY(3px)}
+:root[data-skin=pixel] #main .radio .controls button:active:is(.play,.skip){box-shadow:inset 1px 2px 0 #1113}
+:root[data-skin=pixel] #main .radio .controls svg{stroke-linecap:square;stroke-linejoin:miter}
+:root[data-skin=pixel] #main .radio .djstrip .voice{background:none;color:var(--text);border-radius:0}
+:root[data-skin=pixel] #main .radio .djstrip .grow b{font:400 14px/1.38 Chip}
+:root[data-skin=pixel] #main .radio .quickDock button{font:700 14px/1.2 Bill;letter-spacing:.045em;text-transform:uppercase}
+:root[data-skin=pixel] #main .radio .times{font:400 13px/1 var(--instrument)}
+:root[data-skin=pixel] #main .radio #seek::-webkit-slider-runnable-track{
+ height:8px;border-radius:0;background:repeating-linear-gradient(90deg,transparent 0 calc(4% - 2px),var(--bg) calc(4% - 2px) 4%),linear-gradient(90deg,var(--accent) var(--percent),var(--line) var(--percent))}
+:root[data-skin=pixel] #main .radio #seek::-webkit-slider-thumb{width:6px;height:16px;margin-top:-4px;border-radius:0;background:var(--text)}
+:root[data-skin=linde] #main .radio .brand{font:700 32px/1 Elder;font-variant:small-caps;letter-spacing:.02em;color:var(--accent)}
+:root[data-skin=linde] #main .radio .brand>svg{display:none}
+:root[data-skin=linde] #main .radio .info h1{font:700 clamp(28px,min(8.9vw,5.4cqh),44px)/1.18 Elder;letter-spacing:0}
+:root[data-skin=linde] #main .radio .info .artist{font:italic 400 16px/1.4 var(--editorial);color:var(--muted);margin:0}
+:root[data-skin=linde] #main .radio .controls button{color:var(--text)}
+:root[data-skin=linde] #main .radio .controls .active{color:var(--accent)}
+:root[data-skin=linde] #main .radio .controls .play{color:var(--bg);background:var(--accent);border-radius:50%}
+:root[data-skin=linde] #main .radio .controls .play svg{width:42%;height:42%}
+:root[data-skin=linde] #main .radio .quickDock button{font:700 clamp(16px,4.55vw,20px)/1 Elder;gap:5px}
+:root[data-skin=linde] #main .radio #seek::-webkit-slider-runnable-track{height:2px;border-radius:0}
+:root[data-skin=linde] #main .radio #seek::-webkit-slider-thumb{width:11px;height:11px;border-radius:0;rotate:45deg;margin-top:-4.5px;outline:2px solid var(--bg)}
+:root[data-skin=linde] #main .radio .djstrip .voice{background:transparent;color:var(--accent)}
+:root[data-skin=linde] #main .radio .djstrip .grow b{font:700 19px/1.1 Elder}
+@media (orientation:portrait),(min-height:551px){
+ :root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) #main .radio{
+  grid-template-areas:'head' 'art' 'name' 'rail' 'keys' 'tools' 'dj';
+  grid-template-rows:var(--head) minmax(0,1fr) auto auto var(--key) 48px var(--dj)
+ }
+ :root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) #main .radio .hero:not(.gCover){
+  width:auto;height:min(100%,100cqw - var(--p) * 2,520px);aspect-ratio:1;align-self:center;justify-self:center;max-width:100%
+ }
+ :root[data-skin=cyber] #main .radio{
+  --p:clamp(14px,4vw,25px);
+  grid-template-areas:'head' 'name' 'art' 'rail' 'keys' 'tools' 'dj';
+  grid-template-rows:var(--head) auto minmax(0,1fr) auto var(--key) 48px var(--dj)
+ }
+ :root[data-skin=cyber] #main .radio .hero:not(.gCover){height:min(100%,100cqw - var(--p) * 2);width:100%;aspect-ratio:auto}
+ :root[data-skin=cyber] #main .radio .info>.between{padding-block:var(--sp) calc(var(--sp)*2);border-top:2px solid var(--text)}
+ :root[data-skin=brisa] #main .radio .hero:not(.gCover){height:min(100%,100cqw,575px);width:calc(100% + var(--p)*2);max-width:none;aspect-ratio:auto}
+ :root:is([data-skin=brisa],[data-skin=linde]) #main .radio .info>.between{width:100%;margin:0;padding:var(--sp) 0}
+ :root:is([data-skin=brisa],[data-skin=linde]) #main .radio .info .grow{text-align:center}
+ :root:is([data-skin=brisa],[data-skin=linde]) #main .radio .info [data-a=fav]{order:-1}
+ :root[data-skin=pixel] #main .radio{
+  --glass:#36353e;--p:clamp(14px,4.5vw,24px);--box:clamp(10px,4vw,22px);--meta:44px;
+  grid-template-areas:'head' 'art' 'name' 'rail' 'keys' 'tools' 'dj';
+  grid-template-rows:var(--head) minmax(0,1fr) auto auto var(--key) 53px var(--dj)
+ }
+ :root[data-skin=pixel] #main .radio:before{content:'';position:relative;grid-area:art;height:100%;width:100%;background:var(--glass);opacity:1;border-radius:10px 10px 0 0;box-shadow:inset 0 2px #14141b}
+ :root[data-skin=pixel] #main .radio .hero:not(.gCover){
+  height:calc(100% - var(--box));width:calc(100% - var(--box)*2);align-self:end;aspect-ratio:auto
+ }
+ :root[data-skin=pixel] #main .radio .info>.between{
+  margin:0;width:100%;padding:5px 0 4px var(--box);color:var(--ink);background:var(--lcd);border:var(--box) solid var(--glass);border-top:0;border-radius:0 0 24px 10px;
+  --text:var(--lcd-ink);--muted:var(--lcd-ink);--icon:var(--lcd-ink);--ink:var(--lcd-ink);--accent:#143639
+ }
+ :root[data-skin=pixel] #main .radio .info .icon{color:var(--lcd-ink)}
+ :root[data-skin=pixel] #main .radio .info .icon.active svg{fill:currentColor}
+ :root[data-skin=linde] #main .radio{
+  grid-template-areas:'head' 'name' 'art' 'rail' 'keys' 'tools' 'dj';
+  grid-template-rows:var(--head) auto minmax(0,1fr) auto var(--key) 52px var(--dj)
+ }
+ :root[data-skin=linde] #main .radio .hero:not(.gCover){height:min(100%,99cqw - var(--p) * 2,520px)}
+ @container station (max-height:610px){
+   :root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) #main .radio{--sp:3px;--key:48px;--head:46px;--dj:52px}
+   :root[data-skin=cyber] #main .radio .info h1{font-size:32px}
+   :root[data-skin=pixel] #main .radio{--box:9px}
+   :root[data-skin=brisa] #main .radio .quickDock button{font-size:13px}
+ }
+}
+@media (orientation:landscape) and (max-height:550px){
+ :root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) #main .radio{--key:44px}
+ :root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) #main .radio .hero:not(.gCover){height:auto;aspect-ratio:1;width:min(100%,55vh);margin:auto}
+ :root[data-skin=cyber] #main .radio .info h1{font-size:27px}
+ :root[data-skin=pixel] #main .radio .info h1{font-size:18px}
+ :root[data-skin=brisa] #main .radio .info h1{font-size:26px}
+ :root[data-skin=linde] #main .radio .info h1{font-size:27px}
+}
+
+/* Coincide con la tarjeta táctil de NowCard, que es distinta del chip compacto de Android. */
+:root #sheet .chipPreview{color:var(--text);background:var(--bg);border-radius:var(--card-shape,27px)}
+:root #sheet .chipPreview:after{background:var(--bg);opacity:.8}
+:root #sheet .chipPreview .panelArt>span{color:var(--bg);background:var(--accent);border-radius:min(var(--art-shape,8px),8px)}
+:root #sheet .chipPreview .panelArt>.cover{border-radius:var(--art-shape,9px)}
+:root #sheet .chipPreview :is(.panelTime,.panelInfo>.grow,.panelInfo>svg){color:var(--muted)}
+:root #sheet .chipPreview .panelInfo b{color:var(--text);font:var(--card-name,700 17px/1.24 var(--studio))}
+:root #sheet .chipPreview .panelTime .grow{background:var(--track-bg)}
+:root #sheet .chipPreview .panelTime i{background:var(--accent)}
+:root #sheet .chipPreview .panelTransport{margin:0}
+:root #sheet .chipPreview .panelTransport>svg:nth-child(3){width:44px;height:39px;padding:8px;border-radius:var(--btn-form,24px);background:var(--accent);color:var(--bg)}
+:root:is([data-skin=linde],[data-skin=surco],[data-skin=classic]) #sheet .chipPreview .panelTransport>svg:nth-child(3){background:var(--bg);border:1px solid var(--accent);color:var(--accent)}
+:root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) #sheet .chipPreview{background:var(--artwork) center/cover}
+:root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) #sheet .chipPreview .pillGlow{display:none}
+[data-skin=surco] .chipPreview{--card-shape:21px;--art-shape:26px;--card-name:400 19px/1.25 Folio}
+[data-skin=cinta] .chipPreview{--card-shape:12px;--art-shape:4px;--btn-form:4px;--card-name:400 15px/1.24 Panel}
+[data-skin=pulso] .chipPreview{--card-shape:6px;--art-shape:1px;--btn-form:0px;--card-name:700 21px/1.2 Bill}
+[data-skin=prisma] .chipPreview{--card-shape:28px;--art-shape:26px;--card-name:400 20px/1.2 Cinema}
+[data-skin=cyber] .chipPreview{--card-shape:6px;--art-shape:0px;--btn-form:1px;--card-name:400 23px/1.15 Volt}
+[data-skin=brisa] .chipPreview{--card-shape:26px;--art-shape:13px;--card-name:italic 400 20px/1.25 Folio}
+[data-skin=pixel] .chipPreview{--card-shape:3px;--art-shape:0px;--btn-form:0px;--card-name:400 14px/1.22 Chip}
+[data-skin=linde] .chipPreview{--card-shape:16px;--art-shape:6px;--card-name:700 21px/1.24 Elder}

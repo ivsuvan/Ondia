@@ -1,0 +1,804 @@
+/* Base de navegación y transporte. El área de arrastre incluye portada y texto. */
+#nav button{min-height:44px;line-height:1.16;white-space:nowrap}
+#nav button b{font:inherit}
+#nav button>span{min-width:0;width:29px;height:26px}
+#nav button.active{color:var(--accent)}
+#nav button.active>span{background:none}
+#mini .miniContent{padding:7px 8px;gap:0}
+#mini .miniContent>.row{gap:10px;min-height:46px;margin-right:4px}
+#mini .miniContent>.icon{width:44px;height:44px}
+#mini .miniContent>.icon svg{width:22px;height:22px}
+#mini .miniContent>.icon[data-a=toggle] svg{width:26px;height:26px}
+#mini .miniContent>.icon[data-a=queue]{color:var(--muted)}
+#mini .miniContent small{font-size:13px}
+#mini .miniContent b{font-size:15px}
+#mini .miniContent .grow{min-width:0}
+#mini .miniContent .cover{border-radius:6px}
+#mini #miniprogress{pointer-events:none;height:3px}
+#mini.gFlight .miniContent>.row{overflow:visible}
+#mini:not(.gFlight) .miniContent>.row{overflow:hidden}
+#nav.subSyncing [data-page=library]::after{top:8px;left:auto;right:7px}
+
+/* La posición y el modo de repetición se leen sin bajar hasta el final. */
+#sheet .queueSummary{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:-2px 0 10px;font-size:14px}
+.queueSummary strong{font-weight:650}
+.queueSummary span{color:var(--muted)}
+#sheet .queueSummary ~ .sceneArc{margin-inline:0}
+#sheet .lineup .track{padding:6px 0 6px 4px;margin:0 -5px;gap:0;min-height:66px}
+#sheet .lineup .track>.row{min-height:48px;padding:0 2px;gap:10px}
+#sheet .lineup .track .cover{width:44px}
+#sheet .lineup .track .icon,#sheet .lineup .tint{width:44px;height:44px;display:grid;place-items:center}
+#sheet .lineup .track .icon svg{width:19px;height:19px}
+#sheet .lineup .track .icon[data-a=move]{color:var(--muted)}
+#sheet .lineup .track.current:not(.gMoving){background:var(--tint)}
+#sheet .lineup .track small{font-size:13px}
+#sheet .lineup .track .row[data-duration]:after{
+ content:attr(data-duration);font:400 12px/1.25 var(--instrument);letter-spacing:-.05em;color:var(--muted)
+}
+#sheet .queueHelp{font-size:13px;line-height:1.35;margin:12px 0 0;color:var(--muted)}
+#sheet .queueSummary ~ .sceneArc .arcSteps button{min-height:53px;font-size:12px}
+#sheet .lineup ~ .secondary{margin-bottom:10px}
+#sheet .queueSummary ~ .sceneArc .arcSteps button>span{align-items:flex-end}
+#lyricView .ly-mode{font-size:12px}
+#lyricView .ly-times{font-size:13px}
+#lyricView .ly-seek{height:36px}
+#lyricView .ly-head .ly-icon{background:transparent}
+#lyricView .ly-line{padding-block:.31em}
+#lyricView .ly-title,#lyricView .ly-welcome h2{font-family:var(--display)}
+.ly-projection{display:none}
+#lyricView .ly-credit button{min-height:44px}
+.tripPage .tripOptions p{font-size:14px;line-height:1.48}
+.tripPage .tripBuilder .tripCadence .segment button,.tripPage .tripBack{min-height:44px}
+.tripPage .tripLength b,.tripPage .tripStats b,.tripPage .tripSaved h3{font-family:var(--display)}
+.tripPage .tripBuilder .tripScale input{height:38px}
+.tripPage .tripScale span{font-size:12px}
+.tripPage .tripStats small{font-size:12px}
+.tripPage .tripHours{padding-block:10px 17px}
+.tripPage .tripBuilder{margin-top:16px}
+.tripPage .tripBuilder .tripOptions .between{gap:10px}
+.tripPage .tripOptions .toggle{flex-shrink:0}
+.tripPage .tripCadence h3{letter-spacing:-.02em}
+.tripPage .tripCadence button{padding:3px}
+.tripPage .tripMeta{line-height:1.5;font-size:14px}
+.tripPage .tripSaved>.row small{font-size:12px;letter-spacing:.04em}
+.tripPage .tripSaved .tripReport{font-size:14px}
+.tripPage .tripSaved .tripReport b{white-space:nowrap}
+.tripPage .tripSaved .icon{width:44px;height:44px}
+.tripPage .tripSaved h3,.tripPage .tripJob h2{font:700 21px/1.17 var(--display);letter-spacing:-.03em}
+#tripBar .tripExit{padding-inline:5px}
+:root[data-journey=yes] #results .track .icon{height:44px;width:44px}
+
+/* Original. Línea de sintonía, fondo continuo y controles de estudio. */
+:root[data-skin=classic] #nav{padding:0 4px;background:var(--bg)}
+:root[data-skin=classic] #nav button{font-size:12px;gap:3px}
+:root[data-skin=classic] #nav button.active{box-shadow:inset 0 2px var(--accent)}
+:root[data-skin=classic] #mini{border-radius:9px;margin:0 10px 8px;background:var(--surface);border:1px solid var(--line)}
+:root[data-skin=classic] #mini [data-a=toggle]{color:var(--accent)}
+:root[data-skin=classic] .queueSummary ~ .sceneArc{background:transparent;border:none;padding:6px 0}
+:root[data-skin=classic] #sheet .lineup .track.current{border-radius:6px}
+:root[data-skin=classic] #lyricView{background:var(--bg)}
+:root[data-skin=classic] .ly-toggle{box-shadow:none}
+:root[data-skin=classic] .tripPage .tripBuilder{background:none;border:0;border-radius:0}
+:root[data-skin=classic] .tripPage .tripHours{padding-inline:4px;background:none;border-block:1px solid var(--line)}
+:root[data-skin=classic] .tripPage .tripOptions{padding-inline:0}
+:root[data-skin=classic] .tripPage .tripLength b{font-size:54px;color:var(--accent);line-height:1.25}
+
+/* Surco. Tipos de imprenta, vinilos en miniatura y libreto de letras. */
+:root[data-skin=surco] #nav{padding:0;gap:0;grid-template-columns:1fr 1.17fr .8fr .95fr}
+:root[data-skin=surco] #nav button{font:400 clamp(14px,3.6vw,17px)/1.25 var(--editorial);letter-spacing:-.04em;gap:3px}
+:root[data-skin=surco] #nav button+button{border-left:1px solid #28130778}
+:root[data-skin=surco] #nav button>span{height:22px}
+:root[data-skin=surco] #nav button svg{width:19px;height:19px;stroke-width:1.5}
+:root[data-skin=surco] #nav button.active{font-style:italic;background:#1b0f0960;box-shadow:inset 0 2px var(--accent)}
+:root[data-skin=surco] #mini{
+ --accent:#663915;--muted:#644f3b;--ink:#2f1e11;--text:var(--ink);color:var(--ink);
+ margin:0;border-radius:0;background:#f2e5cb;border:0;border-top:1px solid #38231455;box-shadow:none
+}
+:root[data-skin=surco] #mini .miniContent{padding-left:14px}
+:root[data-skin=surco] #mini .miniContent b{font:700 16px/1.25 var(--editorial)}
+:root[data-skin=surco] #mini .miniContent .cover{border-radius:50%;box-shadow:inset 0 0 0 2px #f4d598,0 0 0 4px #221c18,0 0 0 5px #bb965d}
+:root[data-skin=surco] #mini .miniContent>.row{padding-left:6px;gap:15px}
+:root[data-skin=surco] #mini #miniprogress{background:#a0561b}
+:root[data-skin=surco] #sheet .queueSummary{font:400 15px/1.2 var(--editorial)}
+:root[data-skin=surco] #sheet .queueSummary strong{font-weight:400;font-style:italic}
+:root[data-skin=surco] #sheet .queueSummary ~ .sceneArc{padding:8px 0 13px;background:none;box-shadow:none;border:0;border-bottom:3px double var(--accent-line);border-radius:0}
+:root[data-skin=surco] #sheet .lineup .track{padding-block:9px;padding-left:7px;min-height:69px}
+:root[data-skin=surco] #sheet .lineup .track>.row{padding-left:5px;gap:13px}
+:root[data-skin=surco] #sheet .lineup .track b{font:400 17px/1.32 var(--editorial);letter-spacing:-.025em}
+:root[data-skin=surco] #sheet .lineup .track.current b{font-weight:700}
+:root[data-skin=surco] #sheet .lineup .track .cover{width:39px;box-shadow:0 0 0 4px #171513,0 0 0 5px #a67d4e}
+:root[data-skin=surco] #lyricView .ly-line{font-family:var(--editorial);font-weight:400;line-height:1.36;letter-spacing:-.035em}
+:root[data-skin=surco] #lyricView .ly-line.ly-current{font-style:italic}
+:root[data-skin=surco] #lyricView .ly-line.ly-current:before{width:1px;left:-9px}
+:root[data-skin=surco] #lyricView .ly-bar{border-block:3px double var(--accent-line);margin-bottom:7px}
+:root[data-skin=surco] #lyricView .ly-mode{font:italic 16px/1.2 var(--editorial);text-transform:none;letter-spacing:0}
+:root[data-skin=surco] #lyricView .ly-bottom{padding-top:5px}
+:root[data-skin=surco] #lyricView .ly-toggle{height:56px;width:56px;box-shadow:0 0 0 2px #3a200f,0 0 0 3px var(--accent)}
+:root[data-skin=surco] .tripPage .tripBuilder{border:none;border-radius:0;background:transparent;box-shadow:none}
+:root[data-skin=surco] .tripPage .tripHours{border-block:3px double var(--accent-line);background:transparent;padding-inline:7px}
+:root[data-skin=surco] .tripPage .tripDial{font:italic 20px var(--editorial)}
+:root[data-skin=surco] .tripPage .tripLength b{font-weight:400;font-size:52px;line-height:1.25}
+:root[data-skin=surco] .tripPage .tripOptions{padding-inline:1px}
+:root[data-skin=surco] .tripPage :is(.tripCadence h3,.tripOptions>.between label,.tripOptions>.between b){font:400 18px/1.25 var(--editorial)}
+
+:root[data-skin=surco] #tripBar{background:#382213;color:#ffe5b8}
+:root[data-skin=surco] #tripBar .grow{font:italic 15px/1.17 var(--editorial)}
+:root[data-skin=surco] .tripPage .tripSaved{background:none;padding-inline:0;border-block:3px double var(--accent-line);border-radius:0}
+:root[data-skin=surco] .tripSaved .tripTape{border-radius:50%;border:1px solid var(--accent-line)}
+:root[data-skin=surco] .tripPage .tripSaved h3{font-weight:400}
+
+/* Pulso. Un índice de sala tipográfico en lugar de cuatro baldosas. */
+:root[data-skin=pulso] #nav{padding:0;grid-template-columns:1.05fr 1.18fr .76fr .94fr;gap:0;border-block:1px solid var(--line)}
+:root[data-skin=pulso] #nav button{box-shadow:none;font:700 clamp(16px,4.7vw,23px)/1 var(--condensed);letter-spacing:-.025em}
+:root[data-skin=pulso] #nav button>span{display:none}
+:root[data-skin=pulso] #nav button+button{border-left:1px solid var(--line)}
+:root[data-skin=pulso] #nav button.active{box-shadow:none}
+:root[data-skin=pulso] #mini{border:0;border-top:1px solid var(--text);background:var(--bg)}
+:root[data-skin=pulso] #mini .miniContent{padding:0;gap:0}
+:root[data-skin=pulso] #mini .miniContent>.row{margin:0 5px 0 0}
+:root[data-skin=pulso] #mini .miniContent .cover:not(.wheelFace *){width:61px;border-radius:0}
+:root[data-skin=pulso] #mini .miniContent b{font:700 19px/1.14 var(--condensed);letter-spacing:-.015em}
+:root[data-skin=pulso] #mini .icon{height:61px;border-radius:0}
+:root[data-skin=pulso] #mini .icon[data-a=toggle]{width:51px;background:var(--accent);color:var(--on-accent)}
+:root[data-skin=pulso] #mini .icon[data-a=queue]{color:var(--text)}
+:root[data-skin=pulso] #mini #miniprogress{height:3px;background:var(--text)}
+:root[data-skin=pulso] #sheet .queueSummary{font:700 18px/1.05 var(--condensed);text-transform:uppercase}
+:root[data-skin=pulso] #sheet .queueSummary ~ .sceneArc{border:0;background:none;box-shadow:none;padding:4px 0 12px;border-bottom:1px solid var(--muted)}
+:root[data-skin=pulso] #sheet .lineup .track{padding-left:0;border-top:1px solid var(--line)}
+:root[data-skin=pulso] #sheet .lineup .track b{font:700 19px/1.2 var(--condensed);letter-spacing:-.02em}
+:root[data-skin=pulso] #sheet .lineup .row:before{
+ content:attr(data-slot);font:700 21px/1 var(--condensed);min-width:1.25em;color:var(--muted);text-align:center
+}
+:root[data-skin=pulso] #sheet .lineup .current .row:before{color:var(--accent)}
+:root[data-skin=pulso] #sheet .lineup .row .cover{border-radius:0}
+:root[data-skin=pulso] #lyricView .ly-line{font:700 calc(1.2 * var(--ly-size))/1.13 var(--condensed);letter-spacing:-.018em}
+:root[data-skin=pulso] #lyricView .ly-current:before{height:calc(100% - .57em);top:.29em;width:5px;left:-12px}
+:root[data-skin=pulso] #lyricView .ly-title{font:700 21px/1.14 var(--condensed)}
+:root[data-skin=pulso] #lyricView .ly-art .cover{border-radius:0}
+:root[data-skin=pulso] #lyricView .ly-bar{border-top:2px solid var(--text)}
+:root[data-skin=pulso] #lyricView .ly-mode{font:700 17px/1 var(--condensed);letter-spacing:.02em}
+:root[data-skin=pulso] #lyricView .ly-toggle{border-radius:0;box-shadow:none}
+:root[data-skin=pulso] #main .tripPage .tripBuilder{border:0;background:none}
+:root[data-skin=pulso] #main .tripPage .tripHours{background:var(--accent);color:var(--on-accent);--program-info:var(--on-accent);box-shadow:none;padding:12px 15px}
+:root[data-skin=pulso] #main .tripPage .tripLength b{font:700 58px/1 var(--condensed)}
+:root[data-skin=pulso] #main .tripPage .tripLength svg{color:currentColor}
+:root[data-skin=pulso] #main .tripPage .tripDial button{background:var(--on-accent);color:var(--accent)}
+:root[data-skin=pulso] #main .tripPage .tripScale{--accent:var(--on-accent);--track-bg:color-mix(in srgb,var(--on-accent) 30%,transparent)}
+:root[data-skin=pulso] #main .tripPage .tripOptions{padding-inline:0}
+:root[data-skin=pulso] #main .tripPage .tripCadence h3{font:700 20px var(--condensed);text-transform:uppercase}
+
+:root[data-skin=pulso] #tripBar{background:var(--accent);color:var(--on-accent)}
+:root[data-skin=pulso] #tripBar button{font:700 17px/1 var(--condensed);text-transform:uppercase}
+:root[data-skin=pulso] .tripPage .tripSaved{border-radius:0;border-left:4px solid var(--accent)}
+:root[data-skin=pulso] .tripPage .tripSaved h3{font-size:26px;text-transform:uppercase}
+:root[data-skin=pulso] .tripSaved .tripTape{background:var(--accent);color:var(--on-accent);border-radius:0}
+:root[data-skin=pulso] .tripSaved .tripTape svg{color:inherit}
+
+/* Prisma. El fondo de la letra procede de la portada de la canción. */
+:root[data-skin=prisma] #nav{grid-template-columns:1fr 1.07fr 1fr 1fr;margin:0;padding:0 6px 3px;gap:2px}
+:root[data-skin=prisma] #nav button{font:400 clamp(13px,3.45vw,15px)/1.2 var(--cinema);gap:3px}
+:root[data-skin=prisma] #nav button.active{background:none;box-shadow:none;border-radius:0;font-weight:700}
+:root[data-skin=prisma] #nav button.active>span{position:relative;isolation:isolate}
+:root[data-skin=prisma] #nav button.active>span:before{
+ content:'';position:absolute;inset:0 -7px;z-index:-1;border-radius:50% / 80%;background:var(--glass);box-shadow:var(--glint)
+}
+:root[data-skin=prisma] #mini{margin:0 10px 4px;border-radius:18px}
+:root[data-skin=prisma] #mini .miniContent .cover{border-radius:50%;width:46px}
+:root[data-skin=prisma] #mini .miniContent b{font:700 16px/1.2 var(--cinema)}
+:root[data-skin=prisma] #mini .miniContent>.icon[data-a=toggle]{background:var(--text);color:var(--bg)}
+:root[data-skin=prisma] #mini:not(.gFlight) #miniprogress{left:0;height:2px}
+:root[data-skin=prisma] #sheet .lineup .track{padding:7px 0 7px 8px}
+:root[data-skin=prisma] #sheet .lineup .track.current:not(.gMoving){background:var(--dock-glass);box-shadow:var(--glint);border-radius:15px}
+:root[data-skin=prisma] #sheet .lineup .track .cover{width:48px;border-radius:50%}
+:root[data-skin=prisma] #sheet .lineup .track b{font:700 17px/1.22 var(--cinema)}
+:root[data-skin=prisma] #sheet .queueSummary strong{font:700 17px/1.22 var(--cinema)}
+:root[data-skin=prisma] #lyricView{isolation:isolate}
+:root[data-skin=prisma] .ly-projection{
+ display:block;pointer-events:none;position:absolute;inset:0;overflow:hidden;z-index:-1;
+ mask-image:linear-gradient(#000,#0008 62%,transparent)
+}
+:root[data-skin=prisma] .ly-projection .cover{
+ position:relative;left:50%;width:max(100%,80dvh);border-radius:0;opacity:.24;filter:blur(15px);transform:translateX(-50%) scale(1.1)
+}
+:root[data-skin=prisma][data-theme=light] .ly-projection .cover{opacity:.15}
+:root[data-skin=prisma] #lyricView .ly-frame{position:relative}
+:root[data-skin=prisma] #lyricView .ly-head>.grow{text-align:center}
+:root[data-skin=prisma] #lyricView .ly-art{display:none}
+:root[data-skin=prisma] #lyricView .ly-title{font:700 19px/1.25 var(--cinema)}
+:root[data-skin=prisma] #lyricView .ly-bar{justify-content:center;gap:16px;border:0}
+:root[data-skin=prisma] #lyricView .ly-line{text-align:center;font-family:var(--cinema);font-weight:400;letter-spacing:-.016em;line-height:1.33}
+:root[data-skin=prisma] #lyricView .ly-line.ly-current{font-weight:700;text-shadow:none}
+:root[data-skin=prisma] #lyricView .ly-line.ly-current:before{display:none}
+:root[data-skin=prisma] #lyricView .ly-bottom{background:var(--glass);border-radius:28px 28px 0 0}
+:root[data-skin=prisma] .tripPage .tripBuilder{border-radius:23px}
+:root[data-skin=prisma] .tripPage .tripLength b{font:400 56px/1.23 var(--cinema)}
+:root[data-skin=prisma] .tripPage .tripCadence h3{font:700 18px var(--cinema)}
+
+:root[data-skin=prisma] #tripBar{background:var(--glass)}
+:root[data-skin=prisma] #tripBar button{font:700 15px/1.22 var(--cinema)}
+:root[data-skin=prisma] .tripPage .tripSaved{background:var(--dock-glass);box-shadow:var(--glint);border-radius:23px}
+:root[data-skin=prisma] .tripSaved .tripTape{border-radius:50%;background:var(--glass)}
+
+/* Cinta. El contador y las marcas de cada verso usan el tiempo real. */
+:root[data-skin=cinta] #nav{padding:5px 6px 6px;gap:3px;grid-template-columns:1fr 1.2fr .81fr .94fr}
+:root[data-skin=cinta] #nav button{font:600 12px/1.1 DM,sans-serif;letter-spacing:0;gap:2px}
+:root[data-skin=cinta] #nav button>span{height:21px}
+:root[data-skin=cinta] #nav button svg{height:19px;width:19px}
+:root[data-skin=cinta] #mini{margin:0 0 2px;border-radius:0;border:0;border-block:2px solid #0c1210}
+:root[data-skin=cinta] #mini .miniContent{gap:3px;padding:7px 6px}
+:root[data-skin=cinta] #mini .miniContent>.row{margin:0 3px}
+:root[data-skin=cinta] #mini .miniContent>.icon{
+ border-radius:4px;color:#eef4f0;background:linear-gradient(#3e4448,#25292c);
+ box-shadow:inset 0 1px #fff4,0 2px #070909
+}
+:root[data-skin=cinta] #mini .miniContent>.icon[data-a=toggle]{order:-1;background:#cbf6c0;color:#102517}
+:root[data-skin=cinta] #mini .miniContent>.icon[data-a=next]{order:-1}
+:root[data-skin=cinta] #mini .miniContent>.row .cover{width:40px;border-radius:2px}
+:root[data-skin=cinta] #mini .miniContent b{font:400 14px/1.2 var(--instrument)}
+:root[data-skin=cinta] #mini .miniContent small{font-size:12px}
+:root[data-skin=cinta] #mini #miniprogress{height:3px;mask-image:repeating-linear-gradient(to right,#000 0 5px,transparent 5px 7px);box-shadow:none}
+:root[data-skin=cinta] #sheet .queueSummary{
+ font:400 13px/1.3 var(--instrument);padding:10px 9px;background:var(--panel-display);color:var(--led)
+}
+:root[data-skin=cinta] #sheet .queueSummary strong{font-weight:400}
+:root[data-skin=cinta] #sheet .queueSummary span{color:var(--lcd);font:500 13px DM,sans-serif}
+:root[data-skin=cinta] #sheet .lineup .track{border-bottom:1px dashed var(--line);padding-left:6px}
+:root[data-skin=cinta] #sheet .lineup .track .cover{width:42px}
+:root[data-skin=cinta] #sheet .lineup .track .row:before{
+ content:attr(data-slot);color:var(--muted);font:400 13px/1.2 var(--instrument)
+}
+:root[data-skin=cinta] #sheet .lineup .current .row:before{color:var(--accent)}
+:root[data-skin=cinta] #lyricView .ly-head{border-bottom:1px solid var(--line);padding-inline:10px}
+:root[data-skin=cinta] #lyricView .ly-head .ly-title{font:400 15px/1.25 var(--instrument)}
+:root[data-skin=cinta] #lyricView .ly-bar{padding-inline:10px;margin-top:9px}
+:root[data-skin=cinta] #lyricView .ly-mode{font:400 13px/1.25 var(--instrument);text-transform:none}
+:root[data-skin=cinta] #lyricView .ly-line{font-weight:400;line-height:1.36;letter-spacing:-.05em}
+:root[data-skin=cinta] #lyricView .ly-line[data-mark]{padding-left:49px;position:relative}
+:root[data-skin=cinta] #lyricView .ly-line[data-mark]:before{
+ content:attr(data-mark);color:currentColor;position:absolute;top:calc(.92 * var(--ly-size) - 6px);left:0;
+ font:400 12px/1.2 var(--instrument);width:auto;height:auto;background:none;letter-spacing:-.055em
+}
+:root[data-skin=cinta] #lyricView .ly-line.ly-current:not([data-mark]):before{border-radius:0}
+:root[data-skin=cinta] #lyricView .ly-keys .ly-icon{background:var(--key);border-radius:4px;box-shadow:var(--key-rim)}
+:root[data-skin=cinta] #lyricView .ly-keys .ly-toggle{color:#25160b;background:#ff8d56}
+:root[data-skin=cinta] #lyricView .ly-times{font-family:var(--instrument)}
+:root[data-skin=cinta] .tripPage .tripHours{margin:8px 8px 0;border-radius:5px}
+:root[data-skin=cinta] .tripPage .tripDial button{border-radius:4px}
+:root[data-skin=cinta] .tripPage #tripUnit{font-size:15px}
+:root[data-skin=cinta] .tripPage .tripCadence h3{font:400 15px var(--instrument)}
+
+:root[data-skin=cinta] #tripBar{background:var(--panel-display);color:var(--led)}
+:root[data-skin=cinta] #tripBar button{font:400 13px/1.2 var(--instrument)}
+:root[data-skin=cinta] .tripPage .tripSaved h3{font:400 17px/1.25 var(--instrument)}
+:root[data-skin=cinta] .tripPage .tripTape{background:var(--panel-display);color:var(--led);border-radius:4px}
+:root[data-skin=cinta] .tripPage .tripTape svg{color:inherit}
+:root[data-skin=cinta] .tripPage .tripReport{background:var(--panel-display);color:var(--lcd);padding:12px;border-radius:4px}
+:root[data-skin=cinta] .tripPage .tripReport :is(svg,b){color:var(--led)}
+:root[data-skin=cinta] .tripPage .tripReport b{font:400 13px/1.2 var(--instrument)}
+
+@media(max-width:499px){
+ #sheet .lineup .track .row[data-duration]:after{display:none}
+ #sheet .lineup .track small[data-duration]:after{content:"  ·  " attr(data-duration);font-variant-numeric:tabular-nums}
+}
+@media(max-width:359px){
+ #mini .miniContent{padding-inline:6px}
+ #mini .miniContent>.row{gap:7px}
+ #mini .miniContent .cover{width:39px}
+ :root[data-skin=surco] #mini .miniContent>.row{gap:9px}
+ :root[data-skin=cinta] #mini .miniContent>.row{gap:6px}
+ #sheet .lineup .track>.row{gap:7px}
+ :root:is([data-skin=cinta],[data-skin=pulso]) #sheet .lineup .track .row:before{display:none}
+ :root[data-skin=cinta] #lyricView .ly-line[data-mark]{padding-left:39px}
+ #sheet .queueSummary ~ .sceneArc .arcSteps button{font-size:11px}
+ .tripPage .tripBuilder .tripOptions{padding-inline:10px}
+ .tripPage .tripBuilder .tripCadence .segment{padding-inline:2px}
+ .tripPage .tripBuilder .tripCadence .segment button{padding-inline:2px;font-size:12px}
+}
+@media(min-width:550px){
+ #nav button{flex-direction:row;gap:7px}
+ :root[data-skin=cinta] #nav button{gap:6px}
+ #mini .miniContent{padding-inline:14px}
+ .tripPage .tripBuilder:not(#tripJob){display:grid;grid-template-columns:minmax(207px,38%) 1fr;column-gap:15px;align-items:start;overflow:clip}
+ .tripPage .tripHours{position:sticky;top:0}
+ .tripPage .tripBuilder .tripHours{padding:15px 10px}
+ .tripPage .tripBuilder .tripDial{flex-wrap:wrap;justify-content:center;gap:8px}
+ .tripPage .tripBuilder .tripLength{order:-1;flex:1 0 100%}
+ .tripPage .tripBuilder .tripScale{padding-inline:5px}
+ .tripPage .tripBuilder .tripOptions{padding-inline:4px 10px}
+ .tripPage .tripSaved .tripReport{grid-template-columns:repeat(2,1fr);gap:10px 25px}
+}
+@media(orientation:landscape) and (max-height:550px){
+ :root[data-skin] #nav{padding-block:0;margin-block:0}
+ :root[data-skin=cinta] #nav{padding-inline:5px}
+ :root[data-skin] #nav button{flex-direction:row;gap:5px}
+ :root[data-skin] #nav button>span{min-width:0;width:23px}
+ :root[data-skin] #mini{margin-block:0}
+ :root[data-skin] #mini .miniContent{padding-block:3px}
+ :root[data-skin=pulso] #mini .miniContent>.row .cover:not(.wheelFace *),:root[data-skin=pulso] #mini .icon{width:48px;height:48px}
+ :root[data-skin] #lyricView .ly-keys .ly-toggle{width:47px;height:47px}
+ :root[data-skin] #lyricView .ly-bottom{padding-block:3px}
+ :root[data-skin] #lyricView .ly-bar{margin-block:0;height:34px}
+ #lyricView .ly-credit button{min-height:32px}
+}
+
+/* El título, el artista y el área de arrastre se mantienen juntos,
+   también al pasar del reproductor a la vista mínima. */
+:root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) #nav{grid-template-columns:1fr 1.22fr .79fr .99fr}
+:root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) #nav .active:focus-visible{outline-color:currentColor}
+:root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) #mini{margin:0;border-radius:0;border:0;box-shadow:none;background:var(--panel)}
+:root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) #mini .miniContent>.icon[data-a=queue]{color:var(--text)}
+:root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) #mini .miniContent small{line-height:1.35}
+:root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) #mini .miniContent>.row{margin-right:9px}
+:root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) #mini .miniContent>.row>.cover{flex:none}
+:root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) #sheet .sheethead{padding-block:9px;gap:12px}
+:root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) #sheet .sheethead h2{
+ display:-webkit-box;white-space:normal;overflow-wrap:anywhere;-webkit-box-orient:vertical;-webkit-line-clamp:2
+}
+:root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) #sheet .sheethead button{flex:none;width:44px;height:44px}
+:root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) #sheet .linebtn{min-height:48px}
+:root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) #sheet .queueSummary{flex-wrap:wrap;gap:4px 12px}
+:root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) #sheet .lineup .track{min-height:72px;margin-inline:0;padding:6px 0}
+:root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) #sheet .lineup .track>.row{padding:0;gap:11px}
+:root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) #sheet .lineup .track :is(.icon,.tint){flex:none}
+/* Las duraciones y las flechas forman columnas incluso cuando la
+   primera o la última pista solo tiene un sentido de desplazamiento. */
+:root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) #sheet .lineup .row[data-i="0"]+.icon[data-a=move],
+:root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) #sheet .lineup .row:not([data-i="0"])+.icon[data-a=move]+:is(.tint,[data-a=remove]){margin-left:44px}
+:root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) #sheet .lineup .track small{line-height:1.55}
+@media (max-width:499px){
+ /* Fuera de la elipsis del artista para que la duración siga entera. */
+ :root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) #sheet .lineup .track .row>.grow{position:relative}
+ :root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) #sheet .lineup .track small[data-duration]{margin-right:46px}
+ :root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) #sheet .lineup .track small[data-duration]:after{
+  content:attr(data-duration);position:absolute;bottom:1px;right:0;
+  font:400 12px/1.5 var(--instrument);letter-spacing:-.035em
+ }
+}
+:root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) #sheet .lineup [data-a=remove]:active{color:var(--accent)}
+:root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) #sheet .queueSummary ~ .sceneArc{border:0;padding:6px 0 12px;background:none;box-shadow:none}
+:root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) .tripPage .tripBuilder{border-radius:0;border:none;box-shadow:none;background:none}
+:root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) .tripPage .tripOptions{padding-inline:0}
+:root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) .tripPage :is(.tripOptions,.tripJob,.tripDial,.tripLength,.tripCadence,.tripOptions .between>div){min-width:0}
+:root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) .tripPage .between small{overflow-wrap:anywhere}
+:root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) .tripPage .tripDial .icon{width:46px;height:46px}
+:root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) .tripPage .tripDial select{min-height:44px}
+:root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) .tripPage .tripHours{padding:0 2px 20px;background:none}
+:root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) .tripPage .tripScale{padding-inline:5px}
+:root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) .tripPage .tripScale input{height:44px}
+:root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) .tripPage .tripScale span{font:400 12px/1.35 var(--instrument)}
+:root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) .tripPage .tripOptions select{padding-inline:14px}
+:root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) .tripPage .tripSaved .icon{width:44px;height:44px}
+:root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) .tripPage .tripStats b{letter-spacing:0}
+:root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) .tripPage .tripStats small{overflow-wrap:anywhere}
+:root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) .tripPage .tripCadence button{font-size:14px}
+:root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) #tripBar button{min-height:44px}
+
+/* Cyberpunk. El índice de las cuatro secciones da paso al número
+   de pista en la cola. La hora es el dato principal del cartel. */
+:root[data-skin=cyber] #nav{padding:0;gap:0;border-block-start:1px solid var(--text);counter-reset:section}
+:root[data-skin=cyber] #nav button{
+ counter-increment:section;align-items:flex-start;flex-direction:column;gap:4px;
+ padding-inline:clamp(9px,3.4vw,20px) 3px;
+ font:400 clamp(18px,5.5vw,24px)/1 Volt,var(--condensed);letter-spacing:.01em;color:var(--text)
+}
+:root[data-skin=cyber] #nav button+button{border-left:1px solid var(--line)}
+:root[data-skin=cyber] #nav button>span{display:flex;align-items:center;gap:5px;width:auto;height:15px;font:400 12px/1 var(--instrument);color:var(--muted)}
+:root[data-skin=cyber] #nav button>span:before{content:counter(section,decimal-leading-zero)}
+:root[data-skin=cyber] #nav button svg{display:none}
+:root[data-skin=cyber] #nav .active{background:var(--accent);color:var(--on-accent);border-color:transparent}
+:root[data-skin=cyber] #nav .active>span{color:inherit}
+:root[data-skin=cyber] #nav .active>span:after{content:'';width:7px;height:7px;border-radius:50%;background:currentColor}
+:root[data-skin=cyber] #nav.subSyncing .active[data-page=library]::after{background:var(--on-accent);box-shadow:none}
+:root[data-skin=cyber] #mini{border-top:1px solid var(--line);background:var(--bg)}
+:root[data-skin=cyber] #mini .miniContent{padding:0 5px 3px 0;gap:0}
+:root[data-skin=cyber] #mini .miniContent>.row{gap:13px}
+:root[data-skin=cyber] #mini .miniContent .cover{width:62px;border-radius:0}
+:root[data-skin=cyber] #mini .miniContent b{font:700 22px/1.1 var(--condensed);letter-spacing:0;text-transform:uppercase}
+:root[data-skin=cyber] #mini .miniContent small{font:400 13px/1.3 var(--instrument);letter-spacing:-.04em}
+:root[data-skin=cyber] #mini .miniContent>.icon{border-radius:0}
+:root[data-skin=cyber] #mini .miniContent>[data-a=toggle]{background:var(--text);color:var(--bg);height:48px;width:48px}
+:root[data-skin=cyber] #mini #miniprogress{height:3px;background:var(--accent)}
+:root[data-skin=cyber] #sheet{border-radius:0}
+:root[data-skin=cyber] #sheet .sheethead{border-bottom:2px solid var(--text)}
+:root[data-skin=cyber] #sheet .sheethead h2{font:400 34px/1 var(--display);letter-spacing:0}
+:root[data-skin=cyber] #sheet .sheethead .icon{border-radius:0;color:var(--bg);background:var(--text)}
+:root[data-skin=cyber] #sheet .sectionName{font:400 13px/1.25 var(--instrument);color:var(--accent);letter-spacing:0}
+:root[data-skin=cyber] #sheet .queueSummary{font:400 13px/1.4 var(--instrument);letter-spacing:-.04em}
+:root[data-skin=cyber] #sheet .queueSummary strong{font-weight:400;color:var(--accent)}
+:root[data-skin=cyber] #sheet .lineup .track{border-top:1px solid var(--line);border-radius:0}
+:root[data-skin=cyber] #sheet .lineup .track .cover{border-radius:0}
+:root[data-skin=cyber] #sheet .lineup .track .row:before{content:attr(data-slot);min-width:2ch;font:400 13px/1 var(--instrument);color:var(--muted)}
+:root[data-skin=cyber] #sheet .lineup .track b{font:700 19px/1.15 var(--condensed);text-transform:uppercase;letter-spacing:.005em}
+:root[data-skin=cyber] #sheet .lineup .track.current:not(.gMoving){background:none;border-top-color:var(--accent)}
+:root[data-skin=cyber] #sheet .lineup .track.current .row:before{color:var(--accent)}
+:root[data-skin=cyber] #sheet .lineup .track.current .tint{background:var(--accent);color:var(--on-accent)}
+:root[data-skin=cyber] .tripPage h1{font:400 clamp(34px,10vw,49px)/1.03 var(--display);letter-spacing:0}
+:root[data-skin=cyber] .tripPage :is(.tripSaved,.tripTape,.primary,.secondary,select,.segment,.segment button,.icon,.toggle),:root[data-skin=cyber] .tripPage .toggle:before{border-radius:0}
+:root[data-skin=cyber] .tripPage .tripHours{border-block:1px solid var(--text);padding-top:10px}
+:root[data-skin=cyber] .tripPage .tripDial{gap:6px}
+:root[data-skin=cyber] .tripPage .tripLength{order:-1}
+:root[data-skin=cyber] .tripPage .tripLength>span{justify-content:flex-start;gap:9px;font:400 26px/1 var(--display);letter-spacing:.01em}
+:root[data-skin=cyber] .tripPage .tripLength b{font:400 clamp(68px,21vw,92px)/1 var(--display);color:var(--accent);letter-spacing:-.03em}
+:root[data-skin=cyber] .tripPage .tripDial .icon{background:var(--text);color:var(--bg);border:0}
+:root[data-skin=cyber] .tripPage .tripScale input::-webkit-slider-thumb{height:24px;width:6px;margin-top:-10px;border-radius:0;box-shadow:none}
+:root[data-skin=cyber] .tripPage .tripCadence .segment{padding:0;gap:0;border:1px solid var(--line);background:none}
+:root[data-skin=cyber] .tripPage .tripCadence button+button{border-left:1px solid var(--line)}
+:root[data-skin=cyber] .tripPage .tripCadence button.selected{background:var(--text);color:var(--bg)}
+:root[data-skin=cyber] .tripPage :is(.tripOptions>.between label,.tripOptions>.between b,.tripCadence h3){font:700 20px/1.15 var(--condensed);letter-spacing:.01em;text-transform:uppercase}
+:root[data-skin=cyber] .tripPage :is(.tripSaved h3,.tripJob h2){font:400 28px/1.1 var(--display);letter-spacing:.01em}
+:root[data-skin=cyber] .tripPage .tripJob{background:var(--panel);border-left:4px solid var(--accent)}
+:root[data-skin=cyber] .tripPage .tripSaved{background:none;border:0;border-block-start:2px solid var(--text);padding-inline:0}
+:root[data-skin=cyber] .tripPage .tripTape{background:var(--text);color:var(--bg)}
+:root[data-skin=cyber] .tripPage .tripTape svg{color:inherit}
+:root[data-skin=cyber] .tripPage .tripReport b{font:400 14px/1.2 var(--instrument)}
+:root[data-skin=cyber] #tripBar{background:var(--accent);color:var(--on-accent)}
+:root[data-skin=cyber] #tripBar button{font:700 17px/1.1 var(--condensed);text-transform:uppercase}
+
+/* Brisa. La ilustración se extiende por el borde superior de la página.
+   El texto y los controles se mantienen en el papel. */
+:root[data-skin=brisa] #nav{gap:0;padding:0 6px;background:var(--bg);border:0}
+:root[data-skin=brisa] #nav button{font:700 clamp(12px,3.5vw,15px)/1.2 var(--friendly);gap:3px;letter-spacing:-.015em}
+:root[data-skin=brisa] #nav button>span{height:25px}
+:root[data-skin=brisa] #nav button svg{stroke-width:1.7}
+:root[data-skin=brisa] #nav button.active{color:var(--accent)}
+:root[data-skin=brisa] #nav button.active b{position:relative}
+:root[data-skin=brisa] #nav button.active b:after{
+ content:'';position:absolute;top:calc(100% + 3px);height:3px;left:10%;right:10%;
+ background:currentColor;border-radius:100% 15% 95% 30%;transform:rotate(-2deg)
+}
+:root[data-skin=brisa] #mini{margin:3px 11px;border-radius:15px;background:var(--card)}
+:root[data-skin=brisa] #mini .miniContent{padding:7px 7px 9px;gap:0}
+:root[data-skin=brisa] #mini .miniContent>.row{gap:11px}
+:root[data-skin=brisa] #mini .miniContent .cover{width:48px;border-radius:10px}
+:root[data-skin=brisa] #mini .miniContent b{font:italic 400 18px/1.3 var(--editorial);letter-spacing:-.025em}
+:root[data-skin=brisa] #mini .miniContent small{font:700 13px/1.35 var(--friendly)}
+:root[data-skin=brisa] #mini .miniContent>[data-a=toggle]{background:var(--accent);color:var(--on-accent)}
+:root[data-skin=brisa] #mini #miniprogress{height:3px}
+:root[data-skin=brisa] #sheet{border-radius:22px 22px 0 0}
+:root[data-skin=brisa] #sheet .sheethead{border-bottom:0;margin-bottom:3px}
+:root[data-skin=brisa] #sheet .sheethead h2{font:italic 400 29px/1.22 var(--editorial);letter-spacing:-.04em}
+:root[data-skin=brisa] #sheet .sheethead .icon{background:none;color:var(--accent)}
+:root[data-skin=brisa] #sheet .sectionName{font:700 17px/1.25 var(--friendly);letter-spacing:-.01em;text-transform:none;color:var(--text)}
+:root[data-skin=brisa] #sheet .queueSummary{font:700 14px/1.3 var(--friendly);padding-bottom:15px;border-bottom:1px solid var(--line)}
+:root[data-skin=brisa] #sheet .lineup .track{min-height:76px}
+:root[data-skin=brisa] #sheet .lineup .track .cover{width:49px;border-radius:9px}
+:root[data-skin=brisa] #sheet .lineup .track b{font:700 16px/1.28 var(--friendly);letter-spacing:-.02em}
+:root[data-skin=brisa] #sheet .lineup .track.current:not(.gMoving){background:none}
+:root[data-skin=brisa] #sheet .lineup .track.current .tint{border-radius:50%;background:var(--tint);color:var(--accent)}
+:root[data-skin=brisa] #sheet .lineup .track.current .cover{outline:2px solid var(--accent);outline-offset:2px}
+:root[data-skin=brisa] .tripPage{font-family:var(--friendly)}
+:root[data-skin=brisa] .tripPage h1{font:italic 400 clamp(26px,7.2vw,39px)/1.2 var(--editorial);letter-spacing:-.046em}
+:root[data-skin=brisa] .tripPage .tripHours{
+ position:relative;isolation:isolate;padding:58px 12px 15px;border-radius:15px;
+ background:var(--panel);overflow:hidden
+}
+:root[data-skin=brisa] .tripPage .tripHours:before{
+ content:'';position:absolute;inset:0 0 auto;height:77px;z-index:-1;pointer-events:none;
+ background:var(--artwork) center 54%/cover;mask-image:linear-gradient(black 38%,transparent 100%)
+}
+:root[data-skin=brisa] .tripPage .tripDial .icon{background:var(--panel);border-color:var(--line);color:var(--accent)}
+:root[data-skin=brisa] .tripPage .tripLength b{font:italic 400 53px/1.15 var(--editorial);letter-spacing:-.04em}
+:root[data-skin=brisa] .tripPage .tripLength>span{font:italic 400 21px/1.22 var(--editorial)}
+:root[data-skin=brisa] .tripPage .tripScale span{font:700 13px/1.2 var(--friendly)}
+:root[data-skin=brisa] .tripPage .tripOptions{padding-inline:3px}
+:root[data-skin=brisa] .tripPage :is(.tripOptions>.between label,.tripOptions>.between b,.tripCadence h3){font:700 17px/1.25 var(--friendly);letter-spacing:-.015em}
+:root[data-skin=brisa] .tripPage .tripStats b{font:italic 400 20px/1.2 var(--editorial)}
+:root[data-skin=brisa] .tripPage :is(.tripJob,.tripSaved){border-radius:16px;background:var(--panel);border:0}
+:root[data-skin=brisa] .tripPage :is(.tripJob h2,.tripSaved h3){font:italic 400 24px/1.25 var(--editorial);letter-spacing:-.04em}
+:root[data-skin=brisa] .tripPage .tripTape{background:var(--tint);border-radius:50%}
+:root[data-skin=brisa] .tripPage .tripTape svg{color:var(--accent)}
+:root[data-skin=brisa] #tripBar{background:var(--panel)}
+:root[data-skin=brisa] #tripBar button{font:700 14px/1.3 var(--friendly)}
+
+/* 8 bits. Pantalla LCD independiente de la carcasa y pulsadores
+   con distinto relieve para el estado activo y el reposo. */
+:root[data-skin=pixel]{
+ --nav-key:inset 0 1px #fff3,0 2px 0 #0005,0 3px 1px #0003;
+ --nav-well:inset 0 2px 2px #0004,inset 0 0 0 1px #0003;
+ --nav-plastic:color-mix(in srgb,var(--card),var(--bg) 34%)
+}
+:root[data-skin=pixel] #nav{padding:5px 9px 9px;gap:6px;border-top:1px solid var(--line);background:var(--bg)}
+:root[data-skin=pixel] #nav button{
+ position:relative;gap:2px;background:var(--nav-plastic);color:var(--text);box-shadow:var(--nav-key);
+ border-radius:6px;font:700 clamp(12px,3.4vw,14px)/1.18 DM,sans-serif
+}
+:root[data-skin=pixel] #nav button>span{width:21px;height:21px}
+:root[data-skin=pixel] #nav button svg{width:19px;height:19px;stroke-width:2;stroke-linecap:square;stroke-linejoin:miter}
+:root[data-skin=pixel] #nav button.active{background:var(--lcd);color:var(--lcd-ink);box-shadow:var(--nav-well)}
+:root[data-skin=pixel] #nav button:active,:root[data-skin=pixel] #mini .icon:active,:root[data-skin=pixel] .tripDial button:active{transform:translateY(2px);opacity:1;box-shadow:var(--nav-well)}
+:root[data-skin=pixel] #mini{background:var(--bg);border-top:1px solid var(--line)}
+:root[data-skin=pixel] #mini .miniContent{padding:8px 10px 11px;gap:5px}
+:root[data-skin=pixel] #mini .miniContent>.row{padding:4px 7px 4px 4px;gap:9px;background:var(--lcd);color:var(--lcd-ink);border-radius:5px;box-shadow:var(--nav-well)}
+:root[data-skin=pixel] #mini .miniContent .cover{width:40px;border-radius:2px}
+:root[data-skin=pixel] #mini .miniContent b{font:700 15px/1.3 var(--instrument);letter-spacing:-.04em}
+:root[data-skin=pixel] #mini .miniContent small{font:400 13px/1.28 var(--instrument);letter-spacing:-.045em;color:inherit}
+:root[data-skin=pixel] #mini .miniContent>.icon{box-shadow:var(--nav-key);background:var(--card);border-radius:50%}
+:root[data-skin=pixel] #mini .miniContent>[data-a=toggle]{background:#b3164b;color:white}
+:root[data-skin=pixel] #mini .miniContent>[data-a=queue]{background:transparent;box-shadow:none}
+:root[data-skin=pixel] #mini #miniprogress{height:4px;bottom:1px;background:var(--accent);mask-image:repeating-linear-gradient(90deg,black 0 10px,transparent 10px 12px)}
+:root[data-skin=pixel] #sheet{border-radius:14px 14px 0 0;background:var(--panel)}
+:root[data-skin=pixel] #sheet .sheethead h2{font:400 clamp(17px,4.9vw,21px)/1.45 var(--display);letter-spacing:0}
+:root[data-skin=pixel] #sheet .sheethead .icon{background:var(--card);color:var(--text);box-shadow:var(--nav-key);border-radius:50%}
+:root[data-skin=pixel] #sheet .queueSummary{padding:11px;background:var(--lcd);color:var(--lcd-ink);box-shadow:var(--nav-well);border-radius:5px;font:400 14px/1.32 var(--instrument);letter-spacing:-.04em}
+:root[data-skin=pixel] #sheet .queueSummary span{color:inherit}
+:root[data-skin=pixel] #sheet .lineup .track{position:relative;border-radius:4px;padding-inline:5px;border-bottom:1px solid var(--line)}
+:root[data-skin=pixel] #sheet .lineup .track .cover{width:42px;border-radius:3px}
+:root[data-skin=pixel] #sheet .lineup .track b{font:700 15px/1.3 var(--instrument);letter-spacing:-.05em}
+:root[data-skin=pixel] #sheet .lineup .track.current:not(.gMoving){background:var(--lcd);box-shadow:var(--nav-well);color:var(--lcd-ink)}
+:root[data-skin=pixel] #sheet .lineup .track.current:not(.gMoving) :is(b,small,.icon,.tint),
+:root[data-skin=pixel] #sheet .lineup .track.current:not(.gMoving) .row[data-duration]:after{color:var(--lcd-ink)}
+:root[data-skin=pixel] #main .tripPage h1{font:400 clamp(18px,5.8vw,25px)/1.45 var(--display);letter-spacing:0}
+:root[data-skin=pixel] .tripPage :is(.tripHours,.tripJob){background:var(--card);border-radius:9px 9px 23px 9px;padding:12px;box-shadow:var(--nav-well)}
+:root[data-skin=pixel] .tripPage .tripLength>span{gap:4px;font:400 15px/1.25 var(--instrument);color:var(--lcd-ink);background:var(--lcd);padding-block:9px;box-shadow:var(--nav-well);border-radius:4px}
+:root[data-skin=pixel] .tripPage .tripLength b{font:400 clamp(23px,7.5vw,34px)/1.45 var(--display);letter-spacing:-.02em}
+:root[data-skin=pixel] .tripPage .tripLength svg{color:inherit;width:15px}
+:root[data-skin=pixel] .tripPage .tripDial{gap:10px}
+:root[data-skin=pixel] .tripPage .tripDial button{background:#b3164b;color:white;box-shadow:var(--nav-key);border:0}
+:root[data-skin=pixel] .tripPage .tripScale{--program-info:var(--text)}
+:root[data-skin=pixel] .tripPage .tripScale input::-webkit-slider-thumb{border-radius:4px;background:#b3164b;box-shadow:var(--nav-key)}
+:root[data-skin=pixel] .tripPage :is(select,.primary,.secondary,.tripCadence .segment,.tripCadence .segment button){border-radius:6px}
+:root[data-skin=pixel] .tripPage .tripCadence .segment button.selected{background:var(--lcd);color:var(--lcd-ink);box-shadow:var(--nav-well)}
+:root[data-skin=pixel] .tripPage .tripStats b{font:700 17px/1.35 var(--instrument)}
+:root[data-skin=pixel] .tripPage .tripSaved{background:var(--panel);border-radius:10px}
+:root[data-skin=pixel] .tripPage :is(.tripSaved h3,.tripJob h2){font:700 18px/1.3 var(--instrument);letter-spacing:-.045em}
+:root[data-skin=pixel] .tripPage .tripReport{border:none;background:var(--lcd);box-shadow:var(--nav-well);color:var(--lcd-ink);padding:12px;border-radius:4px}
+:root[data-skin=pixel] .tripPage .tripReport :is(svg,b){color:inherit}
+:root[data-skin=pixel] .tripPage .tripTape{background:var(--card);border-radius:5px}
+:root[data-skin=pixel] #tripBar{background:var(--lcd);color:var(--lcd-ink);box-shadow:var(--nav-well)}
+:root[data-skin=pixel] #tripBar button{font:400 14px/1.25 var(--instrument);letter-spacing:-.03em}
+
+/* Linde. Los medallones indican la sección activa, la pista en curso
+   y la duración elegida para el viaje. */
+:root[data-skin=linde]{--nav-gilt:color-mix(in srgb,var(--leaf) 55%,var(--line))}
+:root[data-skin=linde] #nav{background:var(--bg);padding:0 5px;gap:0;border-top:1px solid var(--line)}
+:root[data-skin=linde] #nav button{font:700 clamp(16px,4.3vw,19px)/1.1 var(--display);letter-spacing:0;gap:3px}
+:root[data-skin=linde] #nav button>span{width:30px;height:30px;border-radius:50%}
+:root[data-skin=linde] #nav button svg{width:19px;height:19px;stroke-width:1.65}
+:root[data-skin=linde] #nav button.active>span{background:var(--accent);color:var(--on-accent);outline:1px solid var(--nav-gilt);outline-offset:2px}
+:root[data-skin=linde] #mini{margin:0 var(--p);background:none;border-top:1px solid var(--line)}
+:root[data-skin=linde] #mini .miniContent{padding:9px 0 10px}
+:root[data-skin=linde] #mini .miniContent>.row{padding:4px;gap:16px}
+:root[data-skin=linde] #mini .miniContent .cover{width:43px;border-radius:50%;outline:1px solid var(--nav-gilt);outline-offset:3px}
+:root[data-skin=linde] #mini .miniContent b{font:700 21px/1.15 var(--display);letter-spacing:-.015em}
+:root[data-skin=linde] #mini .miniContent small{font:italic 400 14px/1.32 var(--editorial);letter-spacing:-.015em}
+:root[data-skin=linde] #mini .miniContent>[data-a=toggle]{color:var(--accent);border:1px solid var(--nav-gilt)}
+:root[data-skin=linde] #mini .miniContent>[data-a=toggle] svg{width:21px;height:21px}
+:root[data-skin=linde] #mini #miniprogress{bottom:2px;height:2px}
+:root[data-skin=linde] #sheet{border-radius:0;border-top:1px solid var(--nav-gilt)}
+:root[data-skin=linde] #sheet .sheethead{border:0;margin:0;padding-inline:0}
+:root[data-skin=linde] #sheet .sheethead h2{font:700 32px/1.1 var(--display);letter-spacing:-.01em}
+:root[data-skin=linde] #sheet .sheethead .icon{color:var(--accent);background:none}
+:root[data-skin=linde] #sheet .sectionName{font:italic 400 17px/1.27 var(--editorial);text-transform:none;letter-spacing:-.01em;color:var(--leaf)}
+:root[data-skin=linde] #sheet .queueSummary{font:italic 400 15px/1.3 var(--editorial);padding-bottom:16px;border-bottom:1px solid var(--nav-gilt)}
+:root[data-skin=linde] #sheet .queueSummary strong{font-weight:400;color:var(--leaf)}
+:root[data-skin=linde] #sheet .lineup .track{min-height:75px;border-bottom:1px solid var(--line)}
+:root[data-skin=linde] #sheet .lineup .track .row{padding-left:4px;gap:15px}
+:root[data-skin=linde] #sheet .lineup .track .cover{border-radius:50%}
+:root[data-skin=linde] #sheet .lineup .track b{font:700 20px/1.19 var(--display);letter-spacing:-.015em}
+:root[data-skin=linde] #sheet .lineup .track small{font:italic 400 14px/1.42 var(--editorial)}
+:root[data-skin=linde] #sheet .lineup .track.current:not(.gMoving){background:none}
+:root[data-skin=linde] #sheet .lineup .track.current .cover{outline:1px solid var(--accent);outline-offset:3px}
+:root[data-skin=linde] .tripPage h1{font:700 clamp(30px,8.9vw,43px)/1.15 var(--display);letter-spacing:-.035em;text-align:center}
+:root[data-skin=linde] .tripPage>.subtitle{font:italic 400 16px/1.3 var(--editorial);text-align:center}
+:root[data-skin=linde] .tripPage .tripHours{border-bottom:1px solid var(--line);padding-top:4px}
+:root[data-skin=linde] .tripPage .tripDial{justify-content:center;gap:clamp(14px,6vw,34px);margin-bottom:12px}
+:root[data-skin=linde] .tripPage .tripLength{
+ flex:0 0 auto;width:105px;aspect-ratio:1;display:grid;place-items:center;
+ background:var(--panel);border:1px solid var(--nav-gilt);border-radius:50%;outline:1px solid var(--line);outline-offset:3px
+}
+:root[data-skin=linde] .tripPage .tripLength>span{display:grid;justify-items:center;gap:0;font:italic 400 16px/1.18 var(--editorial)}
+:root[data-skin=linde] .tripPage .tripLength b{font:700 46px/.98 var(--display);color:var(--leaf)}
+:root[data-skin=linde] .tripPage .tripLength svg{height:15px}
+:root[data-skin=linde] .tripPage .tripDial .icon{border:0;background:none;color:var(--accent)}
+:root[data-skin=linde] .tripPage .tripScale input::-webkit-slider-runnable-track{height:2px}
+:root[data-skin=linde] .tripPage .tripScale input::-webkit-slider-thumb{width:14px;height:14px;margin-top:-6px;border-radius:0;transform:rotate(45deg);box-shadow:none}
+:root[data-skin=linde] .tripPage .tripScale span{font:400 13px/1.27 var(--editorial)}
+:root[data-skin=linde] .tripPage :is(.tripCadence h3,.tripOptions>.between b,.tripOptions>.between label){font:700 21px/1.23 var(--display)}
+:root[data-skin=linde] .tripPage :is(.segment,.segment button,.primary,.secondary,select){border-radius:3px}
+:root[data-skin=linde] .tripPage .tripStats b{font-size:21px}
+:root[data-skin=linde] .tripPage :is(.tripSaved,.tripJob){background:none;border:none;border-block:1px solid var(--nav-gilt);padding-inline:0;box-shadow:none;border-radius:0}
+:root[data-skin=linde] .tripPage :is(.tripSaved h3,.tripJob h2){font:700 25px/1.2 var(--display);letter-spacing:-.01em}
+:root[data-skin=linde] .tripPage .tripTape{background:none;border:1px solid var(--nav-gilt);border-radius:50%}
+:root[data-skin=linde] .tripPage .tripTape svg{color:var(--accent)}
+:root[data-skin=linde] .tripPage .tripMeta{font:italic 400 15px/1.3 var(--editorial)}
+:root[data-skin=linde] #tripBar{background:var(--panel);border-bottom:1px solid var(--nav-gilt)}
+:root[data-skin=linde] #tripBar button{font:700 18px/1.15 var(--display)}
+
+@media (max-width:379px){
+ :root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) #sheet .lineup .track .row{gap:8px}
+ :root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) #sheet .lineup .track .cover{width:44px}
+ :root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) #mini .miniContent>.row{gap:8px;margin-right:5px}
+ :root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) .tripPage .tripCadence .segment button{font-size:13px}
+ :root[data-skin=cyber] #sheet .lineup .track .row:before{display:none}
+ :root[data-skin=cyber] #mini .miniContent .cover{width:53px}
+ :root[data-skin=brisa] #mini{margin-inline:6px}
+ :root[data-skin=brisa] #mini .miniContent .cover{width:42px}
+ :root[data-skin=pixel] #nav{padding-inline:6px;gap:4px}
+ :root[data-skin=pixel] .tripPage .tripLength svg{width:13px}
+ :root[data-skin=pixel] #mini .miniContent{gap:2px;padding-inline:6px}
+ :root[data-skin=pixel] #mini .miniContent .cover{width:36px}
+ :root[data-skin=pixel] .tripPage .tripDial{gap:5px}
+ :root[data-skin=linde] #mini{margin-inline:9px}
+ :root[data-skin=linde] #mini .miniContent>.row{gap:11px}
+}
+@media (min-width:550px){
+ :root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) .tripPage .tripBuilder{column-gap:22px}
+ :root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) .tripPage .tripHours{margin-top:14px}
+ :root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) .tripPage .tripDial{gap:14px}
+ :root[data-skin=cyber] .tripPage .tripLength>span{justify-content:center}
+ :root[data-skin=linde] .tripPage .tripLength{flex:0 0 105px;margin-inline:calc(50% - 53px)}
+ :root[data-skin=linde] .tripPage .tripHours{padding-top:8px}
+ :root[data-skin=pixel] #nav button,:root[data-skin=brisa] #nav button,:root[data-skin=linde] #nav button{gap:8px}
+}
+@media (max-height:700px){
+ :root[data-skin=pixel] #nav{padding-block:3px 6px}
+ :root[data-skin=linde] #nav button>span{height:26px;width:26px}
+ :root[data-skin=linde] #nav button{gap:2px}
+}
+@media (orientation:landscape) and (max-height:550px){
+ :root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) #nav button{gap:8px}
+ :root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) #mini .miniContent{padding-block:4px 6px}
+ :root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) #mini .miniContent .cover{width:40px}
+ :root[data-skin=cyber] #nav button{align-items:center;justify-content:flex-start;flex-direction:row;padding-inline:12px 4px}
+ :root[data-skin=cyber] #nav .active>span:after{display:none}
+ :root[data-skin=cyber] #nav button{font-size:clamp(16px,3.4vw,23px)}
+ :root[data-skin=cyber] #mini .miniContent{padding-block:0 3px}
+ :root[data-skin=cyber] #mini .miniContent .cover{width:48px}
+ :root[data-skin=pixel] #nav{padding-block:0 1px}
+ :root[data-skin=brisa] #mini{margin-block:0}
+}
+
+/* Salida de audio. El interior de la pantalla se rellena únicamente
+   cuando el receptor ha confirmado la conexión. */
+#main .radio header #routeButton{width:44px;height:44px}
+#main .radio header #routeButton svg{width:22px;height:22px}
+#main .radio header #routeButton.active{color:var(--accent)}
+.castFill{display:none}
+#routeButton[data-status=connected] .castFill,#routeConnected.linked .castFill{display:block}
+#main .radio header .tripBadge{min-width:44px;min-height:44px;justify-content:center}
+@media (max-width:430px){
+ #main .radio header .tripBadge svg{display:none}
+ #main .radio header:has(.tripBadge) .sessionMood{display:none}
+}
+@media (max-width:380px){
+ #main .radio header:has(.tripBadge) .brand>svg,
+ #main .radio header:has(.sessionMood:not([hidden])) .brand>svg{display:none}
+ #main .radio header:has(#tripWork .tripBadge) .brand{font-size:clamp(20px,6.55vw,24px);gap:2px}
+}
+@media(max-width:359px){
+ #main .radio header:has(.sessionMood:not([hidden])){gap:0}
+ #main .radio header .sessionMood{margin:0}
+ #main .radio header:has(.sessionMood:not([hidden])) .brand{font-size:20px;gap:2px}
+}
+#routePicker{padding-bottom:3px}
+#sheet:has(>#routePicker,>.streamStore,>.storageView,>#clearCheck) .sheethead .icon{width:44px;height:44px}
+#routeLocal{padding:0 0 12px;border-bottom:1px solid var(--line);margin:0 0 12px}
+#routeLocal button,#routeList button{
+ display:flex;align-items:center;justify-content:flex-start;gap:14px;width:100%;
+ min-height:57px;padding:10px 1px;text-align:left;line-height:1.35
+}
+#routeLocal button>span,#routeList button>b,#routeDevice{flex:1;min-width:0;overflow-wrap:anywhere}
+#routeLocal b,#routeList b{font-size:16px;font-weight:630}
+#routeLocal button>svg:first-child,#routeList button>svg:first-child{color:var(--accent);height:22px;width:22px}
+#routeLocal button>svg:last-child,#routeList button>svg:last-child{color:var(--muted);width:18px;height:18px}
+#routeLocal small{display:block;color:var(--muted);margin-top:3px;font-size:13px;line-height:1.4}
+#routeSearch h3{font:700 20px/1.2 var(--display);letter-spacing:-.015em}
+#routeScan{color:var(--accent);min-height:44px;gap:7px;padding:0 3px 0 6px;font:650 14px/1.3 DM,sans-serif}
+#routeScan:disabled{color:var(--muted);opacity:1}
+#routeScan svg{width:18px;height:18px}
+#routeMode{margin-top:5px}
+#routeMode button{height:auto;min-height:44px;min-width:0;padding:4px;line-height:1.28;overflow-wrap:anywhere}
+#routeMode button:first-child{flex-grow:1.26}
+#routeMode button.selected{font-weight:700}
+:root[data-skin=cyber] #routeMode,:root[data-skin=cyber] #routeMode button{border-radius:0}
+:root[data-skin=cyber] #routeMode button.selected{background:var(--accent);color:var(--on-accent)}
+:root[data-skin=brisa] #routeMode,:root[data-skin=brisa] #routeMode button{border-radius:22px}
+:root[data-skin=pixel] #routeMode,:root[data-skin=pixel] #routeMode button{border-radius:6px}
+:root[data-skin=pixel] #routeMode button.selected{background:var(--lcd);color:var(--lcd-ink);box-shadow:var(--nav-well)}
+:root[data-skin=linde] #routeMode,:root[data-skin=linde] #routeMode button{border-radius:3px}
+:root[data-skin=linde] #routeMode button.selected{color:var(--accent);background:var(--tint);box-shadow:inset 0 -2px currentcolor}
+#routeList:not(:empty){border-top:1px solid var(--line);margin-top:12px}
+#routeList>button+button{border-top:1px solid var(--line)}
+#routeConnected{display:flex;gap:14px;align-items:center;padding-block:10px 3px;color:var(--accent)}
+#routeConnected svg{width:30px;height:30px;flex:none}
+#routeConnected span{min-width:0}
+#routeKind{display:block;color:var(--muted);font-size:13px;margin-bottom:3px}
+#routeDevice{font-size:21px;line-height:1.23;letter-spacing:-.035em}
+#sheet #routePicker p{font-size:14px;line-height:1.46;overflow-wrap:anywhere}
+#sheet #routeStatus{margin-top:9px;color:var(--text)}
+#sheet #routeHelp{margin-top:5px}
+#sheet #routeInfo{margin-top:9px}
+@media(min-width:560px) and (max-height:530px){
+ #routePicker{display:flex;gap:18px;align-items:flex-start}
+ #routeLocal{flex:.84;min-width:0;margin:0;padding-right:16px;border:0;border-right:1px solid var(--line)}
+ #routeCast{flex:1;min-width:0}
+ #routeLocal button{gap:9px}
+ #sheet[data-dialog=audioRoute] .sheethead{padding-block:3px;margin-bottom:6px}
+ #sheet #routePicker p{font-size:13px;line-height:1.35}
+ #routeList:not(:empty),#sheet #routeInfo,#routeRetry,#routeDisconnect{margin-top:6px}
+}
+#routeRetry,#routeDisconnect{margin-top:20px;min-height:48px}
+#routeRetry:not([hidden])+#routeDisconnect{display:flex;width:100%;margin-top:5px;align-items:center;justify-content:center;color:var(--text);font-weight:620}
+#routeButton[data-status=waiting]{position:relative}
+#routeButton[data-status=waiting]::after{content:"";position:absolute;top:8px;right:5px;width:7px;height:7px;border-radius:50%;background:var(--accent)}
+:root[data-skin=cyber] #routeSearch h3{font:400 25px/1.15 var(--display);letter-spacing:0}
+:root[data-skin=brisa] #routeSearch h3{font:italic 400 22px/1.25 var(--editorial)}
+:root[data-skin=pixel] #routeSearch h3{font:400 clamp(13px,3.6vw,18px)/1.42 var(--display);letter-spacing:0}
+:root[data-skin=linde] #routeSearch h3{font:700 23px/1.2 var(--display)}
+#sheet :is(#routeDisconnect,#routeRetry){border-radius:var(--round,14px)}
+@media(prefers-reduced-motion:no-preference){
+ #routeScan:disabled svg{animation:spin 1.6s linear infinite}
+ #routeButton[data-status=connecting] svg,#routeConnected:not(.linked,.waiting) svg{animation:routePulse 1.2s ease-in-out infinite alternate}
+ @keyframes routePulse{from{opacity:.5}to{opacity:1}}
+}
+
+/* Las áreas del medidor se corresponden con el desglose que las sigue.
+   Todas las cifras se pueden leer también sin distinguir los colores. */
+#sheet :is(.streamStore,.streamLoad,.storageView,#clearCheck) p{font-size:14px;line-height:1.45}
+#sheet .streamStore .prefSwitch{min-height:44px;padding:0;gap:15px}
+#sheet .streamStore .prefSwitch b{font-size:17px;font-weight:650}
+#sheet .streamStore .toggle{position:relative}
+#sheet .streamStore .toggle:after{content:'';position:absolute;inset:-8px 0}
+#sheet .streamStore .between{gap:10px}
+#sheet .streamStore #cacheHelp{margin:5px 0}
+#sheet #streamLimit .between{margin-top:15px}
+#sheet #streamLimit select{width:auto;max-width:60%;min-height:44px;padding:8px 12px}
+#sheet #streamLimit label{margin:0;font-size:15px}
+#sheet #limitNote{margin:8px 0 1px}
+#sheet .streamStore summary,.storageView summary{
+ display:flex;align-items:center;min-height:44px;list-style:none;cursor:pointer;touch-action:manipulation
+}
+#sheet .streamStore summary::-webkit-details-marker,.storageView summary::-webkit-details-marker{display:none}
+#sheet .streamStore summary{gap:10px;color:var(--text);font-size:14px;font-weight:600}
+#sheet .streamStore summary:after{content:'';width:7px;height:7px;transform:rotate(45deg);border-right:2px solid;border-bottom:2px solid;margin:-4px 0 0}
+#sheet .streamStore details[open] summary:after{transform:rotate(225deg);margin:4px 0 0}
+#sheet .streamStore details p{margin-bottom:12px}
+#sheet :is(.clearStreams,.storageLink,#diskRefresh){min-height:44px;font-size:14px;line-height:1.2;font-weight:650;color:var(--accent)}
+#sheet :is(.clearStreams,.storageLink,#diskRefresh) svg{width:18px;height:18px}
+#sheet .cacheCount{flex-wrap:wrap;gap:0 8px;margin-top:8px;font-size:14px;font-weight:620;font-variant-numeric:tabular-nums}
+#sheet .cacheCount span{padding-block:8px}
+#sheet .cacheCount+.storageLink{display:flex;justify-content:space-between;width:100%}
+#sheet #connectionStatus:empty{display:none}
+#sheet #connectionStatus{color:var(--accent);font-weight:600}
+#sheet .streamLoad{border-top:1px solid var(--line);margin-top:14px;padding-top:16px}
+#sheet .streamLoad label{margin:0 0 10px;font-size:15px}
+#sheet .streamLoad p{margin-top:9px}
+#sheet .streamLoad .mixNote{font-size:14px}
+.storageView{--disk-music:var(--accent);--disk-models:#80c8ee;--disk-app:#caa3e5;--disk-more:#bdb6a1;font-variant-numeric:tabular-nums}
+:root[data-theme=light] .storageView{--disk-models:#326182;--disk-app:#7d5685;--disk-more:#74684d}
+:root:is([data-skin=brisa],[data-skin=prisma]) .storageView{--disk-models:var(--poppy,#d69b60);--disk-app:#76b796}
+.storageView>.between{gap:12px}
+#diskStatus{color:var(--muted);font-size:14px;line-height:1.3}
+.diskTotal{display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 9px;margin:8px 0 4px}
+.diskTotal b{font:700 clamp(34px,10.5vw,48px)/1.14 var(--display);letter-spacing:-.025em;color:var(--text)}
+.diskBar{display:flex;gap:2px;height:14px;overflow:hidden;border-radius:4px;margin:18px 0 11px}
+.diskBar i{flex:0 0 0}
+.disk-music{background:var(--disk-music)}
+.disk-models{background:var(--disk-models)}
+.disk-app{background:var(--disk-app)}
+.disk-more{background:var(--disk-more)}
+.storageView summary{gap:10px;min-height:54px;padding:7px 0;font-size:16px}
+.storageView details{border-bottom:1px solid var(--line)}
+.storageView summary i{width:10px;height:10px;border-radius:2px;flex:none}
+.storageView summary b{flex:1;line-height:1.25}
+.storageView summary strong{font-size:15px;font-weight:550}
+.storageView summary svg{width:16px;height:16px;color:var(--muted)}
+.storageView details[open] summary svg{transform:rotate(180deg)}
+.storageView dl{display:grid;gap:11px;margin:0 0 14px;padding-left:20px;font-size:14px;color:var(--muted)}
+.storageView dl div{display:flex;gap:12px;justify-content:space-between;line-height:1.32}
+.storageView dt{min-width:0;overflow-wrap:anywhere}
+.storageView dd{margin:0;white-space:nowrap;color:var(--text)}
+#sheet .storageView .clearStreams{margin:-5px 0 9px 20px}
+#sheet .storageView details:last-of-type+p{margin-top:16px}
+#sheet #clearCheck p{color:var(--text);margin-bottom:17px}
+#clearCheck button{margin-top:9px;min-height:46px}
+:root[data-skin=surco] .diskTotal b,:root[data-skin=brisa] .diskTotal b{font:italic 400 clamp(32px,9vw,45px)/1.25 var(--editorial)}
+:root[data-skin=cinta] .diskTotal b{font:400 clamp(28px,8vw,36px)/1.28 var(--instrument)}
+:root[data-skin=pixel] .diskTotal b{font:400 clamp(21px,6.5vw,27px)/1.38 var(--display);letter-spacing:0}
+:root[data-skin=pixel] .diskTotal{padding:10px 12px;background:var(--lcd);color:var(--lcd-ink);box-shadow:var(--nav-well);border-radius:4px;margin-bottom:8px}
+:root[data-skin=pixel] .diskTotal b{color:inherit}
+:root:is([data-skin=cyber],[data-skin=pulso]) .diskBar{border-radius:0}
+:root[data-skin=cyber] .storageView summary b{font:700 19px/1.12 var(--condensed);text-transform:uppercase;letter-spacing:0}
+:root[data-skin=brisa] .storageView summary b{font:700 16px/1.25 var(--friendly)}
+:root[data-skin=linde] .storageView summary b{font:700 20px/1.15 var(--display)}
+:root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) #sheet :is(.streamStore select,.streamLoad select,.streamLoad .mixNote,.streamLoad+.primary,#clearCheck button){border-radius:var(--round)}
