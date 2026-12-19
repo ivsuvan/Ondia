@@ -36,9 +36,17 @@ Ondia usa la pantalla y los mandos de Android Auto con la sesión multimedia del
 
 Si instalas el APK directamente y Ondia no aparece, consulta las [instrucciones de Google para probar aplicaciones multimedia en Android Auto](https://developer.android.com/training/cars/testing#unknown-sources).
 
+## Copias de seguridad
+
+Busca «copia» en **Ajustes**. En **Copia de seguridad**, elige **Exportar copia** y escribe dos veces una contraseña de ocho caracteres o más. Guarda el archivo `.ondia` y la contraseña por separado. Sin la contraseña no podrás recuperar el contenido. Este archivo contiene credenciales privadas. Mantenlo fuera del repositorio. La aplicación cifra la copia localmente con AES-256-GCM. El límite de cada archivo es de 32 MiB.
+
+En el otro dispositivo, elige **Importar copia**, selecciona el archivo, introduce la contraseña y revisa el resumen antes de confirmar. Importa solo copias de confianza. La restauración sustituye los favoritos, las listas, la cola y la configuración compatible. Incluye las fuentes, las claves de los proveedores, el DJ y las preferencias de reproducción. Los ajustes exclusivos de cada aplicación se recuperan en la misma plataforma.
+
+La copia incluye referencias a las canciones. Vuelve a dar acceso a la música local si cambias de equipo. Los archivos de audio, las sesiones descargadas, las muestras de voz, los modelos y las cachés se quedan en el dispositivo de origen.
+
 ## Compilar
 
-Este repositorio reúne los proyectos de Android y macOS y un servidor Python opcional. Los comandos de cada apartado parten de la raíz del repositorio. Usa Python 3.10 o posterior para preparar las dependencias.
+Este repositorio reúne los proyectos de Android y macOS y un servidor Python opcional. Los comandos de cada apartado parten de la raíz del repositorio. Usa Python 3.10 o posterior para preparar las dependencias. Si descargaste los archivos desde GitHub, puedes ejecutar los scripts con `bash` y el lanzador de Gradle con `sh gradlew` aunque el archivo no tenga permiso de ejecución.
 
 ### Android 8 o posterior
 

@@ -1,3 +1,5 @@
+# Copias personales de Ondia
+*.ondia
 # Archivos locales de desarrollo y compilación
 .DS_Store
 .idea/
