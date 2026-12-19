@@ -2,6 +2,13 @@
 
 Ondia convierte tu colección de música en una emisora de radio. Elige un disco, deja que el DJ monte una tanda o prepara varias horas de música para un viaje. Puedes escuchar tus archivos sin una cuenta de Ondia ni una clave de IA.
 
+## Descargas
+
+- **[Descargar para Android](https://github.com/ivsuvan/Ondia/releases/download/v1.26.0/Ondia-1.26-universal.apk)** · APK universal 1.26 para Android 8 o posterior.
+- **[Descargar para Mac](https://github.com/ivsuvan/Ondia/releases/download/v1.26.0/Ondia-Mac-1.16-arm64.zip)** · ZIP 1.16 para Apple Silicon con macOS 13 o posterior. [Cómo instalarlo](Mac/README.md#primera-escucha).
+
+[Ver todas las versiones y notas de publicación](https://github.com/ivsuvan/Ondia/releases)
+
 ![Ondia en un móvil horizontal, un plegable y una tablet](docs/pantallas.png)
 
 ## Primera escucha
