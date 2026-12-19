@@ -1,28 +1,32 @@
-# Pruebas de Ondia 1.22
+# Pruebas de Ondia 1.26
 
 Los ensayos locales usan semillas fijas. Comprueban la programación y los géneros, la alternancia de artistas, la memoria del DJ, los intervalos, la política de búsqueda, el análisis de muestras PCM, los reintentos, los datos de las notificaciones y el paquete de voces. Las pruebas del diálogo con OpenAI utilizan eventos simulados. Las pruebas de la actividad comprueban decisiones, información y cadencia de publicación. La confirmación visual de la actividad nativa exige un dispositivo compatible con Android 16 o posterior. El panel de controles de Ondia se puede probar en versiones anteriores. TestBooth recorre sesiones completas y comprueba la variedad de duraciones. TestAirtime comprueba el efecto de interrumpir una locución y TestProsody verifica el fraseo, los silencios y la mezcla de señales.
 
-Desde la raíz del proyecto, en macOS o Linux, utiliza JDK 17 y Android SDK 36. La primera compilación descarga las dependencias de Gradle y genera los recursos de Android. La prueba JVM usa la implementación completa de org.json antes que la del SDK. Este ejemplo descarga los tres JAR para las pruebas a una carpeta temporal.
+Desde la raíz del proyecto, en macOS o Linux, utiliza JDK 17, Node.js 24 y Android SDK 36. La primera compilación descarga las dependencias de Gradle y genera los recursos de Android. La prueba JVM usa la implementación completa de org.json antes que la del SDK. Este ejemplo descarga cuatro JAR para las pruebas a una carpeta temporal.
 
 ```sh
 set -eu
 python3 extras/fetch_sherpa.py
-./gradlew :app:assembleDebug
+sh gradlew :app:assembleDebug
 OUT="$(mktemp -d)"
 MAVEN="https://repo.maven.apache.org/maven2"
 curl -fsSL "$MAVEN/org/json/json/20250517/json-20250517.jar" -o "$OUT/json.jar"
 curl -fsSL "$MAVEN/com/neovisionaries/nv-websocket-client/2.14/nv-websocket-client-2.14.jar" -o "$OUT/ws.jar"
 curl -fsSL "$MAVEN/org/jetbrains/kotlin/kotlin-stdlib/1.9.24/kotlin-stdlib-1.9.24.jar" -o "$OUT/kotlin.jar"
+curl -fsSL "$MAVEN/de/sciss/jump3r/1.0.5/jump3r-1.0.5.jar" -o "$OUT/jump3r.jar"
 unzip -p app/libs/sherpa-onnx-1.12.20.aar classes.jar > "$OUT/sherpa.jar"
 R_JAR="$(find app/build/intermediates -path '*/debug/*' -name R.jar -print | head -1)"
 test -f "$R_JAR"
-CP="$OUT/json.jar:$OUT/ws.jar:$OUT/kotlin.jar:$OUT/sherpa.jar:$R_JAR:$ANDROID_HOME/platforms/android-36/android.jar"
+CP="$OUT/json.jar:$OUT/ws.jar:$OUT/kotlin.jar:$OUT/sherpa.jar:$OUT/jump3r.jar:$R_JAR:$ANDROID_HOME/platforms/android-36/android.jar"
 find app/src/main/java extras/test-dj -name '*.java' -print > "$OUT/src.txt"
 javac --release 8 -proc:none -encoding UTF-8 -cp "$CP" -d "$OUT" @"$OUT/src.txt"
 for src in extras/test-dj/Test*.java; do
   name="$(basename "$src" .java)"
   java -cp "$OUT:$CP" "es.ivsu.ondia.$name"
 done
+bash extras/test-auto/run.sh "$OUT/json.jar"
+bash extras/test-backup-codec/run.sh
+bash extras/test-backup-android/run.sh "$OUT/json.jar"
 python3 extras/test-mix/run.py "$OUT/json.jar"
 python3 extras/test-session/run.py "$OUT/json.jar"
 bash extras/test-stream-cache/run.sh "$OUT/json.jar"
