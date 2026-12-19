@@ -317,7 +317,8 @@
      const img=incoming.querySelector('img');if(img)img.loading='eager';
      Object.assign(incoming.style,{left:left+'px',top:top+'px',width:width+'px',height:height+'px'});
      holder.append(incoming);
-     label.replaceChildren(...origin.map((node,i)=>{
+     label.textContent='';
+     label.append(...origin.map((node,i)=>{
        const copy=node.cloneNode(false);
        copy.classList.remove('overlong','gOrigin','marquee','songViewport');
        copy.removeAttribute('style');copy.removeAttribute('title');

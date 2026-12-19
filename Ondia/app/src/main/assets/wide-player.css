@@ -273,3 +273,23 @@
   :root[data-skin=prisma] body #main>.radio{max-width:none;--p:clamp(40px,10cqw,170px)}
   :root[data-skin=pulso] body #main>.radio{--rail:clamp(76px,10.5cqw,116px);column-gap:clamp(12px,2cqw,24px)}
 }
+
+/* WebView sin unidades de contenedor. La portada necesita dos dimensiones
+   explícitas porque su imagen está posicionada fuera del flujo. */
+@supports not (width:1cqw) {
+  :root[data-skin] body #main>.radio {
+    --head:48px;--key:50px;--gap:5px;--dj:52px;
+    --cover-side:min(76vw,max(96px,calc(100vh - 452px)),420px)
+  }
+  :root[data-skin] body #main>.radio>.hero:not(.gCover) {
+    width:var(--cover-side);height:var(--cover-side)
+  }
+  :root[data-skin=classic] #main .radio .hero .stackPlace {display:none}
+  @media (min-width:560px) and (min-aspect-ratio:83/100), (max-width:559px) and (orientation:landscape) {
+    :root[data-skin] body #main>.radio {
+      --wp-pad:12px;--wp-gutter:16px;--wp-top:44px;--wp-meta:44px;
+      --wp-dock:44px;--wp-foot:48px;--wp-rest:0px;--wp-title:21px;--wp-artist:15px;
+      --cover-side:min(36vw,max(96px,calc(100vh - 172px)),460px)
+    }
+  }
+}

@@ -7,7 +7,7 @@
    '.htitle h1', '.dockArt .info > b', '#track-title', '.srow .info > b',
    '.modalSong .info > b', '.ol-meta strong', '.tempoPair .info > small',
    '.radio .marquee', '.miniContent .grow > b', '.ly-title', '.sheetCover .grow > b',
-   '.track :is([data-a=select],[data-a=jump]) .grow > b', '.tripJob > .ellipsis', '.tapeName > b',
+   '.track [data-a=select] .grow > b', '.track [data-a=jump] .grow > b', '.tripJob > .ellipsis', '.tapeName > b',
    '[data-a=tripTurn] .grow > b', '.beatMeter > div > .ellipsis', '.panelInfo .grow > .ellipsis'
  ].join(',');
  const blocked = '.mixWheel,.wheelIn,.wheelOut,.gSliding,.gSong,.gCue';
@@ -45,7 +45,8 @@
        const span = document.createElement('span');
        span.className = 'songRun';
        span.textContent = el.textContent;
-       el.replaceChildren(span);
+       el.textContent = "";
+       el.appendChild(span);
      }
      el.firstElementChild.classList.add('songRun');
      el.classList.add('songViewport');
