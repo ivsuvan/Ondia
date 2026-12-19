@@ -17,7 +17,7 @@ def section(start, end):
 methods = [
     section('private void addValid(', 'private JSONObject current()'),
     section('private void updateQueue()', 'private void clearBlocks()'),
-    section('private void sendQueue()', 'private void addValid('),
+    section('private void sendQueue()', 'private void loadQueue('),
 ]
 actions = section('            case "shuffle":{', '            case "forgetKey":')
 probe = (base / 'Probe.java').read_text()
