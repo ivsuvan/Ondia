@@ -14,7 +14,7 @@ final class Net {
             URI uri = new URI(raw.trim());
             String host = uri.getHost(), path = uri.getRawPath();
             if(host==null || uri.getRawUserInfo()!=null || uri.getRawFragment()!=null ||
-               uri.getRawQuery()!=null || (path!=null && !path.equals("") && !path.equals("/")) ||
+               uri.getRawQuery()!=null || uri.getRawAuthority().endsWith(":") ||
                uri.getPort()>65535 || uri.getPort()==0) throw new Exception();
             if ("http".equals(uri.getScheme())) {
                 if(!host.matches("(?:10|127|192\\.168|172\\.(?:1[6-9]|2[0-9]|3[01]))\\..*") ||
@@ -22,7 +22,15 @@ final class Net {
                     throw new IOException("Usa HTTPS o una IP privada de tu red Wi-Fi para HTTP.");
                 for(String part:host.split("\\."))if(Integer.parseInt(part)>255 || (part.length()>1 && part.charAt(0)=='0'))throw new Exception();
             } else if(!"https".equals(uri.getScheme()))throw new Exception();
-            return uri.getScheme()+"://"+uri.getRawAuthority();
+            // Mac también admite un servidor tras un proxy HTTPS en una subruta.
+            if(path==null||path.equals("/"))path="";
+            if(!path.isEmpty()){
+                if(!"https".equals(uri.getScheme()) || path.length()>1024 ||
+                        !path.matches("(?:/[A-Za-z0-9._~-]+)+/?"))throw new IOException();
+                for(String part:path.split("/"))if(part.equals(".")||part.equals(".."))throw new IOException();
+                path=path.replaceFirst("/$","");
+            }
+            return uri.getScheme()+"://"+uri.getRawAuthority()+path;
         } catch(IOException e){throw e;}
           catch(Exception e){throw new IOException("Introduce una dirección completa, por ejemplo http://192.168.1.20:8787");}
     }

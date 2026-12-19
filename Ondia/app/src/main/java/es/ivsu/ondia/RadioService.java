@@ -865,20 +865,7 @@ public final class RadioService extends Service implements RadioDJ.Listener {
                 if(!canUse(store.options)){put(store.options,"engine","android");put(store.options,"voice","");}
                 dj.configure(djSettings());
                 lyrics.library(m,store.address,store.token);
-                JSONObject old=store.queue();shuffle=old.optBoolean("shuffle");repeat=old.optInt("repeat",1);
-                addValid(queue,old.optJSONArray("ids"));addValid(original,old.optJSONArray("original"));
-                if(old.optInt("planner")==2 && old.optJSONObject("blocks")!=null && old.optJSONArray("ids")!=null && old.optJSONArray("ids").length()==queue.size())
-                    blocks=old.optJSONObject("blocks");
-                if(queue.isEmpty())queue.addAll(m.keySet());
-                if(original.isEmpty())original.addAll(queue);
-                if(old.optJSONArray("ids")!=null&&old.optJSONArray("ids").length()==queue.size()){
-                    order.load(old.optJSONArray("pins"),queue.size());
-                    playlist=old.optString("playlist","");
-                    if(listTracks(store.shelves)==null)playlist="";
-                }
-                index=Math.max(0,Math.min(queue.size()-1,old.optInt("index",0)));
-                position=store.options.optBoolean("resumePosition",true)?store.position():0;duration=current().optInt("duration");
-                if(position>=duration)position=0;
+                loadQueue(m);
                 scanLevels(false);
                 ready=true;publishSource();hello();refreshPanel();if(playerPanel!=null && current()!=null)getArt(current());ui.post(tick);
             });
@@ -1020,10 +1007,36 @@ public final class RadioService extends Service implements RadioDJ.Listener {
     }
     private void saveQueue(){
         if(trip!=null){savePosition(position);sendQueue();return;}
+        store.saveQueue(queueSnapshot());sendQueue();
+    }
+    private JSONObject queueSnapshot(){
         JSONObject q=new JSONObject();put(q,"ids",new JSONArray(queue));put(q,"original",new JSONArray(original));
         put(q,"index",index);put(q,"repeat",repeat);put(q,"shuffle",shuffle);
         put(q,"pins",order.save());put(q,"playlist",playlist);
-        put(q,"planner",2);put(q,"blocks",blocks);store.saveQueue(q);sendQueue();
+        put(q,"planner",2);put(q,"blocks",blocks);return q;
+    }
+    private void loadQueue(Map<String,JSONObject> m){
+        JSONObject old=store.queue();shuffle=old.optBoolean("shuffle");repeat=old.optInt("repeat",1);
+        addValid(queue,old.optJSONArray("ids"));addValid(original,old.optJSONArray("original"));
+        if(old.optInt("planner")==2 && old.optJSONObject("blocks")!=null && old.optJSONArray("ids")!=null && old.optJSONArray("ids").length()==queue.size())
+            blocks=old.optJSONObject("blocks");
+        if(queue.isEmpty())queue.addAll(m.keySet());
+        if(original.isEmpty())original.addAll(queue);
+        if(old.optJSONArray("ids")!=null&&old.optJSONArray("ids").length()==queue.size()){
+            order.load(old.optJSONArray("pins"),queue.size());
+            playlist=old.optString("playlist","");
+            if(listTracks(store.shelves)==null)playlist="";
+        }
+        int savedIndex=old.optInt("index",0);
+        index=Math.max(0,Math.min(queue.size()-1,savedIndex));
+        JSONArray savedIds=old.optJSONArray("ids");
+        boolean restorePosition=store.options.optBoolean("resumePosition",true);
+        if(savedIds!=null&&savedIds.length()!=queue.size()){
+            int mapped=queue.indexOf(savedIds.optString(savedIndex));
+            if(mapped<0)restorePosition=false;else index=mapped;
+        }
+        position=restorePosition?store.position():0;duration=current().optInt("duration");
+        if(position>=duration)position=0;
     }
     private void addValid(List<String> dest,JSONArray ids){
         if(ids==null)return;
@@ -2153,7 +2166,7 @@ public final class RadioService extends Service implements RadioDJ.Listener {
         if(cast!=null)cast.release();
         saveAmp.run();
         dead=true;spectrum.close();vinyl.audio.close();if(trips!=null)trips.release();if(testing!=null && !subSaving)testing.cancel();if(sub!=null)sub.cancel();
-        studio=null;OmniVoice.close();cancelElevenCatalog();apiKeys.clear();keysIO.shutdown();voicesIO.shutdownNow();elevenIO.shutdownNow();ui.removeCallbacksAndMessages(null);savePosition(position);
+        studio=null;OmniVoice.close();cancelElevenCatalog();apiKeys.clear();keysIO.shutdown();voicesIO.shutdownNow();elevenIO.shutdownNow();ui.removeCallbacksAndMessages(null);if(!restoring)savePosition(position);
         unregisterReceiver(unplug);dj.release();piper.close();lyrics.close();energy.close();beats.close();cache.close();chip.close();playerPanel=null;bed.release();music.close();releasePlayer();manager.abandonAudioFocusRequest(focus);
         voiceSearch.shutdownNow();session.release();storageIO.shutdownNow();io.shutdownNow();artwork.shutdownNow();view=null;super.onDestroy();
     }
@@ -2724,7 +2737,20 @@ public final class RadioService extends Service implements RadioDJ.Listener {
             if(!replace.equals(t.optString("src")) && !replace.equals(t.optString("id")))all.put(t.optString("id"),t);
         }
         if("device".equals(replace) || "append".equals(replace))CollectionStore.mergeLocal(all,items,"device".equals(replace));
-        all.putAll(items);useLibrary(all);
+        all.putAll(items);
+        if("device".equals(replace)||"append".equals(replace)){
+            try{
+                if(!BackupPlan.relink(this,store,all).isEmpty()){
+                    readLikes();overrides.clear();readPresets();
+                    if(!wantsPlay&&player==null){
+                        store.tracks=all;queue.clear();original.clear();order.clear();
+                        blocks=new JSONObject();playlist="";loadQueue(all);
+                        art=null;lastTrack=null;meta();status();
+                    }
+                }
+            }catch(Exception e){msg("No se pudieron enlazar las canciones pendientes.");}
+        }
+        useLibrary(all);
         busy("Actualizando biblioteca…");
         io.execute(()->{
             String encoded=CollectionStore.encode(all,true);
@@ -2782,6 +2808,96 @@ public final class RadioService extends Service implements RadioDJ.Listener {
             }catch(Exception e){
                 ui.post(()->{busy("");msg(e.getMessage()!=null && e.getMessage().contains("rechazado")?e.getMessage():"No se pudo conectar. Comprueba el servidor, la dirección y la red.");});
             }
+        });
+    }
+
+    // La validación y el cifrado corren en el trabajador del selector de archivos.
+    // El servicio serializa con el reproductor solo la captura y el cambio en vivo.
+    private boolean restoring;
+    private <T> T backupMain(Callable<T> code) throws Exception {
+        if(Looper.myLooper()==Looper.getMainLooper())throw new IllegalStateException();
+        FutureTask<T> task=new FutureTask<>(code);
+        if(!new Handler(Looper.getMainLooper()).post(task))throw new BackupPlan.Failure("Abre Ondia e inténtalo otra vez.");
+        boolean interrupted=false;
+        try{
+            for(;;)try{return task.get();}
+            catch(InterruptedException e){interrupted=true;}
+            catch(ExecutionException e){
+                if(e.getCause() instanceof BackupPlan.Failure)throw (BackupPlan.Failure)e.getCause();
+                throw e;
+            }
+        }finally{if(interrupted)Thread.currentThread().interrupt();}
+    }
+    private void checkBackup(boolean restore) throws BackupPlan.Failure {
+        if(!ready||dead||busy||restoring||testing!=null||subSaving||keyBusy||studioBusy)
+            throw new BackupPlan.Failure("Espera a que Ondia termine de actualizar los datos e inténtalo otra vez.");
+        if(restore && (trip!=null || trips.preparing()))
+            throw new BackupPlan.Failure("Termina la sesión sin conexión o su preparación antes de restaurar.");
+        if(restore && piper.state().optInt("percent",-1)>=0)
+            throw new BackupPlan.Failure("Espera a que termine la instalación del modelo de voz.");
+        if(restore && casting())throw new BackupPlan.Failure("Desconecta Cast antes de restaurar la copia.");
+    }
+    byte[] exportBackup(char[] password) throws Exception {
+        BackupPlan.Snapshot snapshot=backupMain(()->{
+            checkBackup(false);saveAmp.run();
+            if(trip==null){store.saveQueue(queueSnapshot());store.savePosition(position);}
+            else savePosition(position);
+            return new BackupPlan.Snapshot(store);
+        });
+        return BackupPlan.export(getApplicationContext(),snapshot,password);
+    }
+    BackupPlan inspectBackup(byte[] encrypted,char[] password) throws Exception {
+        Map<String,JSONObject> current=backupMain(()->{checkBackup(true);return store.tracks;});
+        return BackupPlan.inspect(this,current,encrypted,password);
+    }
+    void applyBackup(BackupPlan plan) throws Exception {
+        CollectionStore old=backupMain(()->{
+            checkBackup(true);
+            if(plan.before!=store.tracks)throw new BackupPlan.Failure("La biblioteca ha cambiado. Abre otra vez la copia.");
+            saveAmp.run();pause(false);gate++;planVersion++;familiesToken++;
+            releasePlayer();dj.discardAhead();trips.invalidate();cancelElevenCatalog();catalogVersion++;
+            if(catalogRequest!=null)catalogRequest.cancel(true);
+            ui.removeCallbacks(tick);busy("Restaurando copia…");restoring=true;ready=false;
+            return store;
+        });
+        BackupPlan.Result result;
+        try{result=plan.commit(getApplicationContext(),old);}
+        catch(Exception e){
+            backupMain(()->{
+                restoring=false;
+                if(!dead){ready=true;busy("");hello();status();ui.post(tick);}
+                return null;
+            });
+            throw e;
+        }
+        backupMain(()->{
+            if(dead)return null;
+            if(sub!=null)sub.cancel();
+            apiKeys.clear();apiKeys=result.keys;store=result.store;cached=result.library;
+            studio=result.studio;studioFailed=false;studioNote="";studioRows=new JSONArray();
+            sub=result.sub;subError=false;subMessage="";subCount=0;
+            if(sub!=null)for(JSONObject t:store.tracks.values())if(sub.matches(t))subCount++;
+            readLikes();overrides.clear();readPresets();retention(store.options);
+            if(!result.mode.isEmpty())chip.mode(result.mode);
+            JSONObject sync=new JSONObject();put(sync,"mode",result.sync);
+            lyrics.configure(sync);lyrics.library(store.tracks,store.address,store.token);
+            validateOmni(store.options);apiKeys.availableWriters(store.options);
+            if(!store.options.has("enabled"))put(store.options,"enabled",true);
+            if(privateNote(store.options.optString("soul")))put(store.options,"soul","");
+            String engine=store.options.optString("engine","");
+            if(!canUse(store.options)||"openai".equals(engine)&&!store.ai||
+                    "piper".equals(engine)&&!piper.ready()||"kokoro".equals(engine)&&!piper.readyHD()){
+                put(store.options,"engine","android");put(store.options,"voice","");
+            }
+            dj.configure(djSettings());queue.clear();original.clear();order.clear();
+            blocks=new JSONObject();playlist="";stopAfter=0;sleepAt=0;lastTrack=null;repeating=false;
+            art=null;originalArt=null;live=false;speech="";readingLyrics=false;
+            loadQueue(store.tracks);refreshLook();refreshAmp();vinyl.refresh();
+            if(view!=null)view.applyTheme(store.options);
+            restoring=false;ready=true;busy("");publishSource();scanLevels(false);
+            hello();meta();status();refreshPanel();
+            if(playerPanel!=null&&current()!=null)getArt(current());ui.post(tick);
+            return null;
         });
     }
 }

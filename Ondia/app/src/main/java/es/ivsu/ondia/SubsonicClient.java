@@ -122,12 +122,17 @@ final class SubsonicClient {
         try{
             String saved=new KeyVault(context).read("subsonic");
             if(saved.isEmpty())return null;
-            JSONObject j=new JSONObject(saved);
-            SubsonicClient c=new SubsonicClient(j.getString("url"),j.getString("port"),j.getString("mode"),
-                    j.getString("user"),j.getString("secret"));
-            c.setAccount(j.getString("account"));
-            return c;
+            return unpack(new JSONObject(saved));
         }catch(Exception e){throw new IOException("Vuelve a configurar el acceso a Subsonic.");}
+    }
+    static SubsonicClient unpack(JSONObject j) throws JSONException {
+        SubsonicClient c=new SubsonicClient(j.getString("url"),j.optString("port",""),j.getString("mode"),
+                j.optString("user",""),j.getString("secret"));
+        String account=j.optString("account",c.user);
+        if(account.length()>512 || account.matches("(?s).*[\\p{Cntrl}].*"))
+            throw new IllegalArgumentException("Cuenta no válida.");
+        c.setAccount(account);
+        return c;
     }
     static SubsonicClient forTrack(Context context,JSONObject track) throws IOException {
         SubsonicClient c=load(context);

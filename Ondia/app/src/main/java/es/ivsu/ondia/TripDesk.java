@@ -59,6 +59,7 @@ final class TripDesk {
         listener.event("trips",s);
     }
     void note(String text){message=text;send();}
+    boolean preparing(){return loading || job!=null;}
     void invalidate(){generation++;cancelSuggestion();proposed=null;seed=0;}
     void cancelSuggestion(){
         if(suggestion!=null)suggestion.cancel();

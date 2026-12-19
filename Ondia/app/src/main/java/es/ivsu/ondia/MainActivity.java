@@ -8,7 +8,12 @@ import android.net.Uri;
 import android.os.*;
 import android.view.*;
 import android.webkit.*;
+import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.view.inputmethod.EditorInfo;
 import org.json.*;
 import java.util.*;
 import java.io.*;
@@ -22,6 +27,7 @@ public final class MainActivity extends Activity implements ServiceConnection {
     private FrameLayout root;
     private AlertDialog subsonicDialog,studioDialog;
     private final OmniImport omniImport=new OmniImport(this,this::omniChanged);
+    private final Backups backups=new Backups();
     private String lyricPickerId;
     private boolean systemLight(){
         return (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)!=Configuration.UI_MODE_NIGHT_YES;
@@ -223,6 +229,7 @@ public final class MainActivity extends Activity implements ServiceConnection {
                         else requestPermissions(new String[]{permission},7);
                     }
                     else if("about".equals(action))about();
+                    else if("backupExport".equals(action)||"backupImport".equals(action))backups.start("backupExport".equals(action));
                     else if("subSetup".equals(action))subSetup();
                     else if("studioSetup".equals(action))studioSetup();
                     else if("omniSetup".equals(action))OmniVoice.configure(MainActivity.this,MainActivity.this::omniChanged);
@@ -339,6 +346,205 @@ public final class MainActivity extends Activity implements ServiceConnection {
         }));
         d.show();
     }
+    // El puente web solo abre el flujo. Ni la contraseña ni los datos
+    // descifrados ni la dirección del documento pasan por JavaScript.
+    private interface BackupTask { Runnable run() throws Exception; }
+    private final class Backups {
+        private static final int EXPORT=310, IMPORT=311;
+        private AlertDialog dialog;
+        private byte[] encrypted;
+        private boolean selecting;
+
+        void start(boolean exporting){
+            if(selecting || dialog!=null || isFinishing())return;
+            if(exporting)password(null);
+            else choose(IMPORT);
+        }
+        void close(){
+            if(dialog!=null)dialog.dismiss();
+            if(encrypted!=null)Arrays.fill(encrypted,(byte)0);
+            encrypted=null;
+        }
+        private void show(AlertDialog d,Runnable cleanup){
+            d.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+            d.setOnDismissListener(ignored->{
+                if(dialog==d)dialog=null;
+                if(cleanup!=null)cleanup.run();
+            });
+            dialog=d;
+            d.show();
+            View confirm=d.getButton(AlertDialog.BUTTON_POSITIVE);
+            if(confirm!=null)confirm.setFilterTouchesWhenObscured(true);
+        }
+        private void error(String text){
+            show(new AlertDialog.Builder(dialogContext()).setTitle("Copia de seguridad")
+                .setMessage(text).setPositiveButton("Cerrar",null).create(),null);
+        }
+        private void choose(int code){
+            boolean save=code==EXPORT;
+            Intent picker=new Intent(save?Intent.ACTION_CREATE_DOCUMENT:Intent.ACTION_OPEN_DOCUMENT);
+            picker.addCategory(Intent.CATEGORY_OPENABLE);
+            picker.setType(save?"application/octet-stream":"*/*");
+            picker.addFlags(save?Intent.FLAG_GRANT_WRITE_URI_PERMISSION:Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            if(save){
+                String date=new java.text.SimpleDateFormat("yyyy-MM-dd-HHmm",Locale.ROOT).format(new Date());
+                picker.putExtra(Intent.EXTRA_TITLE,"Ondia-"+date+".ondia");
+            }
+            selecting=true;
+            try{startActivityForResult(picker,code);}
+            catch(ActivityNotFoundException|SecurityException e){
+                selecting=false;
+                close();
+                error("No se pudo abrir el selector de archivos de Android.");
+            }
+        }
+        boolean result(int code,int result,Intent data){
+            if(code!=EXPORT && code!=IMPORT)return false;
+            selecting=false;
+            Uri uri=data==null?null:data.getData();
+            if(result!=RESULT_OK){close();return true;}
+            if(uri==null || !ContentResolver.SCHEME_CONTENT.equals(uri.getScheme())){
+                close();error("Elige otro archivo o ubicación.");return true;
+            }
+            if(code==IMPORT)password(uri);
+            else if(encrypted==null)error("La sesión de exportación caducó. Vuelve a crear la copia.");
+            else{
+                byte[] bytes=encrypted;
+                encrypted=null;
+                work("Guardando la copia…","No se pudo guardar la copia. Comprueba el espacio disponible.",()->{
+                    try(OutputStream out=getContentResolver().openOutputStream(uri,"w")){
+                        if(out==null)throw new IOException();
+                        out.write(bytes);
+                    }finally{Arrays.fill(bytes,(byte)0);}
+                    return ()->emit("msg","Copia cifrada guardada.");
+                });
+            }
+            return true;
+        }
+        private EditText field(Context c,String hint,boolean next){
+            EditText f=new EditText(c);
+            f.setHint(hint);
+            f.setSingleLine(true);
+            f.setSaveEnabled(false);
+            f.setFilterTouchesWhenObscured(true);
+            f.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
+            f.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD|
+                android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+            f.setImeOptions(EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING|EditorInfo.IME_FLAG_NO_EXTRACT_UI|
+                (next?EditorInfo.IME_ACTION_NEXT:EditorInfo.IME_ACTION_DONE));
+            return f;
+        }
+        private void password(Uri source){
+            boolean exporting=source==null;
+            Context c=dialogContext();
+            ScrollView scroll=new ScrollView(c);
+            LinearLayout panel=new LinearLayout(c);
+            panel.setOrientation(LinearLayout.VERTICAL);
+            int pad=(int)(getResources().getDisplayMetrics().density*22);
+            panel.setPadding(pad,pad/2,pad,0);
+            scroll.addView(panel);
+            TextView notice=new TextView(c);
+            notice.setText(exporting?
+                "Elige al menos 8 caracteres. Guarda la contraseña en un lugar seguro. Si la pierdes, Ondia no podrá recuperar la copia.":
+                "Escribe la contraseña de la copia .ondia para revisar el contenido antes de importarlo.");
+            panel.addView(notice);
+            EditText first=field(c,"Contraseña",exporting);
+            EditText second=exporting?field(c,"Repite la contraseña",false):null;
+            panel.addView(first);
+            if(second!=null)panel.addView(second);
+            AlertDialog d=new AlertDialog.Builder(c).setTitle(exporting?"Exportar copia":"Importar copia")
+                .setView(scroll).setNegativeButton("Cancelar",null)
+                .setPositiveButton(exporting?"Continuar":"Revisar",null).create();
+            show(d,()->{
+                first.getText().clear();
+                if(second!=null)second.getText().clear();
+            });
+            d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+                int n=first.length();
+                if(n<8 || n>1024){
+                    first.requestFocus();first.setError("Usa entre 8 y 1024 caracteres.");return;
+                }
+                if(second!=null && !android.text.TextUtils.equals(first.getText(),second.getText())){
+                    second.requestFocus();second.setError("Las contraseñas no coinciden.");return;
+                }
+                RadioService owner=service;
+                if(owner==null){first.setError("Espera a que se conecte el reproductor.");return;}
+                char[] pw=new char[n];
+                first.getText().getChars(0,n,pw,0);
+                d.dismiss();
+                work(exporting?"Cifrando la copia…":"Abriendo la copia…",
+                    exporting?"No se pudo crear la copia.":"No se pudo abrir el archivo. Elige una copia .ondia de hasta 32 MB.",()->{
+                        byte[] bytes=null;
+                        try{
+                            if(exporting){
+                                byte[] file=owner.exportBackup(pw);
+                                return ()->{encrypted=file;choose(EXPORT);};
+                            }
+                            bytes=read(source);
+                            try{
+                                BackupPlan plan=owner.inspectBackup(bytes,pw);
+                                return ()->review(owner,plan);
+                            }catch(BackupPlan.Failure failed){
+                                String reason=failed.getMessage();
+                                return ()->show(new AlertDialog.Builder(dialogContext()).setTitle("Importar copia")
+                                    .setMessage(reason).setNegativeButton("Cancelar",null)
+                                    .setPositiveButton("Reintentar",(dialog,button)->password(source)).create(),null);
+                            }
+                        }finally{
+                            Arrays.fill(pw,'\0');
+                            if(bytes!=null)Arrays.fill(bytes,(byte)0);
+                        }
+                    });
+            });
+            (exporting?second:first).setOnEditorActionListener((field,action,event)->{
+                if(action!=EditorInfo.IME_ACTION_DONE)return false;
+                d.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+                return true;
+            });
+        }
+        private byte[] read(Uri source) throws IOException {
+            try(InputStream in=getContentResolver().openInputStream(source)){
+                if(in==null)throw new IOException();
+                ByteArrayOutputStream data=new ByteArrayOutputStream();
+                byte[] chunk=new byte[16384];
+                for(int n;(n=in.read(chunk))!=-1;){
+                    if(n>BackupCodec.MAX_BYTES-data.size())throw new IOException();
+                    data.write(chunk,0,n);
+                }
+                return data.toByteArray();
+            }
+        }
+        private void review(RadioService owner,BackupPlan plan){
+            show(new AlertDialog.Builder(dialogContext()).setTitle("Restaurar copia")
+                .setMessage("Importa solo copias tuyas. Se aplicarán los ajustes y conexiones de este archivo.\n\n"+plan.summary())
+                .setNegativeButton("Cancelar",null).setPositiveButton("Restaurar",(d,button)->{
+                    if(owner!=service){error("Se interrumpió la sesión. Vuelve a abrir la copia.");return;}
+                    work("Restaurando la copia…","No se pudo restaurar la copia.",()->{
+                        plan.apply();
+                        return ()->emit("msg","Copia restaurada.");
+                    });
+                }).create(),null);
+        }
+        private void work(String title,String fallback,BackupTask task){
+            AlertDialog progress=new AlertDialog.Builder(dialogContext()).setMessage(title).setCancelable(false).create();
+            show(progress,null);
+            new Thread(()->{
+                Runnable result;
+                try{result=task.run();}
+                catch(Exception e){
+                    String message=e instanceof BackupPlan.Failure?e.getMessage():fallback;
+                    result=()->error(message);
+                }
+                Runnable finish=result;
+                runOnUiThread(()->{
+                    if(isDestroyed() || isFinishing() || dialog!=progress)return;
+                    dialog=null;
+                    progress.dismiss();
+                    finish.run();
+                });
+            },"Ondia-backup").start();
+        }
+    }
     void pick(boolean tree){
         Intent i=new Intent(tree?Intent.ACTION_OPEN_DOCUMENT_TREE:Intent.ACTION_OPEN_DOCUMENT);
         if(!tree){i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("audio/*");i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);}
@@ -347,6 +553,7 @@ public final class MainActivity extends Activity implements ServiceConnection {
     }
     @Override protected void onActivityResult(int code,int result,Intent i){
         super.onActivityResult(code,result,i);
+        if(backups.result(code,result,i))return;
         if(omniImport.onActivityResult(code,result,i))return;
         if(result!=RESULT_OK || i==null)return;
         if(code==12 || code==15){if(service!=null)service.importPack(i.getData(),code==15);return;}
@@ -385,6 +592,7 @@ public final class MainActivity extends Activity implements ServiceConnection {
         return ready && (visible || isInMultiWindowMode() && web!=null && web.getWindowVisibility()==View.VISIBLE);
     }
     @Override public void onDestroy(){
+        backups.close();
         omniImport.close();
         if(subsonicDialog!=null)subsonicDialog.dismiss();
         if(studioDialog!=null)studioDialog.dismiss();
