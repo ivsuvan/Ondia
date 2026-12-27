@@ -37,6 +37,7 @@ function credentials(raw){
 
 const booleanOptions='tray resume autoAnalyse ampOn beatMix wideMix djShuffle enabled writer research djMuted talkIntro levelMusic'.split(' ');
 const choices={
+  castMode:'radio dj',
   theme:'dark light system',accent:'auto coral aqua violet rose amber',shape:'round square disc',
   skinId:'classic surco pulso prisma cinta cyber brisa pixel linde winamp',platterSpeed:'33 45',
   engine:'system studio piper kokoro openai eleven magnific remote',studioMode:'local server',
@@ -170,6 +171,7 @@ function prepare(data,{catalog,state,keys}){
   const q=record(data.queue),shelves=record(data.shelves),mac=data.platform==='mac',native=mac?record(data.native):{};
   const queue=array(q.ids).map(remap),index=integer(q.index,Math.max(0,queue.length-1));
   const options=preferences(record(data.options),allKeys,remap);
+  if(data.options.castMode==='song')options.castMode='radio';
   const extra=mac?native:{original:q.original,pins:q.pins};
   const next={...nativeState(extra,remap),queue,index,position:integer(q.position),repeat:integer(q.repeat,2),
     shuffle:q.shuffle===true,options:mac?options:{...state.options,...options},favs:array(shelves.fav).map(remap),

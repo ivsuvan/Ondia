@@ -35,6 +35,6 @@ class Robot {
     String title=body.optJSONObject("current")==null?"demo":body.optJSONObject("current").optString("title");
     Robot r=new Robot(engine,title);
     String audio=java.util.Base64.getEncoder().encodeToString(r.await());
-    return new JSONObject().put("text","Presento "+title).put("audio",audio);
+    return new JSONObject().put("text",(body.optBoolean("outro")?"Se despide ":"Presento ")+title).put("audio",audio);
  }
 }

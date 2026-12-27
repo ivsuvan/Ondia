@@ -2,12 +2,12 @@
 
 Ondia convierte tu colección de música en una emisora de radio. Elige un disco, deja que el DJ monte una tanda o prepara varias horas de música para un viaje. Puedes escuchar tus archivos sin una cuenta de Ondia ni una clave de IA.
 
-## Descarga Ondia 2.0.0
+## Descargas · Android 2.1.1 y Mac 2.0.1
 
-- **[Descargar para Android](https://github.com/ivsuvan/Ondia/releases/download/v2.0.0/Ondia-2.0.0-universal.apk)** · APK universal para Android 8 o posterior. Si ya tienes una versión oficial de Ondia, instala la actualización sin desinstalarla.
-- **[Descargar para Mac](https://github.com/ivsuvan/Ondia/releases/download/v2.0.0/Ondia-Mac-2.0.0-arm64.zip)** · ZIP para Apple Silicon con macOS 13 o posterior. La aplicación lleva firma ad hoc y carece de notarización de Apple. [Cómo instalarla](Mac/README.md#primera-escucha).
+- **[Descargar para Android](https://github.com/ivsuvan/Ondia/releases/download/v2.1.1/Ondia-2.1.1-universal.apk)** · APK universal para Android 8 o posterior. Si ya tienes una versión oficial de Ondia, instala la actualización sin desinstalarla.
+- **[Descargar para Mac](https://github.com/ivsuvan/Ondia/releases/download/v2.1.1/Ondia-Mac-2.0.1-arm64.zip)** · ZIP para Apple Silicon con macOS 13 o posterior. La aplicación lleva firma ad hoc y carece de notarización de Apple. [Cómo instalarla](Mac/README.md#primera-escucha).
 
-[Notas de la versión y sumas de verificación](https://github.com/ivsuvan/Ondia/releases/tag/v2.0.0) · [Todas las versiones](https://github.com/ivsuvan/Ondia/releases)
+[Notas de la versión y sumas de verificación](https://github.com/ivsuvan/Ondia/releases/tag/v2.1.1) · [Todas las versiones](https://github.com/ivsuvan/Ondia/releases)
 
 ## Qué cambia en la 2.0
 
@@ -33,15 +33,25 @@ La colección es tuya. Las tres maquetas breves y los fondos instrumentales se g
 - En Android, preparar sesiones sin conexión por horas, gestionar la caché, enviar audio a Google Cast y escuchar música desde Android Auto. El reproductor se adapta al girar y al abrir un plegable.
 - En Mac con Apple Silicon, montar un estudio de voz local y compartirlo con un móvil en la misma red privada.
 
+## DJ universal en Android
+
+A partir de la 2.1.0, reproduce música en otra app del teléfono y entra en **Mi DJ → DJ universal**. Autoriza el acceso a notificaciones de Ondia y selecciona la sesión. Puedes pedir una intervención al instante o dejar que el DJ elija cuándo hablar. El reproductor de origen conserva la lista y sus controles.
+
+Desde la 2.1.1, el DJ se prepara mientras suena la canción. Presenta la siguiente si la app comparte la cola y despide la que suena si la cola es privada. A partir de letras sincronizadas estima el último verso y la entrada del siguiente vocalista. Cuando hay margen, solicita a Android que atenúe la música. Si la voz no cabe, puede pausar la reproducción para terminar la frase.
+
+La respuesta a la atenuación, los controles y los tiempos dependen del reproductor. Consulta los [permisos, límites y opciones de ahorro](Ondia/README.md#dj-universal).
+
 ## Google Cast
 
-En Android, pulsa el icono de Cast y elige el modo antes de seleccionar un altavoz de la misma wifi. Mantén el teléfono o el Mac conectado a la red durante la sesión. Al emitir como radio, el receptor puede ir unos segundos por detrás.
+Desde la 2.0.1 puedes elegir **DJ por pistas** antes de seleccionar un altavoz de la misma wifi. Este modo está en pruebas y los enlaces públicos de arriba corresponden a la 2.0.0. Para cambiar el modo de una sesión activa, desconecta el receptor, elige otro modo y vuelve a conectar. Ondia recuerda la elección. Mantén el teléfono o el Mac conectado a la red durante la sesión.
 
 | Origen y modo | Qué se escucha en el receptor |
 |---|---|
-| Android · Emitir como radio (predeterminado) | La sesión continua con las voces del DJ y las mezclas que actives. El teléfono genera MP3 estéreo a 192 kb/s. |
+| Android y Mac · Radio (predeterminado) | La sesión continua con las voces del DJ, los fondos y las mezclas que actives. La emisión puede ir unos segundos por detrás. |
+| Android y Mac · DJ por pistas | Una pista por cada intervención y otra por cada canción. El receptor controla la posición de cada una. Se omiten los fundidos y los efectos de la mezcla. |
 | Android · Solo canción | El archivo original de cada tema, sin la locución ni los efectos de Ondia. |
-| Mac | La salida de la emisora en MP3 estéreo, con voz, música y fundidos. |
+
+En **DJ por pistas**, pulsa **Siguiente** durante la locución para escuchar el tema que presenta. Si pides una intervención con **Habla ahora**, la música sigue mientras se prepara la voz y se reanuda en el mismo punto al terminar. Si adelantas a una canción y su intervención aún no está lista, sonará la música directamente. El tiempo de carga y los saltos de posición dependen del receptor, del formato del archivo y del servidor.
 
 ## En el coche
 

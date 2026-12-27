@@ -158,7 +158,7 @@ public final class MainActivity extends Activity implements ServiceConnection {
         checkPair(getIntent());
     }
     private void about(){
-        new AlertDialog.Builder(dialogContext()).setTitle("Ondia 2.0.0")
+        new AlertDialog.Builder(dialogContext()).setTitle("Ondia 2.1.1")
             .setMessage("Emisora personal para Android · es.ivsu.ondia\nMotor de audio · "+(OndiaEngine.available()?"Rust 2.0":"Compatibilidad")+"\n\nEl reproductor combina tu música local con servidores Subsonic y Ondia. Los guiones y las voces sintéticas pueden generarse en el móvil o con los servicios de IA que elijas.\n\nLetras de tu servidor Subsonic, LRCLIB, Unison y lyrics.ovh. Puedes gestionar las descargas en Ajustes → Letras sin conexión.\n\nVoces de Kokoro y Piper con sherpa-onnx. OmniVoice local opcional y Estudio de voces para conectar con el Mac o VoiceStudio. Tipografía DM Sans. Emisión MP3 con Jump3r (LAME, LGPL 2.1 o posterior).")
             .setPositiveButton("Cerrar",null).show();
     }
@@ -193,7 +193,14 @@ public final class MainActivity extends Activity implements ServiceConnection {
                 if(service==null || !ready || isDestroyed())return;
                 try{
                     JSONObject in=new JSONObject(raw);String action=in.getString("action");
-                    if("pick".equals(action))pick(in.optBoolean("tree"));
+                    if("universal".equals(action)){
+                        String op=in.optString("op");
+                        if(!active() && !"close".equals(op))return;
+                        if("permission".equals(op)){
+                            if(!UniversalAccess.open(MainActivity.this))emit("msg","En Ajustes de Android, busca «Acceso a notificaciones» y activa Ondia.");
+                        }else service.universalCommand(MainActivity.this,op,in.optString("id"));
+                    }
+                    else if("pick".equals(action))pick(in.optBoolean("tree"));
                     else if("pickLyrics".equals(action)){
                         lyricPickerId=in.optString("id");
                         Intent file=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*")
@@ -586,7 +593,7 @@ public final class MainActivity extends Activity implements ServiceConnection {
     public void onServiceDisconnected(ComponentName cn){service=null;}
     @Override public void onBackPressed(){if(ready)web.evaluateJavascript("window.goBack()",null);else super.onBackPressed();}
     @Override public void onResume(){super.onResume();visible=true;if(updateVoices && service!=null){updateVoices=false;service.refreshVoices();}hello();}
-    @Override public void onPause(){visible=false;omniImport.stop();if(service!=null)service.cancelLara();super.onPause();}
+    @Override public void onPause(){visible=false;omniImport.stop();if(service!=null){service.cancelLara();service.hidden(this);}super.onPause();}
     boolean active(){
         // En Android 8 y 9 la mitad visible que pierde el foco se queda en onPause.
         return ready && (visible || isInMultiWindowMode() && web!=null && web.getWindowVisibility()==View.VISIBLE);

@@ -13,6 +13,9 @@ TEMP="$(mktemp -d)"
 trap 'rm -rf -- "$TEMP"' EXIT
 cp ../../app/src/main/assets/demo/{1.mp3,2.mp3,tracks.json} "$TEMP"
 mv "$TEMP/1.mp3" "$TEMP/demo.mp3"
+# Voz local y voz MP3 en pistas finitas, independientes de la emisión.
+cp ../../app/src/main/assets/voces/alex.wav "$TEMP/voice.wav"
+ffmpeg -nostdin -v error -i "$TEMP/voice.wav" -ac 1 -ar 44100 -b:a 128k "$TEMP/voice.mp3"
 # Generar una muestra finita de una emisión para comprobar el transporte.
 # El mezclador de Android se prueba aparte.
 ffmpeg -nostdin -v error -i "$TEMP/demo.mp3" -i "$TEMP/2.mp3" -i ../../app/src/main/assets/voces/alex.wav \

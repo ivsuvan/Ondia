@@ -193,8 +193,8 @@ final class BackupPlan {
     }
 
     // Los dos clientes usan unidades y nombres distintos para algunas opciones.
-    private static final String STRINGS="skinId platterSpeed soul studioModel studioVoice studioName elevenVoice elevenName elevenModel elevenWriter magModel magVoice magName theme accent artShape dialect voiceModel expression length persona grouping bias mode engine voice style station listener dedication eq lastOpenVoice";
-    private static final String FLAGS="wideMix djShuffle beatMix levelMusic swipe resumePosition keepStreams studioWriter studioDirect talkIntro magWriter autoEnergy chip enabled research djMuted castRadio ampOn";
+    private static final String STRINGS="castMode skinId platterSpeed soul studioModel studioVoice studioName elevenVoice elevenName elevenModel elevenWriter magModel magVoice magName theme accent artShape dialect voiceModel expression length persona grouping bias mode engine voice style station listener dedication eq lastOpenVoice";
+    private static final String FLAGS="wideMix djShuffle beatMix levelMusic swipe resumePosition keepStreams studioWriter studioDirect talkIntro universalCuesOnline magWriter autoEnergy chip enabled research djMuted castRadio ampOn";
     private static final String NUMBERS="speed mixSeconds mixLimit fadeIn jumpSeconds streamCache cacheGb djGain magStability magSpeed voicePace neuralSpeed tanda interval min max bed ampVolume ampBalance ampPre";
 
     static JSONObject androidOptions(JSONObject source) throws Exception {
@@ -213,6 +213,11 @@ final class BackupPlan {
         require(out.optString("engine","android").matches("android|direct|openai|magnific|eleven|studio|piper|kokoro|omni"));
         require(out.optString("skinId","classic").matches("classic|surco|pulso|prisma|cinta|cyber|brisa|pixel|linde|winamp"));
         require(out.optString("mode","smart").matches("smart|fixed|random"));
+        if(out.has("castMode")){
+            String mode=out.getString("castMode");
+            require(mode.matches("radio|song|dj"));
+            out.put("castRadio","radio".equals(mode));
+        }
         if(!out.optString("studioVoice").isEmpty()&&!StudioVoice.validId(out.optString("studioVoice")))out.put("studioVoice","default");
         if(!StudioVoice.validModel(out.optString("studioModel","tts-1")))out.put("studioModel","tts-1");
         return out;

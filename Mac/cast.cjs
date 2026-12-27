@@ -63,7 +63,7 @@ function discover(signal,{socket=require('multicast-dns'),nics=Object.values(os.
   });
 }
 
-function createCast({emit,find=discover}){
+function createCast({emit,find=discover,media}){
   const devices=new Map();
   let scan,current;
   async function search(){
@@ -81,7 +81,7 @@ function createCast({emit,find=discover}){
     const s=current;
     if(!s||(session&&s.session!==session))return;
     current=null;
-    clearTimeout(s.timer);
+    clearTimeout(s.timer);s.relay?.close();
     if(error){
       if(s.ready)emit('castLost',{session:s.session,error});
       else s.reject(Error(error));
@@ -94,43 +94,84 @@ function createCast({emit,find=discover}){
       s.worker.postMessage({stop:true});
     });
   }
-  function start({id,session,rate},track){
+  function start({id,session,mode,rate},track={}){
+    const tracks=mode==='tracks';
     const device=devices.get(id);
     if(!device||device.expires<Date.now())throw Error('Vuelve a buscar el dispositivo en la red local.');
-    if(typeof session!=='string'||!/^[\w-]{1,64}$/.test(session)||!Number.isInteger(rate)||rate<16000||rate>192000)
+    if(typeof session!=='string'||!/^[\w-]{1,64}$/.test(session)||!tracks&&(!Number.isInteger(rate)||rate<16000||rate>192000))
       throw Error('No se puede enviar el audio con este formato.');
     stop();
     return new Promise((resolve,reject)=>{
-      const worker=new Worker(join(__dirname,'cast-worker.cjs'),{
-        workerData:{host:device.host,port:device.port,rate,title:track.title,artist:track.artist},
+      const worker=new Worker(join(__dirname,tracks?'cast-track-worker.cjs':'cast-worker.cjs'),{
+        workerData:{host:device.host,port:device.port,...(tracks?{}:{rate,title:track.title,artist:track.artist})},
         resourceLimits:{maxOldGenerationSizeMb:96}
       });
       const s=current={session,worker,resolve,reject,track:track.id,backlog:0};
       const fail=error=>{if(current===s)stop(session,error||'Se ha perdido la conexión con el receptor.')};
+      const ready=()=>{if(current===s){s.ready=true;clearTimeout(s.timer);resolve(true)}};
+      if(tracks)s.relay=require('./cast-tracks.cjs').createRelay(device.host,media,()=>fail('Revisa el acceso a la red local del Mac.'));
       s.timer=setTimeout(()=>fail('El receptor no ha podido reproducir la emisión. Revisa la red local y el cortafuegos.'),23000);
       worker.on('error',()=>fail());
       worker.once('exit',()=>fail());
       worker.on('message',m=>{
         if(current!==s)return;
-        if(m.ready){s.ready=true;clearTimeout(s.timer);resolve(true)}
+        if(tracks&&m.address)s.relay.listen(m.address,ready);
+        if(tracks&&m.track&&m.track.serial===s.active){
+          if(['ended','error'].includes(m.track.state)){
+            s.relay.revoke(s.active);s.active=null;
+          }
+          emit('castTrack',{...m.track,session});
+        }
+        if(!tracks&&m.ready)ready();
         if(m.error)fail(m.error);
         if(m.ack)s.backlog--;
       });
     });
   }
+  const ms=v=>Number.isFinite(v)?Math.max(0,Math.min(2147483647,Math.round(v))):0;
+  const level=v=>Number.isFinite(v)?Math.max(0,Math.min(1,v)):undefined;
+  async function track(p){
+    const s=current;
+    if(!s?.relay||!s.ready||s.session!==p.session)return false;
+    const {serial}=p;
+    if(!Number.isSafeInteger(serial)||serial<1||serial<=s.latest)return false;
+    s.latest=s.active=serial;
+    const duration=ms(p.duration),position=Math.min(ms(p.position),duration||Infinity);
+    s.worker.postMessage({prepare:{serial,duration,position,playing:p.playing!==false,volume:level(p.volume),
+      title:String(p.title||'').slice(0,200),artist:String(p.artist||'').slice(0,200)}});
+    try{
+      const load=await s.relay.publish(p);
+      if(!load||current!==s||s.active!==serial)return false;
+      s.worker.postMessage({serial,load});
+      return true;
+    }catch(error){
+      if(current!==s||s.active!==serial)return false;
+      control({session:p.session,serial,action:'stop'});
+      throw error;
+    }
+  }
+  function control({session,serial,action,position,playing,volume}){
+    const s=current;
+    if(!s?.relay||!s.ready||s.session!==session||!s.active||serial!==s.active)return false;
+    if(!['play','pause','seek','stop','volume'].includes(action))return false;
+    if(action==='seek'&&!Number.isFinite(position)||action==='volume'&&!Number.isFinite(volume))return false;
+    if(action==='stop'){s.relay.revoke(serial);s.active=null}
+    s.worker.postMessage({serial,action,position:ms(position),playing:typeof playing==='boolean'?playing:undefined,volume:level(volume)});
+    return true;
+  }
   function audio({session,pcm}){
-    if(!current||current.session!==session||!(pcm instanceof Int16Array)||pcm.length!==9216)return;
+    if(!current||current.relay||current.session!==session||!(pcm instanceof Int16Array)||pcm.length!==9216)return;
     if(current.backlog>=12){stop(session,'No se ha podido mantener el ritmo de la emisión.');return}
     current.backlog++;
     current.worker.postMessage({pcm},[pcm.buffer]);
   }
   function update({id,title,artist}){
-    if(!current||id===current.track)return;
+    if(!current||current.relay||id===current.track)return;
     current.track=id;current.worker.postMessage({title,artist});
   }
   function close(){
     scan?.abort();scan=null;devices.clear();stop();
   }
-  return {search,start,audio,stop,close,update};
+  return {search,start,audio,track,control,stop,close,update};
 }
 module.exports={createCast,discover};

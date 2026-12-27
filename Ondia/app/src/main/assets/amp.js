@@ -197,7 +197,7 @@ window.Amp=(()=>{
    if(seekAt==null&&+el.value!==pos)el.value=pos;
    el.setAttribute('aria-valuetext',total?fmt(pos)+' de '+fmt(total):'Duración desconocida');
    el.title=total?fmt(pos)+' / '+fmt(total):'Duración desconocida';
-   if(folds.main)txt(by('.wa-shade .wa-black'),val+'  '+textTitle(song()));
+   if(folds.main)txt(by('.wa-shade .wa-black'),val+'  '+textTitle(phone?playingItem():song()));
    reading=pos;
  }
  const peaks=new Float32Array(19);
@@ -405,11 +405,11 @@ window.Amp=(()=>{
  }
  function sync(position){
    const node=document.querySelector('.amp');if(!node){leave();return}
-   const t=song();if(!t)return;
+   const t=phone?playingItem():song();if(!t)return;
    const first=host!==node;
    if(first)mount(node);
    const p=phone?state:player,o=opt(),n=index(),changed=nowId!==t.id||n!==prevIndex;
-   const token=[t.id,t.title,t.artist,t.album,t.art].join('|');
+   const token=[t.id,t.title,t.artist,t.album,t.art,t.duration].join('|');
    if(changed||token!==lastTrack){
      if(nowId!==t.id)clip=null;
      nowId=t.id;prevIndex=n;lastTrack=token;seekAt=null;sel=-1;selecting=false;title(t,n);
@@ -433,8 +433,9 @@ window.Amp=(()=>{
    pressed('dj',dj||o.enabled);
    txt(by('[data-amp=dj] span'),dj?'CORTAR':fixed()?'VIAJE':'MI DJ');
    action('dj').setAttribute('aria-label',dj?'Interrumpir voz':fixed()?'Ver sesión':o.enabled?'Llamar al DJ':'Opciones del DJ');
-   pressed('beats',o.beatMix);
-   txt(by('[data-amp=beats] span'),p.bpm>0?Math.round(p.bpm)+' BPM':'MEZCLA');
+   const direct=phone&&audioRoute.direct();
+   pressed('beats',o.beatMix&&!direct);
+   txt(by('[data-amp=beats] span'),direct?'SIN MIX':p.bpm>0?Math.round(p.bpm)+' BPM':'MEZCLA');
    const mix=phone?p:player.mixFrame?.(),next=mix?.mixing&&item(ids()[mix.mixIndex]);
    if(next){
      const pc=clamp(mix.mixProgress||0,0,1);

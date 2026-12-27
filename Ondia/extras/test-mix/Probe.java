@@ -44,7 +44,13 @@ public class RadioService extends Context implements AutoCloseable {
     private boolean casting(){return routed;} private boolean directCast(){return routed;}
     private final RadioService air=null; void running(boolean value){}
     private final Cast cast=new Cast();
+    private static final class CastVoice {int cursor,length;}
+    private CastVoice castVoice;
+    private boolean castMusicRunning;
+    private void castPosition(int ms){throw new AssertionError("cursor Cast no solicitado");}
+    private void endCastVoice(boolean complete){throw new AssertionError("fin de voz Cast no solicitado");}
     private static final class Cast {
+        boolean dj(){return false;}
         boolean hasTrack(){return false;}
         int position(){throw new AssertionError("lectura en salida Cast inactiva");}
         void play(boolean value){throw new AssertionError("reproducción Cast no solicitada");}

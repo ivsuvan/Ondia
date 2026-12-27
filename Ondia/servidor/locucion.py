@@ -122,6 +122,9 @@ Usa solo las etiquetas, la sesión, la consigna y fact. Si hay fact, haz que la 
 Sin fact, evita las anécdotas reales. No inventes sonidos, significados, biografías, instrumentación, géneros, fechas, preferencias ni circunstancias del oyente.
 Nunca finjas haber oído el audio. Sin enlaces ni citas."""
 BEFORE = "current aún no ha empezado. Deja el paso libre a la canción."
+OUTRO = ("current está terminando. Despídela al vuelo, dejando el micro libre para la música. "
+         "No la presentes como nueva ni cierres el programa. Desconoces lo que viene. "
+         "Nunca anuncies la siguiente canción ni inventes nombres, títulos o detalles de su sonido.")
 NOW = "current está en pausa a petición del oyente. Se reanudará donde estaba. Evita presentarla como nueva."
 RESEARCH = """Haz una sola búsqueda sobre el tema y su intérprete con los datos musicales del JSON.
 Busca una escena de la composición o la grabación. Si encuentras una buena historia del intérprete, identifica al protagonista sin atribuir el episodio a esta canción. Distingue al artista y la versión con ayuda del álbum.
@@ -294,6 +297,8 @@ def context(data):
             info["soul"] = note
     if length_of(data):
         info["length"] = data["length"]
+    if kind == "short" and data.get("outro") is True:
+        info.update(moment="outro", length="short", previous=None, upcoming=None)
     if kind == "block":
         count, reason = data.get("blockCount"), data.get("blockReason")
         label = public_text(data.get("blockLabel"), 160)
@@ -383,6 +388,11 @@ def patterns(phrase):
 def reject_repetitions(text, info):
     labels = musical_labels(info)
     line = commentary(text, labels)
+    if info.get("moment") == "outro" and re.search(
+            r"\b(?:te dejo con|vamos con|seguimos con|a continuacion|damos paso a|te presento|presento|presenta"
+            r"|ahora (?:suena|viene|llega|entra|toca|escuchamos)|empieza|arranca|va a sonar"
+            r"|(?:la|el|lo) (?:siguiente|proxim[oa])(?: cancion| tema)? (?:es|sera)|bienvenid[oa]s?)\b", line):
+        raise RejectedScript("El guion anunciaba una canción desconocida.")
     if BAR.search(line) or excluded(info.get("soul", ""), line):
         raise RejectedScript("El guion contiene una expresión descartada.")
     fingerprints = patterns(line)
@@ -399,8 +409,11 @@ def backup_credit(info):
     title, artist = track.get("title", ""), track.get("artist", "")
     if not title or not artist:
         return None
-    for text in (f"{title}, de {artist}.", f"{artist}. {title}."):
-        if (len(text) > 150 or len(text.split()) > 16 or not norm(text) or PRIVATE_NOTE.search(text)
+    outro = info.get("moment") == "outro"
+    choices = ((f"Ahí queda {title}.", f"Acabamos de escuchar a {artist}.") if outro
+               else (f"{title}, de {artist}.", f"{artist}. {title}."))
+    for text in choices:
+        if (len(text) > 150 or len(text.split()) > (9 if outro else 16) or not norm(text) or PRIVATE_NOTE.search(text)
                 or PRIVATE_LABEL.search(text) or UNREADABLE.search(text) or echoes_style(text, info.get("soul", ""))):
             continue
         try:
@@ -425,7 +438,7 @@ def request(info, style):
                     tool_choice="required", max_tool_calls=1, max_output_tokens=700 if extended else 540)
     else:
         kind = KINDS[info["kind"]]
-        timing = NOW if info["moment"] == "now" else BEFORE
+        timing = {"now": NOW, "outro": OUTRO}.get(info["moment"], BEFORE)
         idea = kind.idea
         if info["kind"] == "block":
             idea += "\n" + BLOCK_IDEAS[info["blockReason"]]

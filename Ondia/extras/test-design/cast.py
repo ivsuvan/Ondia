@@ -31,6 +31,7 @@ def check(browser):
         js("data => receive('cast',data)", props)
 
     radio = find('#routeMode [data-value=radio]')
+    dj = find('#routeMode [data-value=dj]')
     song = find('#routeMode [data-value=song]')
     device = find('#routeList button')
     info = find('#routeInfo')
@@ -51,6 +52,56 @@ def check(browser):
     assert 'Solo canción' in find('#routeKind').inner_text()
     cast(status='idle', devices=[DEVICE])
     assert song.get_attribute('aria-pressed') == 'true'
+    dj.tap()
+    options = js("calls.at(-1).value")
+    assert options['castMode'] == 'dj' and options['castRadio'] is False
+    assert options['enabled'] and options['beatMix'] and 'Siguiente' in info.inner_text()
+    assert dj.get_attribute('aria-pressed') == 'true' and radio.get_attribute('aria-pressed') == 'false'
+    device.tap()
+    assert 'DJ por pistas' in find('#routeKind').inner_text()
+    voice = dict(djTrack=True, djTitle='DJ · La luz del patio', djArtist='Ondia · Sira Nilo')
+    cast(status='connected', mode='dj', radio=False, phase='playing', **voice, **DEVICE)
+    assert find('#routeStatus').inner_text() == voice['djTitle']
+    assert dj.is_disabled() and dj.is_hidden()
+    js("receive('options', {castMode:'radio',castRadio:true,enabled:true,beatMix:true})")
+    assert 'DJ por pistas' in find('#routeKind').inner_text()
+    find('#sheet [data-a=close]').tap()
+    assert 'DJ por pistas' in find('#routeButton').get_attribute('aria-label')
+    assert 'Sin mezcla' in find('#mixDeck').inner_text()
+    song_state = dict(playing=True, index=0, id='d1', duration=60000, position=7000)
+    segment = dict(song_state, live=True, holding=True, speech='Hoy abrimos con Sira.',
+                   duration=9000, position=3000, **voice)
+    js("s=>receive('state',s)", segment)
+    assert find('#main h1').text_content() == voice['djTitle']
+    assert find('#seek').get_attribute('max') == '9000'
+    assert find('#elapsed').inner_text() == '0:03'
+    assert find('#seekEnd').inner_text() == '0:09'
+    find('#main [data-a=toggle]').tap()
+    assert js("calls.at(-1).action") == 'toggle'
+    js("s=>receive('state',s)", dict(segment,playing=False))
+    find('#main [data-a=toggle]').tap()
+    assert js("calls.at(-1).action") == 'toggle'
+    js("s=>receive('state',s)", segment)
+    find('#seek').evaluate("""s=>{s.value=4200;s.dispatchEvent(new Event('input',{bubbles:true}));
+        s.dispatchEvent(new Event('change',{bubbles:true}))}""")
+    assert js("calls.at(-1)") == dict(action='seek',ms=4200)
+    find('#nav [data-page=library]').tap()
+    assert find('#mini .grow b').text_content() == voice['djTitle']
+    find('#mini [data-a=next]').tap()
+    assert js("calls.at(-1).action") == 'next'
+    js("s=>receive('state',s)", song_state)
+    assert find('#mini .grow b').text_content() == 'La luz del patio'
+    find('#mini [data-page=radio]').tap()
+    assert find('#seek').get_attribute('max') == '60000'
+    # El cambio de reloj también debe redibujar el rótulo si ambas duraciones coinciden.
+    js("s=>receive('state',s)", dict(segment,duration=60000))
+    assert find('#main h1').text_content() == voice['djTitle']
+    js("s=>receive('state',s)", song_state)
+    assert find('#main h1').text_content() == 'La luz del patio'
+    find('#routeButton').tap()
+    cast(status='idle', devices=[DEVICE])
+    js("o=>receive('options',o)", options)
+    assert dj.get_attribute('aria-pressed') == 'true'
     radio.tap()
     assert js("calls.at(-1).value.castRadio") is True
     device.tap()
@@ -85,10 +136,12 @@ def check(browser):
                 check_layout(page, w, theme, skin)
                 cast(status='connected', radio=True, phase='playing', name='S' * 90)
                 check_layout(page, w, theme, skin)
+                cast(status='connected', mode='dj', radio=False, phase='playing', name='S' * 90, **voice)
+                check_layout(page, w, theme, skin)
                 cast(status='idle')
     assert not errors, errors
     page.close()
-    print("OK Cast · radio y pista original, reintento, DJ, 10 diseños en 6 tamaños y 2 temas")
+    print("OK Cast · radio, DJ por pistas, pista original, reintento, 10 diseños en 6 tamaños y 2 temas")
 
 
 def check_layout(page, width, theme, skin):

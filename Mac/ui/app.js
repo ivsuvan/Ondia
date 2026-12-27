@@ -75,7 +75,7 @@ function upcoming(){
  };
  const before=p.index>0?`<details><summary>Ya han sonado · ${p.index}</summary>${Array.from({length:Math.min(50,p.index)},(_,j)=>row(Math.max(0,p.index-50)+j)).join('')}</details>`:'';
  const first=p.index+1,last=Math.min(p.queue.length,first+Math.max(70,limit));
- const minutes=Math.ceil(Math.max(0,p.queue.slice(p.index).reduce((n,id)=>n+(p.tracks.get(id)?.duration||0),0)-p.ms)/60000);
+ const minutes=Math.ceil(Math.max(0,p.queue.slice(p.index).reduce((n,id)=>n+(p.tracks.get(id)?.duration||0),0)-p.songMs)/60000);
  root.innerHTML=`<div class="qtop between"><div><h2>Cola</h2><small>${count(p.queue.length)} · ${minutes} min restantes</small></div>${btn('queueMenu','ellipsis','Opciones de la cola')}</div><div class="qscroll">${p.sessionMood?Scenes.journeyMap(p.index,p.queue.length,i=>act('jump',i)):''}${before}<div class="group">Ahora suena</div>${row(p.index)}<div class="group">A continuación</div>${p.queue.slice(first,last).map((_,k)=>row(k+first)).join('')||`<p class="endqueue">${p.repeat===1?'Volverá a sonar la primera canción.':'Fin de la cola.'}</p>`}${last<p.queue.length?chip('moreQ','plus','Ver más'):''}</div><div id="mixDock" class="row"><button ${act('beatSettings')} class="grow row" title="Configurar la mezcla al ritmo"><span class="meter">${I('audio-waveform',21)}</span><span class="info"><b>Mezcla al ritmo</b><small class="mixBrief"></small></span></button>${switcher('beatMix',o().beatMix,'Mezcla al ritmo')}</div>
  <div class="qfoot row">${chip('blocks','audio-lines','Tandas del DJ') }${btn('createQueue','list-plus','Guardar la cola como lista')}</div>`;
  $('.qscroll').scrollTop=y;updateBeatUI()
@@ -83,8 +83,9 @@ function upcoming(){
 function transport(){
  if(drag)return;
  const t=p.track,playing=p.isPlaying;
- $('#transport').innerHTML=`<div class="row dockArt" ${act('nav','radio')}>${cover(t)}${info(t.title,t.artist)}${favorite(t.id)}</div>
- <div class="transportKeys"><div class="deck">${btn('shuffleQueue','shuffle','Orden aleatorio','mode '+(p.shuffle?'active':''),'',18)}${btn('back','skip-back','Anterior','','',19)}${btn('toggle',playing?'pause':'play',playing?'Pausar':'Reproducir','play','',22)}${btn('next','skip-forward','Siguiente','','',19)}${btn('repeatMode',p.repeat===2?'repeat-1':'repeat',['Repetición desactivada','Repetir cola','Repetir canción'][p.repeat],'mode '+(p.repeat?'active':''),'',18)}</div>
+ const title=p.castVoice?info('DJ · '+(o().station||'Ondia'),'Después · '+t.title):info(t.title,t.artist);
+ $('#transport').innerHTML=`<div class="row dockArt" ${act('nav','radio')}>${cover(t)}${title}${favorite(t.id)}</div>
+ <div class="transportKeys"><div class="deck">${btn('shuffleQueue','shuffle','Orden aleatorio','mode '+(p.shuffle?'active':''),'',18)}${btn('back','skip-back','Anterior','','',19)}${btn('toggle',playing?'pause':'play',playing?'Pausar':'Reproducir','play','',22)}${btn('next','skip-forward',p.castVoice?'Saltar locución':'Siguiente','','',19)}${btn('repeatMode',p.repeat===2?'repeat-1':'repeat',['Repetición desactivada','Repetir cola','Repetir canción'][p.repeat],'mode '+(p.repeat?'active':''),'',18)}</div>
  <div class="timeline"><span id="pos"></span><input id="seek" type="range" min="0" max="1" step="1" value="0" disabled aria-label="Posición"><span id="trackEnd"></span></div></div>
  <div class="row extra">${btn('lyrics','captions','Letra sincronizada',page==='lyrics'?'active':'','',20)}${btn('sound','sliders-horizontal','Ecualizador y sonido') }${btn('mute',!o().volume?'volume-x':o().volume<.45?'volume-1':'volume-2','Silenciar o activar sonido','','',19)}<input type="range" min="0" max="1" step=".01" id="volume" aria-label="Volumen" value="${o().volume}"></div>`;
  $('#transport [data-act=shuffleQueue]').setAttribute('aria-pressed',String(!!p.shuffle));
@@ -106,12 +107,12 @@ function tick(){
    if($('#pos').textContent!==position)$('#pos').textContent=position;
    seek.setAttribute('aria-valuetext',duration?position+' de '+end:'Duración desconocida');paintRange(seek)
  }
- if(page==='lyrics')Lyrics.tick(p.ms);
+ if(page==='lyrics')Lyrics.tick(p.songMs);
  if($('#countdown')&&p.timer)$('#countdown').textContent=fmt(Math.max(0,p.timer-Date.now()))
 }
 function strip(){
  const el=$('#strip');if(!el)return;
- const line=p.voice?.overlap?'DJ sobre la intro':p.voice?'DJ al micrófono':o().enabled?'Mi DJ':'DJ en pausa';
+ const line=p.castVoice?'Locución del DJ':p.voice?.overlap?'DJ sobre la intro':p.voice?'DJ al micrófono':o().enabled?'Mi DJ':'DJ en pausa';
  const freq=p.blocks.length?'Por tandas':o().mode==='random'?'Aleatorio':o().mode==='fixed'?('Cada '+count(o().interval)):'Automático';
  el.innerHTML=`<span class="tag">${I(p.voice?'audio-lines':'mic',18)}</span><button class="grow openStrip" title="Abrir Mi DJ" ${act('nav','dj')}>${info(line,p.voice?.script||(o().enabled?freq+' · '+({close:'Cercano',fun:'Con humor',night:'Nocturno',music:'Melómano'})[o().style]:'Solo música'))}</button>${p.voice?btn('silence','circle-stop','Saltar locución'):btn('speak','play','Habla ahora','','',15)}${switcher('enabled',o().enabled,'Activar DJ')}`;
 }
@@ -182,7 +183,7 @@ function screenPage(keep=false){
  if(!ampRadio())window.Amp?.leave?.();
  if(page==='radio'){stage.innerHTML=radio();strip();updateBeatUI();if(ampRadio())window.Amp.sync()}
  else if(page==='lyrics'){
-   stage.innerHTML='<div id="lyricView"></div>';Lyrics.mount($('#lyricView'),p.track);Lyrics.tick(p.ms);
+   stage.innerHTML='<div id="lyricView"></div>';Lyrics.mount($('#lyricView'),p.track);Lyrics.tick(p.songMs);
  }else if(['library','list','favs','album','artist'].includes(page))stage.innerHTML=library();
  else if(page==='dj')djPage();
  else if(page==='sources')sourcePage();

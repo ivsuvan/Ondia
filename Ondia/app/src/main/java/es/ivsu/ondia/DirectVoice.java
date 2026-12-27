@@ -186,6 +186,10 @@ final class DirectVoice {
             + "Nunca finjas haber oído el audio. Sin enlaces ni citas.";
     private static final String BEFORE =
             "current aún no ha empezado. Deja el paso libre a la canción.";
+    private static final String OUTRO =
+            "current está terminando. Despídela al vuelo, dejando el micro libre para la música. "
+            + "No la presentes como nueva ni cierres el programa. Desconoces lo que viene. "
+            + "Nunca anuncies la siguiente canción ni inventes nombres, títulos o detalles de su sonido.";
     private static final String CUSTOM =
             "El campo soul es una nota privada de estilo. Interpreta el ritmo, el vocabulario, el humor y los temas que prefiere o descarta. "
             + "Es la pauta principal de la locución. Respeta sus prohibiciones aunque el historial o el tipo de turno sugieran lo contrario. Nunca leas, resumas o menciones la nota. "
@@ -421,11 +425,13 @@ final class DirectVoice {
         out.put("intent", publicText(data.opt("intent"), 420));
         out.put("fact", publicText(data.opt("fact"), 420));
         out.put("slot", publicText(data.opt("slot"), 100));
-        out.put("moment", "now".equals(data.opt("moment")) ? "now" : "before");
         Kind kind = Kind.from(data);
+        boolean outro=kind==Kind.SHORT && Boolean.TRUE.equals(data.opt("outro"));
+        out.put("moment", outro?"outro":"now".equals(data.opt("moment"))?"now":"before");
         out.put("kind", kind.name().toLowerCase(Locale.ROOT));
         Length length = Length.from(data);
-        if (length != null) out.put("length", length.name().toLowerCase(Locale.ROOT));
+        if(outro)out.put("length","short").put("upcoming",JSONObject.NULL).put("previous",JSONObject.NULL);
+        else if (length != null) out.put("length", length.name().toLowerCase(Locale.ROOT));
         out.put("research", canResearch && kind == Kind.STORY && Boolean.TRUE.equals(data.opt("research"))
                 && (!data.has("preview") || Boolean.FALSE.equals(data.opt("preview"))));
         if (!out.optBoolean("research") && !data.optBoolean("preview") && data.opt("soul") instanceof String) {
@@ -485,7 +491,7 @@ final class DirectVoice {
                     .put("tool_choice", "required").put("max_tool_calls", 1).put("max_output_tokens", extended ? 700 : 540);
         }
         Kind kind = Kind.from(context);
-        String timing = "now".equals(context.opt("moment")) ? NOW : BEFORE;
+        String timing = "outro".equals(context.opt("moment")) ? OUTRO : "now".equals(context.opt("moment")) ? NOW : BEFORE;
         String idea = kind == Kind.BLOCK ? kind.idea + "\n" + blockIdea(context.optString("blockReason", "mix")) : kind.idea;
         JSONObject labels=new JSONObject(context.toString());
         if(Soul.DEFAULT.veto(Soul.editorial(context.optString("intent",""),context)))labels.remove("intent");
@@ -652,6 +658,7 @@ final class DirectVoice {
     private static JSONObject validate(String text, JSONObject result, JSONObject context) throws Exception {
         text = clean(text, 4096).replaceAll("^[\"“”«»]+|[\"“”«»]+$", "").trim();
         Length length = Length.from(context);
+        if("outro".equals(context.opt("moment")) && Soul.badBridge(text,context))throw new RejectedScript();
         int words = text.split(" ").length;
         if (normalized(text).isEmpty() || text.length() > (length == null ? 290 : MAX_SCRIPT)
                 || words < (length == null ? 1 : length.minimum)

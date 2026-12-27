@@ -11,6 +11,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
     <queries>
+        <intent><action android:name="android.media.browse.MediaBrowserService"/></intent>
+        <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.APP_MUSIC"/></intent>
         <intent><action android:name="android.intent.action.TTS_SERVICE"/></intent>
         <package android:name="com.google.android.projection.gearhead"/>
         <package android:name="com.google.android.googlequicksearchbox"/>
@@ -51,6 +53,17 @@
             <intent-filter>
                 <action android:name="android.media.browse.MediaBrowserService"/>
             </intent-filter>
+        </service>
+        <!-- Android exige este componente para consultar sesiones multimedia.
+             No se solicitan tipos de notificación ni se procesa su contenido. -->
+        <service android:name=".UniversalAccess" android:label="Ondia · DJ universal"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService"/>
+            </intent-filter>
+            <meta-data android:name="android.service.notification.default_filter_types" android:value=""/>
+            <meta-data android:name="android.service.notification.disabled_filter_types" android:value="conversations|alerting|ongoing|silent"/>
         </service>
         <service android:name=".RadioService" android:foregroundServiceType="mediaPlayback" android:exported="false"/>
     </application>

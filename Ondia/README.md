@@ -1,4 +1,4 @@
-# Ondia 2.0.0
+# Ondia 2.1.1
 
 Una emisora privada con la música del móvil, la de tu servidor y un DJ en español. Esta versión se ha preparado para Android 8 o posterior. Conviene tener Android System WebView actualizado.
 
@@ -20,6 +20,39 @@ La copia incluye referencias a las canciones. Vuelve a dar acceso a la música l
 - **Biblioteca** conserva las canciones, los filtros, las listas y las sesiones sin conexión. En **Fuentes** encontrarás el móvil, Subsonic y el servidor de Ondia. El botón **+** permite añadir música directamente.
 - **Mi DJ** separa la frecuencia y el volumen en **Emisión**, el motor de voz en **Voz** y la personalidad y los temas en **Guion**.
 - **Ajustes** permite buscar por función. Prueba «BPM», «gestos», «soul.md», «Subsonic» o «píldora». Los enlaces a las opciones del DJ abren los mismos controles de Mi DJ.
+
+## DJ universal
+
+1. Pon una lista en otra app de música del móvil.
+2. En **Mi DJ → DJ universal**, pulsa **Abrir ajustes de Android** y autoriza **Ondia · DJ universal** en el acceso a notificaciones. Vuelve a Ondia y elige el reproductor. Si no aparece, comprueba que la música suena en el teléfono y pulsa el botón de actualizar.
+3. Para probarlo en mitad de una canción, pulsa **Habla ahora**. El modo también funciona con **En Ondia** apagado. Ese interruptor controla las intervenciones en la biblioteca propia.
+4. En **Mi DJ → Emisión** elige la frecuencia automática, fija o aleatoria y el volumen. **Voz** y **Guion** conservan la configuración compartida, incluidas las pautas personales. Cambiar de pestaña o apagar la pantalla mantiene la sesión.
+5. Pulsa **Parar voz** para saltar una intervención. Pulsa **Terminar** en el panel o en el aviso de Ondia para desconectar el DJ. También termina si vuelves a reproducir música en Ondia. Para usarlo con otra app, termina la sesión y elige la nueva.
+
+### Cuándo habla
+
+La app de origen conserva el audio y el orden de su lista. Ondia permite usar anterior, pausa, reproducción y siguiente cuando la sesión admite esos mandos. La pantalla muestra **Después** si la posición en la cola está clara. El DJ prepara como máximo una presentación por adelantado y comprueba la pista al cambiar de canción. Si la lista se reordena o saltas a otro tema, descarta el audio que ya no corresponde.
+
+En cada turno, si la app indica qué viene después, el DJ prepara la presentación de ese tema. Si la cola es privada, prepara una despedida breve de la canción en curso. El panel indica cuándo estima que podrá entrar la voz. La música sigue sonando mientras se escribe, sintetiza y valida el audio.
+
+- **Salida instrumental.** Ondia estima cuándo termina la última frase cantada a partir de letras sincronizadas. Calcula la entrada del DJ con la duración real de la locución y la velocidad de reproducción. Si adelantas o retrocedes, vuelve a calcularla.
+- **Voz sobre la música.** Ondia solicita la [atenuación temporal de Android](https://developer.android.com/media/optimize/audio-focus). El reproductor puede optar por pausar. Ondia no cambia el volumen general del teléfono.
+- **Siguiente canción.** Si la introducción instrumental da tiempo, el DJ termina sobre esos compases. Si la voz no cabe, Ondia puede retener los últimos instantes de la pista saliente o pausar la entrada de la siguiente. Solo reanuda si la pausa la pidió Ondia y coinciden la sesión, la pista y la posición disponible.
+- **Sin información suficiente.** Cuando se desconoce el final de la voz cantada, el DJ espera al cambio de canción. Si tampoco hay datos de la introducción, solicita una pausa para hablar. Las letras son una estimación y pueden tener desfases, omitir coros o corresponder a otra edición. Ondia descarta coincidencias ambiguas.
+
+Al iniciar la sesión o saltar a un tema inesperado puede faltar una presentación. Si no está lista a tiempo, Ondia evita un corte a mitad de canción. **Habla ahora** permite solicitarla en cualquier momento. Tras una llamada, una desconexión de auriculares o un cambio hecho desde fuera, la música puede quedar en pausa.
+
+Este modo necesita una sesión multimedia local con información de la pista y controles de transporte. La música puede salir por auriculares o Bluetooth. Las sesiones que Android identifica como remotas quedan fuera, ya que el receptor podría no recibir la voz. El análisis directo de la forma de onda y las mezclas de BPM requieren el audio de la biblioteca de Ondia. Para iniciar el DJ universal, desconecta Cast y sal de cualquier sesión sin conexión de Ondia.
+
+### Permisos y consumo
+
+Android permite descubrir [sesiones activas](https://developer.android.com/reference/android/media/session/MediaSessionManager) a las apps autorizadas para acceder a las notificaciones. Es un permiso amplio. Ondia pide que Android filtre todas las categorías de avisos y no procesa el contenido de notificaciones. Puedes revocar el permiso en los ajustes de Android. No se usa Accesibilidad, captura de audio, lectura de pantalla ni inicio de sesión en el servicio de música.
+
+**Consultar letras en línea** aparece en **Mi DJ → DJ universal** antes de elegir una app y durante la sesión. Está activo de forma predeterminada. Se reutilizan las letras guardadas y las marcas de entrada vocal ya analizadas de la biblioteca propia. Cuando faltan datos, el DJ puede enviar el título y el artista a LRCLIB. Respeta las restricciones de red de **Letras**, incluida la opción de usar solo wifi. Desactiva el interruptor para limitar las estimaciones a los datos locales.
+
+Los títulos, artistas y álbumes pueden formar parte del guion o de las solicitudes a los servicios elegidos. El uso de proveedores externos puede consumir datos y generar cargos según tu cuenta. Para evitar esas solicitudes, elige una voz local y un guion local. La sesión externa y su cola no se importan en tu biblioteca ni se guardan en la copia de seguridad.
+
+El selector escucha cambios de sesiones mientras está abierto. Al elegir una, el DJ se guía por eventos del sistema y desactiva el reloj de progreso del reproductor de Ondia. No vuelve a consultar la lista por cada avance de posición. Una pausa de diez minutos termina el modo. El permiso sigue concedido hasta que lo revoques. En móviles con recursos limitados, la voz del sistema evita cargar un modelo neuronal grande en Ondia.
 
 ## Diseños y controles
 
@@ -114,20 +147,23 @@ La integración es para Android Auto proyectado desde el teléfono. No se instal
 
 ## Enviar música desde el móvil
 
-Pulsa el icono de la pantalla con ondas. Escoge el modo antes de conectarte y selecciona un receptor Google Cast de la misma red wifi. La elección se guarda para la siguiente sesión. Para cambiarla, pulsa **Volver al móvil**.
+Pulsa el icono de la pantalla con ondas. Escoge el modo antes de conectarte y selecciona un receptor Google Cast de la misma red wifi. La elección se guarda para la siguiente sesión. Para cambiarla, pulsa **Desconectar** o **Volver al móvil** y vuelve a elegir el receptor.
 
-- **Emitir como radio** es el modo inicial. El móvil mezcla la música, las intervenciones del DJ y sus fondos, aplica el ajuste de tempo, el nivel de cada pista y los fundidos que tengas activados. Envía una emisión continua de MP3 estéreo a 192 kb/s y 44,1 kHz. El teléfono debe permanecer conectado y puede consumir más batería. El altavoz lleva unos segundos de retraso. La pantalla del receptor muestra el nombre de la emisora. Para saltar a otra parte de la canción, usa la barra del móvil. El scratch manual queda reservado a la escucha local.
+- **Radio** es el modo inicial. El móvil mezcla la música, las intervenciones del DJ y sus fondos, aplica el ajuste de tempo, el nivel de cada pista y los fundidos que tengas activados. Envía una emisión continua de MP3 estéreo a 192 kb/s y 44,1 kHz. El teléfono debe permanecer conectado y puede consumir más batería. El altavoz lleva unos segundos de retraso. La pantalla del receptor muestra el nombre de la emisora. Para saltar a otra parte de la canción, usa la barra del móvil. El scratch manual queda reservado a la escucha local.
+- **DJ por pistas** separa cada intervención y cada canción. La voz tiene su propia barra de tiempo y aparece como «DJ · título del tema». Durante la intervención, **Siguiente** da paso a la canción presentada. Puedes pausar y desplazarte dentro de la pista que suena. Esta modalidad conserva la pauta del DJ y las intervenciones guardadas para el viaje. No hay mezcla, fondos, ajustes de tempo ni ecualización local.
 - **Solo canción** envía el archivo original por HTTP local. El receptor debe admitir el formato. Las voces, la mezcla y el procesamiento de Ondia se pausan en este modo.
 
-La emisión usa solo las pistas que Ondia decodifica y las voces que genera o tiene guardadas. No utiliza el micrófono ni captura sonidos del sistema. En ambos modos, el teléfono mantiene la cola y los controles. Puedes usar archivos del móvil, una sesión de viaje o música de tu servidor.
+Si pides una intervención con **Habla ahora** en el modo **DJ por pistas**, el tema sigue sonando mientras se prepara la voz y se reanuda en el punto en que se interrumpió. Si adelantas a un tema y su locución automática aún no está lista, Ondia da prioridad a la canción. Si el receptor rechaza el formato de la locución, Ondia intenta continuar con la música.
+
+El teléfono mantiene la cola y los controles en los tres modos. Puedes usar archivos del móvil, una sesión de viaje o música de tu servidor. Ondia no utiliza el micrófono ni captura sonidos del sistema.
 
 La hoja **Salida de audio** indica si se está preparando la canción, si el receptor ha pedido el audio y cuándo ha confirmado que está reproduciendo. Puedes cerrar esta hoja deslizando hacia abajo sin interrumpir el envío. El control de volumen del sistema pasa al receptor cuando admite ajustar el nivel y está activo el sonido.
 
-Si el móvil no consigue preparar el audio en **Emitir como radio**, Ondia indica en qué paso se ha detenido. Conserva la canción, la posición y el receptor seleccionado. Pulsa **Reproducir** para intentarlo de nuevo.
+Si el móvil no consigue preparar el audio en **Radio**, Ondia indica en qué paso se ha detenido. Conserva la canción, la posición y el receptor seleccionado. Pulsa **Reproducir** para intentarlo de nuevo.
 
 Si falla el inicio de la pista durante el traspaso, Ondia intenta recuperar la reproducción una vez. Respeta las pausas manuales y los cambios de salida de otros usuarios. Si falla la conexión después del traspaso, la música queda en pausa y se conserva la posición. Pulsa **Reproducir** o **Reintentar en el receptor** para reconectar con el mismo dispositivo. Con **Volver al móvil** dejas de usar ese receptor. La selección se mantiene mientras siga vivo el servicio de Ondia.
 
-Si el receptor no llega a pedir el archivo, comprueba que la wifi permita la comunicación entre dispositivos. Si lo recibe y no puede reproducirlo, prueba una de las pistas MP3 de muestra. En Solo canción, cuando Subsonic entrega una canción sin indicar su tamaño y el móvil no puede determinarlo, el receptor puede restringir los saltos de posición.
+Si el receptor no llega a pedir el archivo, comprueba que la wifi permita la comunicación entre dispositivos. Si lo recibe y no puede reproducirlo, prueba una de las pistas MP3 de muestra. En **Solo canción** y **DJ por pistas**, cuando Subsonic entrega una canción sin indicar su tamaño y el móvil no puede determinarlo, el receptor puede restringir los saltos de posición.
 
 Usa una red de confianza y elige un receptor que reconozcas. Esta implementación de Cast V2 es independiente del SDK de Google. El canal de control usa TLS con confianza en el primer contacto de la sesión. La URL para el audio es temporal y está limitada al receptor.
 

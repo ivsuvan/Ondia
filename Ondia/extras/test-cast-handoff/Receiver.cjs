@@ -65,6 +65,7 @@ const server=tls.createServer({key:fs.readFileSync(dir+'/key.pem'),cert:fs.readF
    assert(!['invalid','closed','timeout','appGone','launchFailed','broken'].includes(which));
    count++;
    assert.equal(m.media.metadata.metadataType,3);
+   const previous=url;
    url=m.media.contentId;position=m.currentTime;
    which=url.split('/')[3];attempt=Number(url.split('/')[4]);
    if(which.startsWith('radio')){
@@ -75,13 +76,36 @@ const server=tls.createServer({key:fs.readFileSync(dir+'/key.pem'),cert:fs.readF
     assert(m.media.metadata.title);
     // El receptor informa del tiempo acumulado de emisión, no del tema.
     position=2113;
+   }else if(which.startsWith('dj-')){
+    assert.equal(m.media.streamType,'BUFFERED');
+    assert.equal(attempt,count); // La voz y la canción deben compartir conexión.
+    assert(count<=3);
+    assert.equal(m.currentTime,count===1?37:0);
+    assert.equal(m.media.duration,count===2?4.945:90);
+    assert.equal(m.media.contentType,count===2?'audio/mpeg':'audio/mp4');
+    if(count===2){
+     assert(m.media.metadata.title&&m.media.metadata.artist);
+    }else assert.equal(m.media.metadata.title,count===1?'Uno':'Dos');
+    if(count===3){
+     // El evento repetido pertenece a la presentación y no debe saltar Dos.
+     reply(0,{media:{contentId:previous},playerState:'IDLE',idleReason:'FINISHED',currentTime:4.945});
+    }
+    session++;
    }else{
     assert.equal(m.media.streamType,'BUFFERED');
     assert.equal(m.media.metadata.title,'Uno');
    }
    state=m.autoplay?'PLAYING':'PAUSED';
    console.log(which+' #'+attempt+' LOAD '+JSON.stringify({autoplay:m.autoplay,currentTime:m.currentTime}));
-   if(which==='invalid-start'&&attempt===1){
+   if(which.startsWith('dj-')&&count<=2){
+    if(count===2&&which==='dj-unsupported'){
+     send(app,'*','media',{type:'LOAD_FAILED',requestId:id,detailedErrorCode:104});
+    }else{
+     reply(id);
+     reply(0,{playerState:'IDLE',idleReason:'FINISHED',currentTime:m.media.duration});
+    }
+   }
+   else if(which==='invalid-start'&&attempt===1){
     send(app,'*','media',{type:'INVALID_PLAYER_STATE'});setTimeout(()=>reply(id),100);
    }
    else if(which==='start-idle'&&attempt===1)reply(id,{playerState:'IDLE'});

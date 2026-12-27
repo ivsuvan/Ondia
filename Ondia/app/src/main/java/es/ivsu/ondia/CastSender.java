@@ -221,6 +221,9 @@ final class CastSender implements CastSession.Events {
     void load(String url,String mime,String title,String artist,long ms,long durationMs,boolean autoplay){
         ui(()->{if(session!=null)session.load(url,mime,title,artist,ms,durationMs,autoplay);});
     }
+    void loadVoice(String url,String mime,String title,String artist,long ms,long durationMs,boolean autoplay){
+        ui(()->{if(session!=null)session.loadVoice(url,mime,title,artist,ms,durationMs,autoplay);});
+    }
     void loadLive(String url,String mime,String title,String artist,boolean autoplay){
         ui(()->{if(session!=null)session.loadLive(url,mime,title,artist,autoplay);});
     }

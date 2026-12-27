@@ -333,3 +333,64 @@
 :root[data-skin=linde] #lyricView .ly-welcome h2{font:700 28px/1.2 Elder,serif;letter-spacing:-.03em}
 :root[data-skin=linde] #lyricView .ly-welcome .ly-badge{border-radius:50%;background:transparent;border:1px solid var(--line)}
 :root[data-skin=linde] #lyricView .ly-action{border-radius:4px}
+
+/* El DJ universal se abre desde las tres secciones de Mi DJ. */
+#main .boothPage>[data-a=universal]{grid-column:1/-1;border-top:1px solid var(--line);margin:0 0 4px;min-width:0}
+#main .boothPage>[data-a=universal] .grow,#universalPanel .grow{min-width:0;margin:0;overflow-wrap:anywhere}
+#sheet[data-dialog=universal] .sheethead button,#universalPanel .icon{min-width:44px;min-height:44px}
+#universalPanel{overflow-wrap:anywhere}
+#sheet #universalPanel p{font-size:14px;line-height:1.45;margin:10px 0;color:var(--muted)}
+#sheet #universalSession h3{font:700 20px/1.18 var(--display);letter-spacing:-.02em}
+#universalPanel .prefRow{min-width:0;min-height:56px;padding-block:10px}
+#universalPanel .prefRow:disabled{opacity:.7}
+#universalPanel .prefRow:disabled>svg{visibility:hidden}
+#universalPanel .prefRow:active:enabled{background:var(--tint)}
+#universalDevices{border-block:1px solid var(--line)}
+#universalPanel .between .icon{color:var(--accent)}
+#universalSession>.primary{margin-top:5px}
+#universalTrack{text-align:center;padding:4px 10px 0}
+#universalTrack>div{display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;line-height:1.38;color:var(--accent);font-weight:620}
+#universalTrack svg{width:18px;height:18px}
+#sheet #universalSession #universalTrack h3{font-size:clamp(21px,6.6vw,27px);margin:8px 0 4px;text-wrap:balance}
+#universalTrack>span{display:block;color:var(--muted);font-size:16px;line-height:1.3}
+#universalTransport{display:flex;align-items:center;justify-content:center;gap:clamp(14px,5vw,36px);padding:14px 0 18px}
+#universalTransport .icon{width:50px;height:50px}
+#sheet #universalTransport .icon[data-value=toggle]{background:var(--text);color:var(--sheet);width:56px;height:56px}
+#universalTransport .icon svg{width:25px;height:25px}
+#universalActions{display:grid;grid-template-columns:minmax(0,1.26fr) minmax(0,1fr);gap:10px}
+#universalActions button{min-width:0;white-space:normal;padding-inline:5px;line-height:1.25}
+#sheet #universalSession #universalNext{margin-top:16px;color:var(--text)}
+#sheet #universalSession #universalTiming{display:flex;align-items:flex-start;gap:8px;color:var(--text);font-weight:550;font-variant-numeric:tabular-nums}
+#universalTiming svg{flex:none;width:17px;height:17px;margin-top:2px;color:var(--accent)}
+#universalTiming span{min-width:0}
+#universalCues{margin:16px 0;padding-top:8px;border-top:1px solid var(--line)}
+#universalCues button{width:100%;min-height:44px;text-align:left;gap:14px;line-height:1.28}
+#universalCues button b{min-width:0;font-size:15px;font-weight:640}
+#universalCues .toggle{display:flex;align-items:center;flex:none}
+#sheet #universalCues #universalCueHint{margin:3px 0 0}
+#universalSession blockquote{margin:12px 0 0;padding-left:14px;border-left:2px solid var(--accent);line-height:1.47;font-size:15px}
+#universalSession .mixNote{margin:12px 0 0}
+:root[data-skin=surco] #sheet #universalSession #universalTrack h3{font-family:var(--editorial)}
+:root[data-skin=cinta] #universalTrack>div,:root[data-skin=cyber] #universalTrack>div{font-family:var(--instrument);text-transform:uppercase;letter-spacing:.06em}
+:root[data-skin=pulso] #universalTrack h3,:root[data-skin=cyber] #universalTrack h3{text-transform:uppercase}
+:root[data-skin=prisma] #universalTransport .icon{box-shadow:var(--glint)}
+:root[data-skin=brisa] #sheet #universalSession #universalTrack h3{font:italic 400 26px/1.18 var(--editorial)}
+:root[data-skin=linde] #sheet #universalSession #universalTrack h3{font:700 28px/1.12 Elder,serif}
+:root[data-skin=pixel] #universalTrack,:root[data-skin=winamp] #universalTrack{padding:10px;background:var(--lcd,#000);box-shadow:var(--nav-well);color:var(--lcd-ink,#0f0)}
+:root:is([data-skin=pixel],[data-skin=winamp]) #sheet #universalSession #universalTrack :is(div,h3,span){font-family:var(--instrument);font-size:14px;line-height:1.3;color:inherit}
+:root[data-skin=winamp] #sheet #universalSession #universalTrack{background:#07070b;color:var(--accent);box-shadow:var(--ws-inset)}
+:root:is([data-skin=pixel],[data-skin=winamp]) #universalTransport button{border-radius:4px;box-shadow:var(--ws-bezel,var(--nav-well));background:var(--panel)}
+:root:is([data-skin=cyber],[data-skin=winamp]) #universalPanel :is(.icon,.chip-icon,.primary,.secondary){border-radius:0}
+:root[data-skin=winamp] #sheet #universalTransport .icon[data-value=toggle]{background:var(--ws-key);color:#17172c;box-shadow:var(--ws-raised)}
+:root[data-skin=cyber] #sheet #universalSession #universalTrack h3{font-size:32px;font-weight:400}
+:root[data-skin=pixel] #universalPanel :is(.chip-icon,.primary,.secondary){border-radius:5px;box-shadow:0 3px #1315205e,inset 0 1px #fff3}
+:root[data-skin=pixel] #universalPanel :is(.primary,.secondary){font-family:var(--instrument)}
+:root[data-skin=brisa] #universalPanel :is(.primary,.secondary,.chip-icon){border-radius:28px;font-family:var(--friendly)}
+:root[data-skin=linde] #universalPanel :is(.primary,.secondary){border-radius:3px;font:700 18px/1.1 Elder,serif}
+:root[data-skin=linde] #universalPanel .chip-icon{border-radius:50%;border:1px solid var(--nav-gilt)}
+@media(min-width:690px){
+ :root[data-skin] #overlay #sheet[data-dialog=universal]{max-width:826px}
+ #universalPanel{display:grid;grid-template-columns:minmax(0,1.16fr) minmax(0,1fr);gap:24px}
+ #universalShared{border-left:1px solid var(--line);padding-left:22px}
+ #sheet #universalShared .sectionName{margin-top:0;border-top:0;padding-top:6px}
+}

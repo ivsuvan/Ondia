@@ -334,6 +334,56 @@ final class Booth {
         }
     }
 
+    /** Enlace sobre el final de una canción cuando la lista es privada.
+     * Son frases completas. Un título largo cede su sitio a otro enfoque. */
+    Plan bridge(Song song,String style,String listener){
+        String artist=label(song.artist,54),title=label(song.title,76),album=label(song.album,64);
+        String name=label(listener,36);
+        Menu menu=new Menu(artist,title,album);
+        String intent="Despide la canción que está terminando. La siguiente es desconocida. "
+                +"No anuncies títulos ni artistas nuevos. Una sola frase, sin saludar ni cerrar la emisión.";
+        if(!title.isEmpty()){
+            menu.add("short","bye-title","Ahí queda "+title,intent);
+            menu.add("short","bye-end","Así termina "+title,intent);
+            menu.add("short","bye-name","Por si buscabas el título. "+title,intent);
+            menu.add("short","bye-played","Acaba de sonar "+title,intent);
+            if(!artist.isEmpty())menu.add("short","bye-credit","Eso era "+title+", de "+artist,intent);
+        }
+        if(!artist.isEmpty()){
+            menu.add("short","bye-artist","Dejamos aquí a "+artist,intent);
+            menu.add("short","bye-last","Unos segundos más con "+artist,intent);
+            menu.add("short","bye-heard","Acabamos de escuchar a "+artist,intent);
+        }
+        if(!album.isEmpty() && !same(album,artist) && !same(album,title))
+            menu.add("short","bye-album","El disco se llama "+album,intent);
+        if(!name.isEmpty() && !said(name,6))
+            menu.add("short","bye-you","¿Con qué parte te quedas, "+name+"?",intent);
+        if("sereno".equals(persona) || "Nocturno".equals(style)){
+            menu.add("short","bye-fade","Dejamos que se apague despacio.",intent);
+            menu.add("short","bye-space","Un respiro. Y seguimos.",intent);
+            menu.add("short","bye-second","Aquí me quedaría un segundo más.",intent);
+        }else if("canalla".equals(persona) && !soul.noJokes){
+            menu.add("short","bye-bis","Por poco le doy a repetir.",intent);
+            menu.add("short","bye-late","Justo ahora me aprendía la letra.",intent);
+            menu.add("short","bye-sing","Iba a cantar. Ya pasó el peligro.",intent);
+        }else if("melomano".equals(persona)){
+            menu.add("short","bye-listen","Fíjate en cómo se va.",intent);
+            menu.add("short","bye-call","¿La reconocerías solo por el final?",intent);
+            menu.add("short","bye-first","Me gustan estos últimos compases.",intent);
+        }else{
+            menu.add("short","bye-save","Esta me la guardo para luego.",intent);
+            menu.add("short","bye-fast","¿A ti también se te hizo corta?",intent);
+            menu.add("short","bye-send","¿A quién se la mandarías?",intent);
+        }
+        menu.add("short","bye-more","Nos queda música. Seguimos.",intent);
+        menu.add("short","bye-moment","Me quedo con ese final.",intent);
+        menu.add("short","bye-last-note","Hasta la última nota.",intent);
+        menu.add("short","bye-handover","Vamos a por otra.",intent);
+        menu.choices.get("short").removeIf(p->!"short".equals(p.length));
+        menu.prefer("short");
+        return menu.fresh("short");
+    }
+
     Plan plan(Song previous,Song song,boolean first,boolean manual,String style,String station,String listener,
               String fact,boolean allowResearch,String bias,int played,String slot) {
         style=soul.tone(style);

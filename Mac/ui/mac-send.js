@@ -3,6 +3,7 @@
  const trigger=$('#sendAudio'),picker=$('#audioPicker'),close=$('#castClose');
  const message=$('#castMessage'),detail=$('#castDetail'),help=$('#castHelp');
  const results=$('#castResults'),failure=$('#castError'),scan=$('#castScan'),stop=$('#castStop');
+ const modes=$('#castModes'),description=$('#castExplanation');
  const ready='Enviar audio con Google Cast';
  let receivers=[],scanning=false,problem='',operation=null,serial=0,scanToken=0;
  const state=()=>window.CastAudio?.status()||{state:'idle'};
@@ -27,6 +28,14 @@
   const name=operation?.name||current.name||'dispositivo';
   const active=mode==='connected',joining=mode==='connecting',ending=mode==='stopping';
   const running=active||joining||ending;
+  const tracks=window.player.options.castMode==='dj';
+  modes.hidden=running;
+  for(const button of modes.querySelectorAll('button')){
+    button.setAttribute('aria-pressed',String((button.dataset.mode==='dj')===tracks))
+  }
+  description.textContent=tracks?
+    'Cada locución y cada canción se envían por separado. Puedes saltar la voz y moverte por la pista. Sin mezclas ni fondos.':
+    'El Mac envía la sesión con mezclas, voz y fondos. Los controles pueden tardar unos segundos en responder.';
   const label=active?'Enviando audio a '+name:joining?'Conectando con '+name:ending?'Dejando de enviar audio':ready;
   trigger.title=label;
   trigger.setAttribute('aria-label',label);
@@ -44,7 +53,7 @@
   const count=receivers.length;
   if(running){
     message.textContent=active?name:joining?'Conectando…':'Desconectando…';
-    detail.textContent=active?'Enviando audio por Google Cast.':name;
+    detail.textContent=active?(current.mode==='dj'?'DJ por pistas':'Emisión de radio')+' · Google Cast':name;
   }else{
     message.textContent=scanning?'Buscando dispositivos Google Cast':count?'Dispositivos Google Cast':error?'Google Cast':'No se encontraron dispositivos';
     detail.textContent='';
@@ -111,6 +120,11 @@
  });
  // Las teclas del selector no deben alterar el transporte ni la vista detrás del diálogo.
  trigger.addEventListener('keydown',e=>e.stopPropagation());
+ modes.addEventListener('click',e=>{
+   const mode=e.target.closest('button')?.dataset.mode;
+   if(operation||modes.hidden||!['radio','dj'].includes(mode))return;
+   window.player.update({castMode:mode});render()
+ });
  picker.addEventListener('keydown',e=>e.stopPropagation());
  picker.addEventListener('click',e=>{
    if(e.target!==picker)return;

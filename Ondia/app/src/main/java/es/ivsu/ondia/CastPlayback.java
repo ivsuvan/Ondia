@@ -24,6 +24,7 @@ final class CastPlayback implements CastSender.Listener {
         void connected();
         void progress(boolean playing,int position,boolean refresh);
         void finished();
+        default void voiceUnavailable(){}
         void suspended();
         void closed(boolean stopped,String error);
     }
@@ -49,9 +50,14 @@ final class CastPlayback implements CastSender.Listener {
     CastPlayback(Context context,Handler ui,Host host){
         this.app=context.getApplicationContext();this.ui=ui;this.host=host;
     }
-    private boolean broadcast,radioPausePending;
-    void setRadio(boolean value){if(!connecting&&!routed)broadcast=value;}
-    boolean radio(){return routed&&broadcast;}
+    private String mode="song",djTitle="",djArtist="";
+    private boolean djTrack,radioPausePending;
+    void setMode(String value){
+        if(!connecting&&!routed&&("radio".equals(value)||"song".equals(value)||"dj".equals(value)))mode=value;
+    }
+    void setRadio(boolean value){setMode(value?"radio":"song");}
+    boolean radio(){return routed&&"radio".equals(mode);}
+    boolean dj(){return routed&&"dj".equals(mode);}
     boolean selected(){return routed;}
     boolean waiting(){return routed&&!connecting&&server==null;}
     private String phase(){
@@ -81,7 +87,8 @@ final class CastPlayback implements CastSender.Listener {
         put(state,"status",waiting()?"waiting":connecting||routed&&!ready&&hasTrack()?"connecting":
                 routed?"connected":scanning?"scanning":"idle");
         put(state,"phase",phase());
-        put(state,"radio",broadcast);
+        put(state,"mode",mode);put(state,"radio","radio".equals(mode));
+        put(state,"djTrack",djTrack);put(state,"djTitle",djTitle);put(state,"djArtist",djArtist);
         put(state,"selected",routed);
         put(state,"volume",server==null?-1:level);
         put(state,"id",id);put(state,"name",name);put(state,"error",error);
@@ -199,6 +206,20 @@ final class CastPlayback implements CastSender.Listener {
     }
     void load(JSONObject track,int ms,int length,boolean autoplay,StreamCache cache,
               SubsonicClient sub,String address,String token){
+        if(track==null)return;
+        loadItem(s->s.publish(track,cache,sub,address,token),false,
+                track.optString("title","Ondia"),track.optString("artist",""),ms,length,autoplay);
+    }
+    void loadVoice(byte[] audio,String title,String artist,int ms,int length,boolean autoplay){
+        if(!dj()||released)return;
+        if(audio==null||audio.length==0){host.voiceUnavailable();host.finished();return;}
+        loadItem(s->s.publishVoice(audio),true,title,artist,ms,length,autoplay);
+    }
+    private interface Publication {CastServer.Track publish(CastServer server) throws IOException;}
+    // Los dos tipos de pista tienen duración y comparten la misma pausa,
+    // búsqueda, reanudación, reconexión y protección frente a sondeos tardíos.
+    private void loadItem(Publication source,boolean voice,String title,String artist,
+                          int ms,int length,boolean autoplay){
         if(!routed||released)return;
         if(server==null){
             if(!connecting){automatic=false;dial();}
@@ -212,9 +233,9 @@ final class CastPlayback implements CastSender.Listener {
         if(automatic&&anchor>0)resumeAfterLoad=anchor;
         ui.postDelayed(limit,30000);
         try{
-            CastServer.Track item=server.publish(track,cache,sub,address,token);
+            CastServer.Track item=source.publish(server);
+            if(voice){djTrack=true;djTitle=title;djArtist=artist;}
             media=item;report();
-            String title=track.optString("title","Ondia"),artist=track.optString("artist","");
             probing=formats.submit(()->{
                 try{
                     String mime=item.detectMime();
@@ -223,14 +244,25 @@ final class CastPlayback implements CastSender.Listener {
                         // Puede haber habido un seek o una pausa durante el sondeo.
                         sent=true;
                         intentUntil=SystemClock.elapsedRealtime()+2000;
-                        sender.load(item.url,mime,title,artist,resumeAfterLoad>=0?0:anchor,duration,playing);
+                        int start=resumeAfterLoad>=0?0:anchor;
+                        if(voice)sender.loadVoice(item.url,mime,title,artist,start,duration,playing);
+                        else sender.load(item.url,mime,title,artist,start,duration,playing);
                         if(media==item){report();ui.postDelayed(loading,1500);}
                     });
                 }catch(IOException|RuntimeException e){
-                    ui.post(()->{if(!released&&media==item)fail("No se pudo leer la pista para Cast.");});
+                    ui.post(()->{
+                        if(released||media!=item)return;
+                        if(voice)skipVoice();
+                        else fail("No se pudo leer la pista para Cast.");
+                    });
                 }
             });
         }catch(IOException|RuntimeException e){fail("No se pudo compartir esta pista con Cast.");}
+    }
+    private void skipVoice(){
+        unload();automatic=false;
+        host.voiceUnavailable();
+        host.finished();
     }
     private int bound(long ms){
         return (int)Math.max(0,Math.min(duration>0?duration:Integer.MAX_VALUE,ms));
@@ -263,7 +295,8 @@ final class CastPlayback implements CastSender.Listener {
     @Override public void onStatus(String state,long ms,String reason){
         if(released||!sent||!hasTrack())return;
         if("IDLE".equals(state)){
-            if("FINISHED".equals(reason)){
+            if(djTrack&&"UNSUPPORTED".equals(reason))skipVoice();
+            else if("FINISHED".equals(reason)){
                 if(radio())failed("El receptor ha cerrado la emisión de radio.",true);
                 else{unload();host.finished();}
             }else if("CANCELLED".equals(reason)||"INTERRUPTED".equals(reason)){
@@ -349,6 +382,7 @@ final class CastPlayback implements CastSender.Listener {
         // en memoria mientras se reconoce el formato de la siguiente.
         if(sent&&playing)sender.pause();
         radioPausePending=false;
+        djTrack=false;djTitle=djArtist="";
         sent=ready=playing=confirmed=nudged=false;intentUntil=seekUntil=0;
         resumeAfterLoad=-1;
         if(media!=null){media=null;server.revoke();}

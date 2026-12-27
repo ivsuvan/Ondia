@@ -6,6 +6,7 @@ import java.util.*;
 import android.os.*;
 import android.content.Context;
 import org.json.*;
+import static es.ivsu.ondia.CollectionStore.put;
 
 class CollectionStore {static void put(JSONObject item,String key,Object value){item.put(key,value);}}
 class StreamCache{}
@@ -52,6 +53,11 @@ class CastSender implements CastSession.Events {
     void load(String url,String mime,String title,String artist,long ms,long duration,boolean autoplay){
         this.playing=autoplay;loads++;transport.load("http://127.0.0.1:42005/"+mode+"/"+loads,mime,title,artist,ms,duration,autoplay);
     }
+    void loadVoice(String url,String mime,String title,String artist,long ms,long duration,boolean autoplay){
+        assert url.equals("url/voz")&&"audio/mpeg".equals(mime);
+        playing=autoplay;loads++;
+        transport.loadVoice("http://127.0.0.1:42005/"+mode+"/"+loads,mime,title,artist,ms,duration,autoplay);
+    }
     void loadLive(String url,String mime,String title,String artist,boolean autoplay){
         assert url.equals("url/emision")&&"audio/mpeg".equals(mime);
         playing=autoplay;loads++;
@@ -79,7 +85,11 @@ class CastServer {
     static class Track {
         String url;
         Track(String title){url="url/"+title;}
-        boolean delivered(){return true;} boolean requested(){return true;} String detectMime()throws IOException{assert main!=Thread.currentThread();return "audio/mp4";}
+        boolean delivered(){return true;} boolean requested(){return true;} String detectMime()throws IOException{assert main!=Thread.currentThread();return url.equals("url/voz")?"audio/mpeg":"audio/mp4";}
+    }
+    Track publishVoice(byte[] audio)throws IOException{
+        assert track==null&&Arrays.equals(audio,new byte[]{1,2,3});
+        return track=new Track("voz");
     }
     Track publish(JSONObject song,StreamCache cache,SubsonicClient sub,String address,String token)throws IOException{
         assert track==null;
@@ -129,7 +139,8 @@ class MediaPlayer {
 public final class RadioService extends Context {
     final Handler ui=new Handler();
     final CastPlayback cast=new CastPlayback(this,ui,new CastHost());
-    final RadioService store=this,session=this,manager=this,dj=this,vinyl=this,cross=this,chip=this;
+    final PreparedDJ dj=new PreparedDJ(this);
+    final RadioService store=this,session=this,manager=this,vinyl=this,cross=this,chip=this;
     final NextTrack music=new NextTrack(),bed=new NextTrack();
     java.util.function.Supplier<MediaPlayer> voice=MediaPlayer::new;
     final String address="",token="";
@@ -139,7 +150,9 @@ public final class RadioService extends Context {
     final List<String> queue=Arrays.asList("Uno","Dos","Tres");
     final JSONObject blocks=new JSONObject();
     boolean ready=true,prepared=true,foreground=true,wantsPlay=true,live=true,localFocus=true;
-    boolean dead,repeating,shouldResume,previewFocus,duck;
+    boolean dead,repeating,shouldResume,previewFocus,duck,overlap,universalForeground;
+    final RadioService universal=this;
+    void localPlayback(){universalForeground=false;}
     int duration=90000,position=32000,index,planVersion,gate,repeat,stopAfter,PLAYBACK_ID,STOP_FOREGROUND_REMOVE;
     String speech="Entradilla",notice;
     Object trip,art,focus;
@@ -158,13 +171,11 @@ public final class RadioService extends Context {
     void syncCastControls(JSONObject data){}
     void emit(String key,JSONObject e){assert key.equals("cast");event=e;System.out.println("  "+e.optString("status")+" / "+e.optString("phase")+" "+e.optString("error"));}
     JSONObject current(){return new JSONObject().put("title",queue.get(index)).put("duration",90000);}
-    void output(java.util.function.Supplier<MediaPlayer> factory){voice=factory;}
     int tracksPlanned;
     JSONObject djItem(int i,boolean loop){return current();}
     JSONObject next(){return null;}
-    boolean holding(){return false;}
-    void onTrack(JSONObject before,JSONObject item,JSONObject next,boolean first,int ms){tracksPlanned++;}
     void planDJ(){}
+    void meta(){}
     void prepare(){
         player=music.players.get();
         player.ms=position;prepared=true;
@@ -183,7 +194,7 @@ public final class RadioService extends Context {
     void abandonAudioFocusRequest(Object f){localFocus=false;}
     int requestAudioFocus(Object f){assert !casting();localFocus=true;return 1;}
     void status(){
-        if(directCast())assert player==null&&!live&&!localFocus;
+        if(directCast())assert player==null&&(!live||cast.dj()&&dj.holding())&&!localFocus;
         if(cast.radio())assert (player==null||player instanceof AirPlayer&&!player.audible)&&!localFocus;
     }
     void msg(String s){notice=s;}
@@ -208,7 +219,8 @@ public final class RadioService extends Context {
         System.out.println("\n"+scenario);
         boolean broadcast=scenario.startsWith("radio");
         cast.handle("castScan","");
-        cast.setRadio(broadcast);
+        boolean narration=scenario.startsWith("dj-");
+        cast.setMode(narration?"dj":broadcast?"radio":"song");
         cast.handle("castConnect","1");
         if(scenario.equals("focus"))focusChange(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT);
         if(scenario.equals("explicit-pause"))pause(false);
@@ -245,7 +257,15 @@ public final class RadioService extends Context {
                 }
                 assert casting()&&event.getString("name").equals("Salón");
                 assert broadcast==event.getBoolean("radio");
-                if(broadcast){
+                if(narration){
+                    assert cast.dj()&&"dj".equals(event.getString("mode"));
+                    assert !localFocus&&player==null&&manual==0&&CastSender.dials==1;
+                    if(CastSender.sender.loads<3)continue;
+                    assert CastSender.sender.loads==3&&index==1;
+                    assert !event.getBoolean("djTrack")&&!dj.holding()&&!live&&position==0;
+                    if(scenario.equals("dj-finish"))assert dj.completed==1&&dj.voices==1;
+                    else assert notice!=null&&notice.contains("voz")&&dj.voices==0&&dj.skipped==1;
+                }else if(broadcast){
                     assert player instanceof AirPlayer&&!localFocus&&position==target;
                     assert CastSender.seeks==0&&CastSender.sender.loads==manual+1;
                     assert tracksPlanned==1&&air.running;
@@ -263,8 +283,18 @@ public final class RadioService extends Context {
     public static void main(String[] args)throws Exception{
         CastSender.port=Integer.parseInt(args[0]);
         assert CastServer.open==0;
+        RadioService external=new RadioService();
+        try{
+            external.universalForeground=true;
+            external.focusChange(AudioManager.AUDIOFOCUS_LOSS);
+            assert external.wantsPlay : "Ignorar un aviso del antiguo foco local";
+            external.stopRadio();
+            assert external.universalForeground : "No detener el DJ desde la tarjeta anterior";
+            external.play();
+            assert !external.universalForeground : "Volver al reproductor local desvincula el DJ";
+        }finally{external.cast.release();}
         int errors=0;
-        for(String scenario:List.of("late-channel","start-idle","buffer-empty","pause-error","normal","initial-pause","failed","double-failure","focus","loss","demote","cancelled","manual-pause","explicit-pause","seek-waiting","invalid-start","stop","radio","radio-loss")){
+        for(String scenario:List.of("late-channel","start-idle","buffer-empty","pause-error","normal","initial-pause","failed","double-failure","focus","loss","demote","cancelled","manual-pause","explicit-pause","seek-waiting","invalid-start","stop","radio","radio-loss","dj-finish","dj-unsupported")){
             RadioService radio=new RadioService();
             try{radio.run(scenario);}catch(Throwable e){errors++;System.out.println("FAIL "+scenario);e.printStackTrace();}
             finally{radio.cast.release();}

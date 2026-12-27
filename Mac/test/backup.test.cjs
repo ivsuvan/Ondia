@@ -17,7 +17,7 @@ function fixture(){
   const sub=src.restoreReference({src:'subsonic',subId:'album/5',cover:'art/4',suffix:'mp3',title:'Reloj'},keys.subsonic);
   const queue=[local.id,sub.id,remote.id];
   const options={theme:'light',skinId:'winamp',ampBands:[2,3,2,1,0,0,-1,-1,0,3],eq:[0,0,0,1,-1],
-    station:'La prueba',soul:'Pocas palabras y mucha música.',overrides:{local42:'Indie'},beatMix:true,enabled:false,
+    station:'La prueba',castMode:'dj',soul:'Pocas palabras y mucha música.',overrides:{local42:'Indie'},beatMix:true,enabled:false,
     writerProvider:'gemini',engine:'eleven',elevenVoice:'test',djGain:3,studioRevision:1720010191000};
   const state={options,queue,original:queue,index:1,position:17298,repeat:1,shuffle:false,
     favs:[sub.id,local.id],lists:[{id:'uno',name:'Mi lista',ids:queue}],pins:[2],listId:'uno',cursor:1,
@@ -70,6 +70,9 @@ test('Android → Mac vuelve a calcular identificadores, mueve listas y conserva
   assert.deepEqual(plan.state.lists[0].ids,plan.state.queue);
   assert.equal(plan.state.options.overrides.localDestino,'Indie');
   assert.equal(plan.state.options.tray,true);
+  assert.equal(plan.state.options.castMode,'dj');
+  raw.options.castMode='song';
+  assert.equal(backup.prepare(raw,target).state.options.castMode,'radio');
   assert.equal(plan.tracks[0].path,'/elegido.mp3');
   assert.equal(plan.tracks[1].stream,undefined);
   assert.equal(plan.tracks[1].scope,plan.added.subsonic.scope);

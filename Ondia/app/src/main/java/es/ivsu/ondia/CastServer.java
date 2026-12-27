@@ -144,6 +144,13 @@ final class CastServer implements Closeable {
         return current;
     }
 
+    synchronized Track publishVoice(byte[] audio) throws IOException {
+        revoke();
+        if (listener.isClosed()) throw new IOException();
+        current = new Track(new CastAudio(audio));
+        return current;
+    }
+
     synchronized Track publishLive(Live source, String mime) throws IOException {
         revoke();
         if (listener.isClosed() || source == null ||

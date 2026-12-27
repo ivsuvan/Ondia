@@ -6,6 +6,7 @@ import java.util.*;
 import android.os.*;
 import android.content.Context;
 import org.json.*;
+import static es.ivsu.ondia.CollectionStore.put;
 
 class CollectionStore {static void put(JSONObject item,String key,Object value){item.put(key,value);}}
 class StreamCache{}
@@ -21,7 +22,8 @@ class CastSender {
     }
     static CastSender sender;
     final Listener listener;
-    String title;
+    String title,artist;
+    final List<String> history=new ArrayList<>();
     boolean playing,open;
     long position;
     int loads,pauses,plays,vol=-1,connections;
@@ -32,7 +34,15 @@ class CastSender {
     void connect(String id){assert id.equals("1");open=true;connections++;}
     void load(String url,String mime,String title,String artist,long position,long duration,boolean autoplay){
         assert open&&url.equals("url/"+title)&&"audio/mp4".equals(mime);
-        this.title=title;this.position=position;playing=autoplay;loads++;
+        assert duration==90000;
+        this.title=title;this.artist=artist;this.position=position;playing=autoplay;loads++;
+        history.add(title);
+    }
+    void loadVoice(String url,String mime,String title,String artist,long position,long duration,boolean autoplay){
+        assert open&&url.equals("url/voz")&&"audio/mpeg".equals(mime);
+        assert !title.isEmpty()&&!artist.isEmpty()&&duration==PreparedDJ.LENGTH;
+        this.title=title;this.artist=artist;this.position=position;playing=autoplay;loads++;
+        history.add("DJ");
     }
     int broadcasts,seeks;
     void loadLive(String url,String mime,String title,String artist,boolean autoplay){
@@ -63,7 +73,11 @@ class CastServer {
         String url;
         boolean requested(){return got;} boolean delivered(){return delivered;}
         Track(String title){url="url/"+title;}
-        String detectMime()throws IOException{assert main!=Thread.currentThread();return "audio/mp4";}
+        String detectMime()throws IOException{assert main!=Thread.currentThread();return url.equals("url/voz")?"audio/mpeg":"audio/mp4";}
+    }
+    Track publishVoice(byte[] audio)throws IOException{
+        assert track==null&&Arrays.equals(audio,new byte[]{1,2,3});
+        return track=new Track("voz");
     }
     Track publish(JSONObject song,StreamCache cache,SubsonicClient sub,String address,String token)throws IOException{
         assert track==null;
@@ -125,7 +139,8 @@ class MediaPlayer {
 public final class RadioService extends Context {
     final Handler ui=new Handler();
     final CastPlayback cast=new CastPlayback(this,ui,new CastHost());
-    final RadioService store=this,session=this,manager=this,dj=this,vinyl=this,cross=this,chip=this;
+    final PreparedDJ dj=new PreparedDJ(this);
+    final RadioService store=this,session=this,manager=this,vinyl=this,cross=this,chip=this;
     final NextTrack music=new NextTrack(),bed=new NextTrack();
     java.util.function.Supplier<MediaPlayer> voice=MediaPlayer::new;
     final String address="",token="";
@@ -135,7 +150,7 @@ public final class RadioService extends Context {
     final List<String> queue=Arrays.asList("Uno","Dos","Tres");
     final JSONObject blocks=new JSONObject();
     boolean ready=true,prepared=true,foreground=true,wantsPlay=true,live=true,localFocus=true;
-    boolean dead,repeating,shouldResume,previewFocus,duck;
+    boolean dead,repeating,shouldResume,previewFocus,duck,overlap;
     int errors;
     int duration=90000,position=32000,index,planVersion,gate,repeat,stopAfter,PLAYBACK_ID,STOP_FOREGROUND_REMOVE;
     String speech="Entradilla",notice;
@@ -157,13 +172,11 @@ public final class RadioService extends Context {
     void setPlaybackToLocal(Object a){assert a==attrs;remote=null;}
     void emit(String key,JSONObject e){assert key.equals("cast");event=e;}
     JSONObject current(){return new JSONObject().put("title",queue.get(index)).put("duration",90000);}
-    void output(java.util.function.Supplier<MediaPlayer> factory){voice=factory;}
     int localRestarts=0,tracksPlanned;
     JSONObject djItem(int i,boolean loop){return current();}
     JSONObject next(){return null;}
-    boolean holding(){return false;}
-    void onTrack(JSONObject before,JSONObject item,JSONObject next,boolean first,int ms){tracksPlanned++;}
     void planDJ(){}
+    void meta(){}
     void prepare(){
         player=music.players.get();
         player.ms=position;prepared=true;
@@ -182,7 +195,7 @@ public final class RadioService extends Context {
     void abandonAudioFocusRequest(Object f){localFocus=false;}
     int requestAudioFocus(Object f){assert !casting();localFocus=true;return 1;}
     void status(){
-        if(directCast())assert player==null&&!live&&!localFocus;
+        if(directCast())assert player==null&&(!live||cast.dj()&&dj.holding())&&!localFocus;
         if(cast.radio())assert (player==null||player instanceof AirPlayer&&!player.audible)&&!localFocus;
     }
     void msg(String s){notice=s;}
@@ -223,6 +236,7 @@ public final class RadioService extends Context {
         seek(46000);pause(false);ui.next();
         CastSender receiver=CastSender.sender;
         assert receiver.loads==1&&receiver.position==46000&&!receiver.playing;
+        assert "song".equals(event.getString("mode"))&&!cast.dj()&&!event.getBoolean("djTrack");
         cast.onStatus("PLAYING",36000,"");assert !wantsPlay;
         cast.onStatus("PAUSED",46000,"");assert cast.ready()&&!PowerManager.lock.isHeld();
         assert route().equals("connected")&&event.getString("phase").equals("paused");
@@ -322,6 +336,108 @@ public final class RadioService extends Context {
         assert !casting()&&player.audible&&CastServer.open==0;
         System.out.println("OK · transferencia, intentos, mandos, PAUSED inicial, foco, volumen, fin, reanudación, errores y retorno solicitado.");
     }
+    void assertVoice(int presented){
+        CastSender receiver=CastSender.sender;
+        assert index==presented&&event.getBoolean("djTrack")&&live&&dj.holding();
+        assert event.getString("djTitle").equals(receiver.title);
+        assert event.getString("djArtist").equals(receiver.artist);
+        assert speech.equals("Ahora viene "+queue.get(index));
+        assert displayDuration()==PreparedDJ.LENGTH&&duration==90000;
+        assert player==null&&air==null&&!localFocus;
+    }
+    void awaitSong(int expectedLoads)throws Exception{
+        // La devolución del turno también publica onHold(false) en la cola UI.
+        CastSender receiver=CastSender.sender;
+        while(receiver.loads<expectedLoads)ui.next();
+        assert receiver.loads==expectedLoads&&!event.getBoolean("djTrack");
+    }
+    void byTrack()throws Exception{
+        started=true;tracksPlanned=1;
+        cast.setMode("dj");
+        MediaPlayer local=player;
+        connect();ui.next();
+        CastSender receiver=CastSender.sender;
+        assert cast.dj()&&!cast.radio()&&"dj".equals(event.getString("mode"));
+        cast.setMode("radio");assert cast.dj();
+        assert !local.audible&&player==null&&receiver.position==37000;
+        assert receiver.history.equals(List.of("Uno"))&&!event.getBoolean("djTrack");
+        cast.onStatus("PLAYING",37000,"");
+        seek(62000);assert receiver.position==62000;
+        cast.onStatus("PLAYING",62100,"");assert position==62100;
+        // Fin de Uno. Un segundo FINISHED mientras se prepara la voz es obsoleto.
+        cast.onStatus("IDLE",90000,"FINISHED");
+        cast.onStatus("IDLE",90000,"FINISHED");ui.next();
+        assert receiver.playing&&receiver.position==0&&position==0;
+        assert !live&&dj.holding()&&dj.voices==0;
+        cast.onStatus("PLAYING",1000,"");assertVoice(1);
+        pause(false);cast.onStatus("PAUSED",1000,"");
+        assert !receiver.playing&&!wantsPlay&&!PowerManager.lock.isHeld();
+        assertVoice(1);
+        seek(2750);assert receiver.position==2750&&position==0;
+        cast.onStatus("PAUSED",2750,"");
+        assert displayPosition()==2750&&position==0;
+        play();cast.onStatus("PLAYING",2750,"");
+        assert receiver.loads==2&&receiver.playing&&PowerManager.lock.isHeld();
+        // La confirmación del mando remoto tampoco debe duplicar la locución.
+        cast.onStatus("PAUSED",3300,"");assert !wantsPlay;
+        cast.onStatus("PLAYING",3300,"");assert wantsPlay;
+        assertVoice(1);
+        cast.onStatus("IDLE",PreparedDJ.LENGTH,"FINISHED");
+        cast.onStatus("IDLE",PreparedDJ.LENGTH,"FINISHED");awaitSong(3);
+        assert index==1&&receiver.position==0&&receiver.playing;
+        assert !dj.holding()&&!live&&!event.getBoolean("djTrack")&&dj.completed==1;
+        assert event.getString("djTitle").isEmpty()&&event.getString("djArtist").isEmpty();
+        assert displayDuration()==90000&&receiver.history.equals(List.of("Uno","DJ","Dos"));
+        cast.onStatus("PLAYING",5000,"");seek(43000);cast.onStatus("PLAYING",43000,"");
+        assert receiver.position==43000&&position==43000;
+        // «Habla ahora» conserva el punto exacto del tema al volver.
+        dj.request();ui.next();
+        cast.onStatus("PLAYING",2100,"");assertVoice(1);
+        assert position==43000&&displayPosition()==2100;
+        advance(false);awaitSong(5);
+        assert index==1&&receiver.position==43000&&!dj.holding()&&dj.skipped==1;
+        cast.onStatus("PLAYING",43000,"");
+        // Siguiente durante música cambia de tema. Durante voz omite sólo la voz.
+        advance(false);ui.next();
+        cast.onStatus("PLAYING",500,"");assertVoice(2);
+        advance(false);awaitSong(7);
+        assert index==2&&receiver.position==0&&receiver.playing&&dj.skipped==2;
+        assert receiver.history.equals(List.of("Uno","DJ","Dos","DJ","Dos","DJ","Tres")):receiver.history;
+        cast.onStatus("PLAYING",8000,"");
+        assert receiver.connections==1&&receiver.broadcasts==0&&localRestarts==0&&dj.voices==3;
+        // La configuración de voz también puede cancelar el turno fuera del mando.
+        dj.request();ui.next();cast.onStatus("PLAYING",1200,"");
+        dj.silenceNow();awaitSong(9);
+        assert receiver.position==8000&&receiver.title.equals("Tres")&&!dj.holding();
+        cast.onStatus("IDLE",90000,"FINISHED");
+        assert !wantsPlay&&!cast.hasTrack()&&!PowerManager.lock.isHeld();
+        cast.handle("castDisconnect","");
+        assert !casting()&&CastServer.open==0&&localRestarts==0;
+        System.out.println("OK · DJ por pistas, pausa, avance, fin duplicado, voz a demanda y saltos sin perder la canción.");
+    }
+    void voiceReconnect()throws Exception{
+        started=true;tracksPlanned=1;
+        cast.setMode("dj");
+        connect();ui.next();
+        CastSender receiver=CastSender.sender;
+        cast.onStatus("PLAYING",37000,"");
+        dj.request();ui.next();cast.onStatus("PLAYING",1800,"");assertVoice(0);
+        cast.onError("Sin red");
+        assert cast.waiting()&&!wantsPlay&&!PowerManager.lock.isHeld();
+        assert dj.holding()&&displayPosition()==1800&&position==37000;
+        play();cast.onConnected(null,null);ui.next();ui.next();
+        assert receiver.playing&&receiver.position==1800&&receiver.connections==2;
+        cast.onStatus("PLAYING",1800,"");assertVoice(0);
+        assert dj.voices==1&&tracksPlanned==1;
+        pause(false);cast.onStatus("PAUSED",1800,"");
+        advance(false);awaitSong(4);
+        assert !wantsPlay&&!receiver.playing&&receiver.position==37000;
+        assert receiver.history.equals(List.of("Uno","DJ","DJ","Uno"));
+        assert !live&&!dj.holding()&&dj.skipped==1&&!event.getBoolean("djTrack");
+        cast.handle("castDisconnect","");
+        assert !casting()&&CastServer.open==0&&localRestarts==0;
+        System.out.println("OK · reconexión en plena locución y salto en pausa sin reiniciar voz ni tema.");
+    }
     void broadcast()throws Exception{
         MediaPlayer local=player;
         started=true;tracksPlanned=1;
@@ -331,6 +447,7 @@ public final class RadioService extends Context {
         CastSender receiver=CastSender.sender;
         assert casting()&&event.getBoolean("radio")&&!local.audible&&!localFocus;
         assert receiver.broadcasts==1&&receiver.loads==1&&receiver.playing;
+        assert "radio".equals(event.getString("mode"))&&!cast.dj()&&!event.getBoolean("djTrack");
         // La cabina avanza por canción. La sesión remota puede llevar horas viva.
         cast.onStatus("PLAYING",2113000,"");
         assert cast.ready()&&position==37000&&player instanceof AirPlayer;
@@ -409,6 +526,10 @@ public final class RadioService extends Context {
     public static void main(String[] args)throws Exception{
         RadioService radio=new RadioService();
         try{radio.run();}finally{radio.cast.release();}
+        radio=new RadioService();
+        try{radio.byTrack();}finally{radio.cast.release();}
+        radio=new RadioService();
+        try{radio.voiceReconnect();}finally{radio.cast.release();}
         radio=new RadioService();
         try{radio.broadcast();}finally{radio.cast.release();}
         radio=new RadioService();

@@ -168,6 +168,9 @@ public final class CastIntegration implements CastSession.Events {
         if (previous != null) {
             assert !url.equals(previous);
             request(previous,"HEAD","").status(404);
+            // Algunos equipos repiten el FINISHED anterior cuando llega la nueva pista.
+            media(0, row("IDLE", 4.945).put("media", new JSONObject().put("contentId", previous))
+                    .put("idleReason", "FINISHED"));
             media(0, row("IDLE", 0).put("media", new JSONObject().put("contentId", previous))
                     .put("idleReason", "INTERRUPTED"));
         }
@@ -213,6 +216,44 @@ public final class CastIntegration implements CastSession.Events {
         decode(metadata.getString("title"), songs.getJSONObject(index).getLong("duration"), audio);
         media(id, row("PLAYING", 1.25));
         expect("PLAYING 1250");
+    }
+
+    /** La locución se carga como un archivo con duración, rangos y fin propios. */
+    private void voice(String file, String mime) throws Exception {
+        byte[] source = Files.readAllBytes(Path.of(file));
+        published = proxy.publishVoice(source);
+        sender.loadVoice(published.url, detect(published), "Presentación", "DJ de Ondia", 0, 4945, true);
+        JSONObject load = command("LOAD").body;
+        JSONObject track = load.getJSONObject("media"), metadata = track.getJSONObject("metadata");
+        assert track.getString("streamType").equals("BUFFERED") && track.getString("contentType").equals(mime);
+        assert track.getDouble("duration") == 4.945 && load.getDouble("currentTime") == 0;
+        assert load.getBoolean("autoplay") && metadata.getString("title").equals("Presentación");
+        assert metadata.getString("artist").equals("DJ de Ondia");
+        request(url, "HEAD", "").status(404);
+        url = track.getString("contentId");
+        assert url.equals(published.url) && url.equals(track.getString("contentUrl"));
+        assert url.matches("http://127[.]0[.]0[.]1:[0-9]+/[a-f0-9]{48}");
+        ++mediaId;
+        int id = load.getInt("requestId");
+        media(id, row("BUFFERING", 0));
+        Response head = request(url, "HEAD", "").status(200);
+        head.has("Content-Type: " + mime);
+        head.has("Content-Length: " + source.length);
+        head.has("Accept-Ranges: bytes");
+        assert !published.requested() && !published.delivered();
+        range(url, "0-127").status(206).is(Arrays.copyOfRange(source, 0, 128));
+        range(url, "-512").status(206).is(Arrays.copyOfRange(source, source.length - 512, source.length));
+        Response all = request(url, "GET", "").status(200);
+        all.is(source);
+        assert published.requested() && published.delivered();
+        decode("Locución " + mime, 4945, all.body);
+        media(id, row("PLAYING", 0));
+        expect("PLAYING 0");
+        control("PAUSE", "PAUSED", 1230L);
+        control("SEEK", "PAUSED", 2500L);
+        control("PLAY", "PLAYING", 2500L);
+        media(0, row("IDLE", 4.945).put("idleReason", "FINISHED"));
+        expect("IDLE 4945 FINISHED");
     }
 
     private void broadcast(Program radio) throws Exception {
@@ -287,9 +328,11 @@ public final class CastIntegration implements CastSession.Events {
                 control("PAUSE", "PAUSED", 1250L);
                 control("SEEK", "PAUSED", 16500L);
                 control("PLAY", "PLAYING", 16500L);
+                voice("voice.mp3", "audio/mpeg");
                 publish(1); load(1);
                 broadcast(null);
                 if (radio != null) broadcast(radio);
+                voice("voice.wav", "audio/wav");
                 publish(0); load(0);
                 control("SEEK", "PLAYING", 5200L);
                 sender.disconnect();

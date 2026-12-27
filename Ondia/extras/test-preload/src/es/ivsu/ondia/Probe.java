@@ -23,7 +23,15 @@ public final class Probe implements RadioDJ.Listener,AutoCloseable {
     int air,holds,unholds,completed,skipped;
     @Override public void onTapeSkip(){skipped++;}
     final List<String> info=new ArrayList<>();
-    boolean held;
+    boolean held,cast;
+    byte[] castAudio;
+    int castDuration;
+    String castText;
+    @Override public void onCastVoice(byte[] audio,int duration,String text){
+        check(cast&&held&&castAudio==null,"una sola entrega por intervención");
+        check(air==0&&MediaPlayer.all.stream().noneMatch(m->m.started),"locución local antes del receptor");
+        castAudio=audio;castDuration=duration;castText=text;
+    }
     int bedWarm,bedDiscard;
     public void onWarm(String label){bedWarm++;}
     public void onDiscard(){bedDiscard++;}
@@ -37,14 +45,16 @@ public final class Probe implements RadioDJ.Listener,AutoCloseable {
         if(value){
             lastLabel=label;
             holds++;
-            check(MediaPlayer.all.stream().anyMatch(x->x.ready&&!x.released),"music suspended without a prepared voice");
+            if(cast)check(MediaPlayer.all.stream().anyMatch(x->x.ready&&x.released&&!x.started),"el validador local no se ha liberado");
+            else check(MediaPlayer.all.stream().anyMatch(x->x.ready&&!x.released),"music suspended without a prepared voice");
         }else unholds++;
     }
     @Override public void onAir(boolean value,String text){
         if(value){
             check(held,"DJ started without music pause");
             check(!text.trim().isEmpty(),"empty voice");
-            check(MediaPlayer.all.stream().anyMatch(MediaPlayer::isPlaying),"DJ announced without voice playback");
+            if(cast)check(text.equals(castText)&&MediaPlayer.all.stream().noneMatch(m->m.started),"la locución solo debe sonar en Cast");
+            else check(MediaPlayer.all.stream().anyMatch(MediaPlayer::isPlaying),"DJ announced without voice playback");
             air++;last=text;
         }else completed++;
     }
@@ -146,6 +156,35 @@ public final class Probe implements RadioDJ.Listener,AutoCloseable {
         enter(3,-1);
         check(m2.started&&air==2&&holds==2,"fixed 1 second transition");
         m2.finish();Handler.idle();check(!held,"second completion");
+    }
+    void castVoice(boolean manual,boolean reject){
+        cast=true;dj.castOutput(true);
+        Robot r;
+        MediaPlayer voice;
+        if(manual){
+            enter(1,-1);Handler.advance(2000);quiet();
+            dj.request();quiet();
+            r=waitFor(0);voice=render(r);quiet();
+            voice.resolve();Handler.idle();
+        }else{
+            r=warm();voice=ready(r);
+            check(!dj.readyForOutro(),"Cast no debe solapar música y locución");
+            enter(2,-1);
+        }
+        check(voice.released&&!voice.started&&held&&dj.holding(),"esperar al receptor sin salida local");
+        check(Arrays.equals(castAudio,r.audio())&&castDuration==voice.getDuration(),"audio y duración de Cast");
+        check(castText!=null&&!castText.trim().isEmpty()&&air==0,"esperar PLAYING para anotar el turno");
+        if(!reject){
+            dj.castVoiceStarted();dj.castVoiceStarted();
+            Handler.advance(90000);
+            check(held&&air==1&&completed==0,"una sola presentación sin reloj de cierre local");
+        }
+        dj.finishCastVoice(!reject);dj.finishCastVoice(!reject);
+        dj.castVoiceStarted();Handler.idle();
+        check(!held&&!dj.holding()&&holds==1&&unholds==1,"devolver la canción una sola vez");
+        check(air==(reject?0:1)&&completed==air,"no registrar un formato rechazado como escuchado");
+        check(Robot.all.size()==1,"sin volver a sintetizar la voz");
+        dj.castOutput(false);
     }
     void pendingCut(){
         Robot r=warm();
@@ -579,6 +618,9 @@ public final class Probe implements RadioDJ.Listener,AutoCloseable {
     }
     void run(String name){
         switch(name){
+            case "cast":castVoice(false,false);break;
+            case "castManual":castVoice(true,false);break;
+            case "castRejected":castVoice(false,true);break;
             case "gain":gain();break;
             case "gainUnsupported":gainUnsupported();break;
             case "sample":sampleVoice();break;
@@ -634,7 +676,7 @@ public final class Probe implements RadioDJ.Listener,AutoCloseable {
             if(eng.equals("magnific")||eng.equals("studio")||eng.equals("eleven"))extra+=",writer";
             if(eng.equals("omni")||eng.equals("studio"))extra+=",invalidation";
             if(eng.equals("eleven"))extra+=",gemini,writerFailure,cancelWriter,changeEleven,previewOff,invalidEleven";
-            for(String name:(args.length>1?args[1]:"gain,gainUnsupported,ready,outro,outroFail,pending,decode,reorder,pause,rapid,stale,talking,disable,offset,decodeError,empty,newBlock,startError,manual,manualSkip,workers,natural,sameQueue,staleCallbacks,cadence,horizon,preview,sample,timeout,off,fallback,fallbackLate,watchdog,projected,under,voice,bed"+extra).split(",")){
+            for(String name:(args.length>1?args[1]:"cast,castManual,castRejected,gain,gainUnsupported,ready,outro,outroFail,pending,decode,reorder,pause,rapid,stale,talking,disable,offset,decodeError,empty,newBlock,startError,manual,manualSkip,workers,natural,sameQueue,staleCallbacks,cadence,horizon,preview,sample,timeout,off,fallback,fallbackLate,watchdog,projected,under,voice,bed"+extra).split(",")){
                 test=eng+" "+name;
                 try(Probe p=new Probe(eng)){p.run(name);}
                 catch(Throwable t){failed++;System.err.println(test+" "+t);if(args.length>1)t.printStackTrace();continue;}

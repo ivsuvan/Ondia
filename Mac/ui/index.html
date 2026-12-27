@@ -21,6 +21,13 @@
 <main id="stage"></main><aside id="upcoming" aria-label="Cola de reproducción"></aside><div id="transport"></div></div>
 <dialog id="audioPicker" aria-labelledby="castHeading">
  <header><h2 id="castHeading">Enviar audio</h2><button id="castClose" type="button" class="ib" aria-label="Cerrar" autofocus></button></header>
+ <div id="castModes">
+  <div role="group" aria-label="Modo de envío">
+   <button type="button" data-mode="radio" aria-pressed="true">Emitir como radio</button>
+   <button type="button" data-mode="dj" aria-pressed="false">DJ por pistas</button>
+  </div>
+  <p id="castExplanation"></p>
+ </div>
  <div id="castState" role="status" aria-live="polite" aria-atomic="true">
   <b id="castMessage"></b><p id="castDetail"></p>
  </div>

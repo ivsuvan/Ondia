@@ -686,9 +686,9 @@
 #routeScan{color:var(--accent);min-height:44px;gap:7px;padding:0 3px 0 6px;font:650 14px/1.3 DM,sans-serif}
 #routeScan:disabled{color:var(--muted);opacity:1}
 #routeScan svg{width:18px;height:18px}
-#routeMode{margin-top:5px}
+#routeMode{margin-top:5px;display:grid;grid-template-columns:0.76fr 1.18fr 1.06fr}
 #routeMode button{height:auto;min-height:44px;min-width:0;padding:4px;line-height:1.28;overflow-wrap:anywhere}
-#routeMode button:first-child{flex-grow:1.26}
+#routeMode button{white-space:normal;text-wrap:balance}
 #routeMode button.selected{font-weight:700}
 :root[data-skin=cyber] #routeMode,:root[data-skin=cyber] #routeMode button{border-radius:0}
 :root[data-skin=cyber] #routeMode button.selected{background:var(--accent);color:var(--on-accent)}

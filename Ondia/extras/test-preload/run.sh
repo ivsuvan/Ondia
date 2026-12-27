@@ -42,5 +42,6 @@ else
     exit 2
 fi
 "${compiler[@]}" -proc:none -encoding UTF-8 -cp "$JSON_JAR" -d "$OUT" "${sources[@]}"
-if [[ "${1:-}" != --tape ]]; then java -ea -cp "$OUT:$JSON_JAR" es.ivsu.ondia.Probe "$@"; fi
+if [[ "${1:-}" != --tape && "${1:-}" != --external ]]; then java -ea -cp "$OUT:$JSON_JAR" es.ivsu.ondia.Probe "$@"; fi
 if [[ "$#" == 0 || "${1:-}" == --tape ]]; then java -ea -cp "$OUT:$JSON_JAR" es.ivsu.ondia.TapeProbe; fi
+if [[ "$#" == 0 || "${1:-}" == --external ]]; then java -ea -cp "$OUT:$JSON_JAR" es.ivsu.ondia.ExternalProbe; fi

@@ -1,4 +1,4 @@
-# Ondia para Mac · 2.0.0
+# Ondia para Mac · 2.0.1
 
 Puedes escuchar música guardada en el Mac, un catálogo Subsonic y un servidor de Ondia desde la misma ventana.
 
@@ -6,7 +6,7 @@ Si ya usabas una versión anterior, cierra Ondia con **⌘ Q** y sustituye la ap
 
 ## Primera escucha
 
-1. Descomprime **Ondia-Mac-2.0.0-arm64.zip** en Finder y arrastra **Ondia.app** a **Aplicaciones**. Esta versión es para Mac con chip de Apple y macOS 13 o posterior. Los modelos locales descargables Piper y Kokoro requieren macOS 14 o posterior.
+1. Descomprime **Ondia-Mac-2.0.1-arm64.zip** en Finder y arrastra **Ondia.app** a **Aplicaciones**. Esta versión es para Mac con chip de Apple y macOS 13 o posterior. Los modelos locales descargables Piper y Kokoro requieren macOS 14 o posterior.
 2. Abre Ondia. Lleva firma ad hoc y carece de certificado Developer ID y de notarización de Apple. Si macOS avisa de que desconoce al desarrollador, consulta la [guía de Apple](https://support.apple.com/es-es/guide/mac-help/-mh40616/mac). Solo si confías en la descarga, después de intentar abrirla una vez, usa **Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente**. Si macOS indica que el archivo está dañado o que contiene software malicioso, detente.
 3. Pulsa **Reproducir** para escuchar las tres pistas de demostración. En **Mi DJ** puedes cambiar la voz, escuchar una muestra o pedirle que hable. El ajuste inicial utiliza una voz española instalada en el Mac. Si no tienes una, instálala en Accesibilidad o elige otro motor.
 4. Arrastra una carpeta de música a la ventana o elige **Fuentes → Añadir carpeta**. Las muestras se retiran de la vista al incorporar tu música y vuelven si vacías el catálogo. Para trasladar la configuración desde Android usa una copia de seguridad.
@@ -253,6 +253,11 @@ La [guía de diseño](build/DESIGN.md) indica cómo mantener los controles y la 
 
 ## Enviar audio desde el Mac
 
-Pulsa el icono de la pantalla con ondas y elige un receptor Google Cast de la misma red wifi. La primera vez, permite que Ondia acceda a la red local si macOS lo solicita. Mantén Ondia abierta. El receptor recibe por HTTP local la salida musical en MP3 estéreo, incluidas las voces del DJ y las mezclas. Puede haber unos segundos de retardo. Para volver al Mac usa el mismo icono. Utiliza una red de confianza y un receptor que reconozcas. Se requiere conectividad IPv4 entre ambos dispositivos.
+Pulsa el icono de la pantalla con ondas, elige un modo y selecciona un receptor Google Cast de la misma red wifi. La elección se guarda para la siguiente sesión. Para cambiar el modo, pulsa **Dejar de enviar** y vuelve a conectar.
+
+- **Emitir como radio** es el modo inicial. El Mac envía la sesión en MP3 estéreo con mezclas, voces, fondos y efectos. Puede haber unos segundos de retardo.
+- **DJ por pistas** envía cada intervención como una pista independiente antes de la canción. Durante la voz, la barra de tiempo controla la locución y **Siguiente** da paso a la canción presentada. Puedes pausar y desplazarte directamente en el receptor. **Habla ahora** mantiene la música hasta que la voz está lista y después retoma la canción donde se quedó. Si adelantas y una voz aún se está preparando, Ondia da prioridad a la canción. No hay solapes, fondos, cambios de tempo ni ecualización local. El receptor debe admitir el formato de cada archivo.
+
+La primera vez, permite que Ondia acceda a la red local si macOS lo solicita. Mantén Ondia abierta. Utiliza una red de confianza y un receptor que reconozcas. Se requiere conectividad IPv4 entre ambos dispositivos. Si se pierde la red en **DJ por pistas**, el Mac conserva el punto de escucha y queda en pausa.
 
 La integración usa castv2-client y multicast-dns. El codificador [@breezystack/lamejs 1.2.7](https://github.com/shijinyu/lamejs) de Alex Zhukov y colaboradores se distribuye sin cambios con su licencia LGPL-3.0. Está basado en [LAME](https://lame.sourceforge.net/). La licencia y el paquete se encuentran en Contents/Resources/app/node_modules/@breezystack/lamejs.

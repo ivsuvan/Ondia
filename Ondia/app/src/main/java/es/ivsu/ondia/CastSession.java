@@ -37,7 +37,7 @@ final class CastSession {
     private InetAddress local;
     private String transport="",sessionId="",url="",state="";
     private int seq,launchId,loadId,lastReply,lastPoll,confirmApp;
-    private boolean connected,appClosed,canAdjust,muted,live;
+    private boolean connected,appClosed,canAdjust,muted,live,voice;
     private int volume=-1,level=-1;
     private long nextReceiverPoll,readyFallback,missingSince;
     private long mediaId=-1,previousMediaId=-1,pendingMediaId=-1;
@@ -183,7 +183,11 @@ final class CastSession {
         }else if(id==loadId||id==0&&mediaId<0&&previousMediaId<0&&"LOAD_FAILED".equals(type)){
             if("LOAD_FAILED".equals(type)||"INVALID_REQUEST".equals(type)
                     ||"INVALID_PLAYER_STATE".equals(type)||"ERROR".equals(type)){
-                loadError=msg.body.optInt("detailedErrorCode",0);
+                int code=msg.body.optInt("detailedErrorCode",0);
+                // Una voz puede usar un formato distinto del tema siguiente.
+                // El receptor conserva el canal para recibir su próximo LOAD.
+                if(voice&&(code==102||code==104)){idle("UNSUPPORTED");return;}
+                loadError=code;
                 finish(loadFailure(loadError));
             }else if("LOAD_CANCELLED".equals(type)&&id==loadId)idle("CANCELLED");
         }
@@ -292,20 +296,23 @@ final class CastSession {
         return s==null?"":s.substring(0,Math.min(s.length(),512));
     }
     void load(String source,String mime,String title,String artist,long position,long duration,boolean autoplay){
-        load(source,mime,title,artist,position,duration,autoplay,false);
+        load(source,mime,title,artist,position,duration,autoplay,false,false);
+    }
+    void loadVoice(String source,String mime,String title,String artist,long position,long duration,boolean autoplay){
+        load(source,mime,title,artist,position,duration,autoplay,false,true);
     }
     void loadLive(String source,String mime,String title,String artist,boolean autoplay){
-        load(source,mime,title,artist,0,0,autoplay,true);
+        load(source,mime,title,artist,0,0,autoplay,true,false);
     }
     private void load(String source,String mime,String title,String artist,long position,long duration,
-                      boolean autoplay,boolean broadcast){
+                      boolean autoplay,boolean broadcast,boolean narration){
         long next=revision.incrementAndGet();
         submit(()->{
             if(next!=revision())return;
             if(transport.isEmpty()||!safeUrl(source,local)){
                 finish("No se ha podido preparar el audio en tu red local.");return;
             }
-            live=broadcast;
+            live=broadcast;voice=narration;
             JSONObject info=json("metadataType",3,"title",label(title),"artist",label(artist));
             JSONObject media=json("contentId",source,"contentUrl",source,"contentType",label(mime),
                     "streamType",live?"LIVE":"BUFFERED","metadata",info);
@@ -372,6 +379,10 @@ final class CastSession {
                     continue;
                 }
                 if(mediaId<0&&!ours&&!"ERROR".equals(reason))continue;
+                if(voice&&"ERROR".equals(reason)){
+                    int code=row.optInt("detailedErrorCode",0);
+                    if(code==102||code==104)reason="UNSUPPORTED";
+                }
             }else if(!"PLAYING".equals(next)&&!"BUFFERING".equals(next)&&!"PAUSED".equals(next))continue;
             lastStatus=now();
             if(mediaId<0)nextPoll=lastStatus+1000;

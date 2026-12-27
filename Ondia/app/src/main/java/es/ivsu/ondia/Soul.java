@@ -140,6 +140,15 @@ final class Soul {
         }
         return line;
     }
+    // Tras enmascarar créditos, rechazar una presentación que se ha colado
+    // en una despedida. También sirve para respuestas de servidores antiguos.
+    private static final Pattern INTRODUCES=Pattern.compile(
+            "\\b(?:te dejo con|vamos con|seguimos con|a continuacion|damos paso a|te presento|presento|presenta"
+            + "|ahora (?:suena|viene|llega|entra|toca|escuchamos)|empieza|arranca|va a sonar"
+            + "|(?:la|el|lo) (?:siguiente|proxim[oa])(?: cancion| tema)? (?:es|sera)|bienvenid[oa]s?)\\b");
+    static boolean badBridge(String text,JSONObject data){
+        return text.isEmpty() || text.trim().split("\\s+").length>9 || INTRODUCES.matcher(editorial(text,data)).find();
+    }
     boolean veto(String folded){
         if(CLICHE.matcher(folded).find() || noWelcome && GREETING.matcher(folded).find())return true;
         if(!forbidden.isEmpty()){

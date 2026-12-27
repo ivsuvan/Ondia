@@ -22,6 +22,17 @@ final class CastAudio {
     final String hint;
     final boolean network;
 
+    /** La locución ya está validada y decodificada por RadioDJ. Se conserva
+     * el archivo original, sin copiarlo en disco ni pasarlo por el mezclador.
+     * Cada GET abre su propio cursor para aceptar rangos simultáneos. */
+    CastAudio(byte[] voice) throws IOException {
+        if (voice == null || voice.length == 0) throw new IOException();
+        subsonic = null;
+        network = false;
+        hint = null;
+        source = cancel -> new Sequential(new ByteArrayInputStream(voice), voice.length);
+    }
+
     CastAudio(Context app, JSONObject song, StreamCache cache, SubsonicClient sub,
               String address, String token) throws IOException {
         String type = song.optString("src");

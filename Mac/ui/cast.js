@@ -1,7 +1,7 @@
 'use strict';
 window.CastAudio=(()=>{
   const {api}=window;
-  let receivers=[],current=null,state={state:'idle'};
+  let receivers=[],current=null,state={state:'idle'},closing;
   const modules=new WeakMap();
   function change(status){
     state=status;window.dispatchEvent(new Event('castchange'));
@@ -14,6 +14,15 @@ window.CastAudio=(()=>{
     if(current!==s)return;
     current=null;
     const {node,ctx,master,session}=s;
+    if(s.tracks){
+      // Antes de volver al Mac hay que retirar el archivo del receptor.
+      // Una pérdida de red no debe arrancar el altavoz local por sorpresa.
+      return closing=api.call('castStop',{session}).catch(()=>{}).then(()=>{
+        window.player.disconnectTracks(session,!!error);
+        closing=null;
+        change(error?{state:'error',error}:{state:'idle'});
+      });
+    }
     if(s.remote&&ctx.state!=='closed')master.connect(ctx.destination);
     if(node){
       node.port.onmessage=null;node.onprocessorerror=null;
@@ -27,11 +36,19 @@ window.CastAudio=(()=>{
   async function start(id){
     const device=receivers.find(d=>d.id===id);
     if(!device)throw Error('Busca de nuevo el dispositivo.');
-    if(current)release(current);
+    if(current||closing)await stop();
     const session=crypto.randomUUID();
-    const s=current={session,name:device.name};
+    const s=current={session,name:device.name,tracks:window.player.options.castMode==='dj'};
     change({state:'connecting',name:s.name});
     try{
+      if(s.tracks){
+        const connected=await api.call('castStart',{id,session,mode:'tracks'});
+        if(current!==s)return false;
+        if(!connected){await release(s);return false}
+        window.player.connectTracks(session);
+        change({state:'connected',name:s.name,mode:'dj'});
+        return true;
+      }
       const {master,ctx}=window.player.castSource();
       Object.assign(s,{master,ctx});
       let module=modules.get(ctx);
@@ -67,8 +84,12 @@ window.CastAudio=(()=>{
   }
   async function stop(){
     if(current)await release(current);
+    else if(closing)await closing;
     else if(state.state!=='idle')change({state:'idle'});
   }
+  api.on('castTrack',event=>{
+    if(current?.tracks&&current.session===event.session)window.player.trackState(event);
+  });
   api.on('castLost',({session,error})=>{
     if(current?.session===session)release(current,error);
   });

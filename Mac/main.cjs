@@ -29,7 +29,10 @@ let backupBusy=false,reloading=false,savingKeys=0;
 let catalog=read('music.json',{tracks:[],links:{},locations:[]}),state=read('radio.json'),vault=read('keys.json'),keys={},unavailable=new Set();
 let map=new Map();
 const emit=(name,data)=>{if(win&&!win.isDestroyed())win.webContents.send('event',name,data)};
-const cast=require('./cast.cjs').createCast({emit});
+const cast=require('./cast.cjs').createCast({emit,media:(id,req)=>{
+  if(typeof id!=='string'||!map.has(id)||!/^[\w-]{1,256}$/.test(id))return new Response(null,{status:404});
+  return resource({...req,url:'ondia://desk/audio/'+id});
+}});
 const studio=require('./studio.cjs')({home,dialog,emit,getWindow:()=>win});
 function active(){return catalog.tracks.length?catalog.tracks:demos}
 function refresh(){
@@ -286,6 +289,8 @@ async function control(action,p){
   case 'castSearch':return cast.search();
   case 'castStart':return cast.start(p,snapshot);
   case 'castAudio':return cast.audio(p);
+  case 'castTrack':return cast.track(p);
+  case 'castControl':return cast.control(p);
   case 'castStop':return cast.stop(p.session);
   case 'boot':return {...summary(),state,restored,version:app.getVersion(),models:models.state(),platform:process.platform};
   case 'validateSoul':return speech.validateSoul(p.value,keys);

@@ -4,6 +4,7 @@ class DirectVoice {
  static class Failure extends RuntimeException{Failure(){super("Fallo de guion simulado.");}}
  static volatile Writer last;
  static volatile boolean fail,block;
+ static volatile String forcedBridge;
  static final class Writer {
     volatile boolean cancelled;
     String key;
@@ -18,6 +19,8 @@ class DirectVoice {
        last=this;
        if(fail)throw new Failure();
        if(block)new Robot("writer","busy").await();
+       if(body.optBoolean("outro"))
+           return new JSONObject().put("text",forcedBridge==null?"Se despide "+body.getJSONObject("current").optString("title"):forcedBridge);
        return new JSONObject().put("text",(gemini?"Gemini presenta ":"Presento ")+body.getJSONObject("current").optString("title"));
     }
     void cancel(){cancelled=true;}

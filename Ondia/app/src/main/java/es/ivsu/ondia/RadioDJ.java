@@ -51,7 +51,13 @@ public final class RadioDJ {
         default void onDiscard(){}
         default void onPlan(){}
         default void onTapeSkip(){onHold(false,"");}
+        default void onCastVoice(byte[] audio,int duration,String text){}
 
+    }
+
+    interface ExternalResult {
+        void ready(byte[] audio,int durationMs,String script);
+        void failed(String reason);
     }
 
     private static final long STABLE_MS = 1800;
@@ -75,7 +81,18 @@ public final class RadioDJ {
     private final ArrayDeque<String> recent = new ArrayDeque<>();
     private final Booth booth = new Booth(random);
     private final Stories stories;
-    private boolean held;
+    private boolean held,castOutput;
+
+    // En Cast por pistas el reproductor de voz se prepara para validar la
+    // duración y el formato. Solo el receptor tiene permiso para arrancarlo.
+    void castOutput(boolean remote){castOutput=remote;}
+    // No consumir el turno ni anotar un guion que el receptor rechaza.
+    void castVoiceStarted(){
+        if(castOutput && held && active!=null && !onAir)live(active);
+    }
+    void finishCastVoice(boolean complete){
+        if(castOutput && (held || pendingTape()))silence(complete);
+    }
     private int voiceDb=6;
     private boolean ducked,voiceBoostWarning;
     private void voiceLevel(Spot spot){
@@ -112,7 +129,7 @@ public final class RadioDJ {
         return !accepted || policy.due(now,next);
     }
     boolean readyForOutro(){
-        return !released && playing && accepted && settings.enabled && active==null && !held
+        return !castOutput && !released && playing && accepted && settings.enabled && active==null && !held
                 && ahead!=null && ahead.ready && ahead.player!=null && !ahead.rolling
                 && ahead.matches(now,next) && (ahead.stored?storedClip(next)!=null:policy.due(now,next));
     }
@@ -154,7 +171,7 @@ public final class RadioDJ {
     private boolean released, ttsLoaded, playing, accepted, onAir;
     private long started, lastWarning;
     private String warning = "";
-    private Spot ahead, active;
+    private Spot ahead, active, external;
     private final Runnable accept = this::acceptTrack;
     private final Runnable prepare = this::prepareNext;
     private final Runnable timeout = this::timedOut;
@@ -211,6 +228,7 @@ public final class RadioDJ {
         listener.onInfo("");
         if(active!=null && active.waitingForTts)renderLocal(active);
         else if(ahead!=null && ahead.waitingForTts)renderLocal(ahead);
+        else if(external!=null && external.waitingForTts)renderLocal(external);
     }
 
     public void refreshVoices(){
@@ -239,6 +257,8 @@ public final class RadioDJ {
         return list;
     }
 
+    boolean sameConfiguration(JSONObject config){return new Settings(config).same(settings);}
+
     public void configure(JSONObject config) {
         if (released || config == null) return;
         int nextGain=RadioMix.voice(config.optInt("djGain",6));
@@ -254,7 +274,7 @@ public final class RadioDJ {
         // En modo viaje solo importan el volumen y el interruptor de voz.
         // Cambiar el guionista o el motor no interrumpe un archivo ya grabado.
         boolean keepTape=tapeDir!=null && !newSession;
-        if(!keepTape){silence();discardAhead();}
+        if(!keepTape){externalCancel();silence();discardAhead();}
         if(settings.neural && !settings.omni && (!s.neural || s.omni || settings.kokoro!=s.kokoro))piper.idle();
         settings = s;
         boothSettings();
@@ -315,7 +335,9 @@ public final class RadioDJ {
                 startReady(spot);
             }else spot.cancel();
         }
-        if(playing && settings.enabled && !held)ui.postDelayed(accept, STABLE_MS);
+        // El receptor confirma el arranque en musicStarted. El tiempo de
+        // abrir la conexión y cargar la pista no equivale a una escucha.
+        if(!castOutput && playing && settings.enabled && !held)ui.postDelayed(accept, STABLE_MS);
     }
 
     public void setUpcoming(JSONObject upcoming) {
@@ -421,6 +443,7 @@ public final class RadioDJ {
     /** Interrumpe el audio y cancela las tareas diferidas, sin repetir el anuncio al reanudar. */
     public void stop() {
         playing = false;
+        externalCancel();
         ui.removeCallbacks(accept);
         ui.removeCallbacks(prepare);
         silence();
@@ -433,7 +456,7 @@ public final class RadioDJ {
         if (!settings.enabled) return;
         if (!accepted) {
             started = SystemClock.elapsedRealtime();
-            ui.postDelayed(accept, STABLE_MS);
+            if(!castOutput)ui.postDelayed(accept, STABLE_MS);
         } else scheduleNext();
     }
 
@@ -511,9 +534,60 @@ public final class RadioDJ {
         if(old!=null){old.cancel();listener.onPlan();}
     }
 
+    /** Instancia dedicada al DJ universal. La aplicación que pone la música
+     * conserva el transporte. Solo el servicio decide si emite la voz preparada.
+     * Peticiones, cancelaciones y entregas se serializan en el hilo principal. */
+    void externalPrepare(JSONObject previous,JSONObject track,int played,ExternalResult result){
+        externalPrepare(previous,track,played,result,false);
+    }
+
+    // Con la cola privada se conoce la canción saliente. Su despedida se
+    // puede escribir y locutar mientras suena, sin adivinar quién vendrá.
+    void externalBridge(JSONObject current,int played,ExternalResult result){
+        externalPrepare(null,current,played,result,true);
+    }
+
+    private void externalPrepare(JSONObject previous,JSONObject track,int played,ExternalResult result,boolean bridge){
+        externalCancel();
+        if(released || result==null)return;
+        Spot spot=external=new Spot(Song.from(previous),Song.from(track),null,false,false,Math.max(0,played));
+        spot.delivery=result;
+        spot.bridge=bridge;
+        ui.post(()->{
+            if(external!=spot)return;
+            if(!settings.enabled){fail(spot,"El DJ está desactivado.");return;}
+            if(spot.song==null){fail(spot,"Faltan los datos de la canción.");return;}
+            if(playing || ahead!=null || active!=null || tapeDir!=null){
+                fail(spot,"La cabina ya está en uso.");return;
+            }
+            if(settings.missingStudio || settings.synthesized() && !settings.connected()){
+                fail(spot,"Revisa la configuración de la voz en Mi DJ.");return;
+            }
+            try{plan(spot);}
+            catch(RuntimeException e){fail(spot,"No se pudo preparar la presentación.");}
+        });
+    }
+
+    void externalCancel(){
+        Spot old=external;
+        external=null;
+        if(old!=null){old.delivery=null;old.cancel();}
+    }
+
+    /** Confirmar solo después de oír la voz, también si se cortó a mitad. */
+    void externalHeard(boolean completed){
+        Spot spot=external;
+        if(spot==null || spot.delivery!=null)return;
+        policy.hasSpoken=true;
+        stories.heard(spot.fact);
+        rememberSpot(spot,completed);
+        externalCancel();
+    }
+
     private boolean valid(Spot spot){
-        return !released && !spot.cancelled && (tapeDir!=null)==spot.stored && (spot.export==null || !spot.export.cancelled)
-                && (spot==ahead || spot==active);
+        if(released || spot.cancelled)return false;
+        if(spot==external)return spot.delivery!=null;
+        return (tapeDir!=null)==spot.stored && (spot.export==null || !spot.export.cancelled) && (spot==ahead || spot==active);
     }
 
     // El historial de la cabina se copia antes de salir del hilo principal.
@@ -527,7 +601,7 @@ public final class RadioDJ {
         copy.setLength(feedback.forSpot(settings.length,spot.manual));
         final Settings prefs=settings;
         final boolean first=!policy.hasSpoken;
-        final JSONObject available=stories.find(spot.song,random);
+        final JSONObject available=spot.bridge?null:stories.find(spot.song,random);
         spot.future=worker.submit(()->{
             if(spot.cancelled)return;
             try{
@@ -574,6 +648,7 @@ public final class RadioDJ {
                     }
                 }
                 if(spot.cancelled || Thread.currentThread().isInterrupted())return;
+                if(spot.bridge && script!=null && Soul.badBridge(script.optString("text"),body))script=null;
                 final String spoken=spot.preview?CASTING:script!=null?clean(script.optString("text"),415):spot.plan.local;
                 final String link=script==null?"":script.optString("sourceUrl","");
                 final String reference=script==null?"":clean(script.optString("sourceTitle"),130);
@@ -649,11 +724,14 @@ public final class RadioDJ {
                     .put("slot", spot.preview || spot.export!=null ? "" : slot()).put("intent", spot.preview?"Prueba breve de voz.":spot.plan.intent)
                     .put("kind", spot.preview?"short":spot.plan.kind)
                     .put("length",spot.preview?"short":spot.plan.length)
-                    .put("moment",spot.manual?"now":"before").put("research",spot.research)
+                    .put("moment",spot.manual || spot.bridge?"now":"before").put("research",spot.research)
                     .put("fact",spot.fact==null?"":spot.fact.optString("fact"))
                     .put("recent", spot.preview ? new JSONArray() : recentScripts(s))
                     .put("played", spot.preview ? 0 : Math.max(0, spot.played - (spot.manual ? 1 : 0)))
                     .put("preview", spot.preview);
+            // El servidor anterior entiende «now» y evita presentar el tema
+            // como nuevo. El actualizado y los guionistas directos usan «outro».
+            if(spot.bridge)body.put("outro",true);
             // En un guionista directo las reglas se aplican también a la vuelta de
             // una búsqueda, sin incluir la nota en el JSON que viaja al buscador.
             if(!spot.preview && !s.soul.isEmpty() && (s.direct || s.writer || !spot.research && !s.url.isEmpty()))
@@ -677,7 +755,8 @@ public final class RadioDJ {
                 if(!s.direct && !spot.preview){
                     // Compatibilidad con instalaciones antiguas del servidor.
                     String line=Soul.editorial(spoken,body);
-                    boolean reject=Soul.from(s.soul).veto(line)||Soul.echo(s.soul,spoken);
+                    boolean reject=Soul.from(s.soul).veto(line)||Soul.echo(s.soul,spoken)
+                            || spot.bridge && Soul.badBridge(spoken,body);
                     JSONArray history=body.optJSONArray("recent");
                     for(int i=0;!reject&&history!=null&&i<history.length();i++)
                         reject=Soul.refrain(line,Soul.editorial(history.optString(i),body));
@@ -725,6 +804,9 @@ public final class RadioDJ {
     private void received(Spot spot,String script,byte[] audio){
         if(!valid(spot))return;
         if(audio==null || audio.length==0){fallback(spot);return;}
+        if(spot==external && (audio.length>TAPE_MAX || script.trim().isEmpty() || settings.privateText(script))){
+            fail(spot,"La presentación del DJ no es válida.");return;
+        }
         spot.text=script;
         try{
             spot.audio=audio;
@@ -732,11 +814,20 @@ public final class RadioDJ {
             mp.setAudioAttributes(speech);
             mp.setOnPreparedListener(p->{
                 if(!valid(spot) || spot.player!=p || spot.ready)return;
-                if(spot.export!=null){
+                if(spot.export!=null || spot==external){
                     int duration=0;
                     try{duration=p.getDuration();}catch(RuntimeException ignored){}
                     if(duration<=0)fail(spot,"No se pudo comprobar la duración de la voz.");
-                    else recorded(spot,audio,duration);
+                    else if(spot.export!=null)recorded(spot,audio,duration);
+                    else{
+                        // Soltar el decodificador antes de entregar los bytes.
+                        // Solo conservamos el contexto para externalHeard().
+                        ExternalResult delivery=spot.delivery;
+                        spot.delivery=null;
+                        ui.removeCallbacks(spot.deadline);
+                        spot.unload();
+                        delivery.ready(audio,duration,spot.text);
+                    }
                     return;
                 }
                 spot.ready=true;
@@ -767,6 +858,21 @@ public final class RadioDJ {
     private void startReady(Spot spot){
         if(active!=spot || !spot.ready || spot.player==null || spot.cancelled || onAir)return;
         try{
+            if(castOutput){
+                int duration=spot.player.getDuration();
+                byte[] audio=spot.audio;
+                if(audio==null || audio.length==0 || duration<=0){
+                    fail(spot,"No se pudo preparar la voz para Cast.");
+                    return;
+                }
+                // Ni start() local ni fundido. La locución permanece en
+                // memoria hasta el FINISHED del receptor, incluso en pausa.
+                spot.warmed=false;
+                spot.unload();
+                hold(spot);
+                if(active==spot)listener.onCastVoice(audio,duration,spot.text);
+                return;
+            }
             // En una petición manual la pista ya suena. En un cambio automático
             // nadie debe esperar si el sistema rechaza arrancar el clip listo.
             if(spot.manual){spot.warmed=false;hold(spot);}
@@ -788,6 +894,12 @@ public final class RadioDJ {
 
     private void fail(Spot spot,String message){
         if(!valid(spot))return;
+        if(spot==external){
+            ExternalResult delivery=spot.delivery;
+            externalCancel();
+            delivery.failed(message);
+            return;
+        }
         if(spot.export!=null){spot.export.fail(message);discardAhead();return;}
         info(message);
         if(spot==active)silence();
@@ -796,6 +908,10 @@ public final class RadioDJ {
 
     private void fallback(Spot spot){
         if(!valid(spot))return;
+        if(spot==external){
+            fail(spot,spot.error.isEmpty()?"No se pudo preparar la voz elegida.":spot.error);
+            return;
+        }
         if(spot.stored || spot.export!=null){
             fail(spot,!spot.error.isEmpty()?spot.error:"No se pudo guardar la intervención del DJ.");
             return;
@@ -880,9 +996,11 @@ public final class RadioDJ {
             if (!policy.due(now, next)) discardAhead();
             scheduleNext();
         }
-        long guard=43000L;
-        try{guard=Math.max(guard,spot.player.getDuration()+5000L);}catch(RuntimeException ignored){}
-        watchdog(guard);
+        if(!castOutput){
+            long guard=43000L;
+            try{guard=Math.max(guard,spot.player.getDuration()+5000L);}catch(RuntimeException ignored){}
+            watchdog(guard);
+        }
         listener.onAir(true, spot.text);
     }
 
@@ -902,16 +1020,19 @@ public final class RadioDJ {
             return cut && !manual && "auto".equals(length)?"short":length;
         }
     }
+    private void rememberSpot(Spot spot,boolean complete){
+        feedback.end(complete);
+        remember(recent,clean(spot.text,415),12);
+        booth.heard(spot.plan,spot.text);
+    }
     private void silence(){silence(false);}
     private void silence(boolean complete) {
         ui.removeCallbacks(timeout);
         boolean skip=pendingTape() && playing && !released;
         if(onAir && active!=null && !active.preview && !active.stored){
-            feedback.end(complete);
             // Si se salta una coletilla también se ha oído el inicio. No se
             // memorizan las precargas que no llegaron a sonar.
-            remember(recent,clean(active.text,415),12);
-            booth.heard(active.plan,active.text);
+            rememberSpot(active,complete);
         }
         boolean pending=active!=null && !onAir;
         if (active != null) active.cancel();
@@ -948,6 +1069,8 @@ public final class RadioDJ {
         final int played;
         Booth.Plan plan;
         TapeJob export;
+        ExternalResult delivery;
+        boolean bridge;
         boolean stored,waitingForFile;
         String storedLabel="";
         JSONObject fact;
@@ -976,6 +1099,7 @@ public final class RadioDJ {
             booth.context(before);
             boolean online=settings.research && song!=null && !song.demo && !song.artist.isEmpty();
             if(preview)plan=null;
+            else if(bridge)plan=booth.bridge(song,settings.style,settings.listener);
             else if(block!=null && available!=null && !"Minimalista".equals(settings.style)
                     && random.nextInt("stories".equals(settings.bias)?2:3)==0)
                 plan=booth.blockStory(block.optString("label"),block.optString("reason"),block.optInt("count"),song,available.optString("fact"));
@@ -1398,7 +1522,7 @@ public final class RadioDJ {
         final boolean enabled, cloud, direct, research,neural,kokoro,omni;
         final int omniRevision;
         final StudioVoice studio;
-        final boolean studioDirect;
+        final boolean studioDirect,missingStudio;
         final String studioVoice,studioModel;
         final String dialect,expression,voiceModel;
         final int voicePace;
@@ -1444,6 +1568,7 @@ public final class RadioDJ {
             magSpeed=config.optInt("magSpeed",100);
             studio="studio".equals(config.optString("engine")) && config.opt("_studio") instanceof StudioVoice?
                     (StudioVoice)config.opt("_studio"):null;
+            missingStudio="studio".equals(config.optString("engine")) && studio==null;
             studioDirect=studio!=null && config.optBoolean("studioDirect",true);
             studioVoice=studio!=null?config.optString("studioVoice","default"):"";
             studioModel=studio!=null?config.optString("studioModel","tts-1"):"";
@@ -1486,7 +1611,7 @@ public final class RadioDJ {
         }
 
         boolean same(Settings s) {
-            return soul.equals(s.soul) && studio==s.studio && studioVoice.equals(s.studioVoice) && studioModel.equals(s.studioModel)
+            return soul.equals(s.soul) && studio==s.studio && missingStudio==s.missingStudio && studioVoice.equals(s.studioVoice) && studioModel.equals(s.studioModel)
                     && studioDirect==s.studioDirect && omni==s.omni && omniRevision==s.omniRevision &&
                     eleven==s.eleven && elevenKey.equals(s.elevenKey) && elevenModel.equals(s.elevenModel)
                     && elevenVoice.equals(s.elevenVoice) && elevenWriter.equals(s.elevenWriter) && geminiKey.equals(s.geminiKey) &&
@@ -1501,7 +1626,7 @@ public final class RadioDJ {
     }
 
     /** No deja locuciones ni datos de escucha en el almacenamiento compartido. */
-    private static final class MemoryAudio extends MediaDataSource {
+    static final class MemoryAudio extends MediaDataSource {
         private final byte[] data;
         MemoryAudio(byte[] data) { this.data = data; }
         @Override public long getSize() { return data.length; }

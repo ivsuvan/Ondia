@@ -15,6 +15,9 @@ def section(first, end):
     return service[start:service.index(end, start + len(first))]
 
 methods = [
+    section('public void onAir(boolean active,String text){', 'private float bedLevel()'),
+    # Solo se simulan las llamadas de voz de Cast. El resto de onHold usa las salidas locales.
+    section('public void onHold(boolean value,String label){','if(value){') + '}',
     section('private boolean casting(){','private final MixDeck cross='),
     section('private void failed(){', 'private VolumeProvider receiverVolume;'),
     section('private void startAudio()', 'private void beginMusic()'),
@@ -66,5 +69,6 @@ with tempfile.TemporaryDirectory() as directory:
         (root / (name + '.java')).write_text(
             'package ' + package + ';import java.util.*;import java.util.concurrent.*;public class ' + name + '{' + body + '}')
     subprocess.run(['java', '-m', 'jdk.compiler/com.sun.tools.javac.Main', '-cp', sys.argv[1],
-                    '-d', directory, src / 'CastPlayback.java', *root.glob('*.java')], check=True)
+                    '-d', directory, test.parent / 'test-cast-playback/PreparedDJ.java',
+                    src / 'CastPlayback.java', *root.glob('*.java')], check=True)
     subprocess.run(['java', '-ea', '-cp', directory + ':' + sys.argv[1], 'es.ivsu.ondia.RadioService'], check=True, timeout=20)

@@ -62,12 +62,20 @@ const button=(a,k,title,cls='',extra='',fill=false)=>`<button class="icon ${cls}
 const flat=(a,k,text,cls='secondary',extra='')=>`<button class="${cls}" data-a="${a}" ${extra}>${I(k)}${esc(text)}</button>`;
 const rowbtn=(a,k,text,extra='',cls='')=>flat(a,k,text,'linebtn '+cls,extra);
 const soundDefaults={wideMix:true,djShuffle:true,beatMix:false,mixSeconds:8,mixLimit:8,levelMusic:true,speed:100,eq:'flat',fadeIn:0,jumpSeconds:10,swipe:true,resumePosition:true};
-const defaults={...soundDefaults,streamCache:4,keepStreams:false,cacheGb:5,skinId:'classic',platterSpeed:'33',soul:'',studioModel:'tts-1',studioVoice:'default',studioName:'',studioWriter:false,studioDirect:true,djGain:6,talkIntro:true,elevenVoice:'',elevenName:'',elevenModel:'eleven_multilingual_v2',elevenWriter:'local',magModel:'v4',magVoice:'KHCvMklQZZo0O30ERnVn',magStability:50,magSpeed:100,magWriter:false,theme:'dark',accent:'coral',artShape:'soft',dialect:'es-ES',voiceModel:'mini',expression:'natural',voicePace:100,autoEnergy:true,chip:false,length:'auto',persona:'complice',neuralSpeed:100,grouping:'blend',enabled:true,research:false,bias:'mix',tanda:0,mode:'smart',interval:3,min:2,max:5,engine:'android',voice:'',style:'Cercano',station:'Ondia',listener:'',bed:18};
+const defaults={...soundDefaults,streamCache:4,keepStreams:false,cacheGb:5,skinId:'classic',platterSpeed:'33',soul:'',studioModel:'tts-1',studioVoice:'default',studioName:'',studioWriter:false,studioDirect:true,djGain:6,talkIntro:true,universalCuesOnline:true,elevenVoice:'',elevenName:'',elevenModel:'eleven_multilingual_v2',elevenWriter:'local',magModel:'v4',magVoice:'KHCvMklQZZo0O30ERnVn',magStability:50,magSpeed:100,magWriter:false,theme:'dark',accent:'coral',artShape:'soft',dialect:'es-ES',voiceModel:'mini',expression:'natural',voicePace:100,autoEnergy:true,chip:false,length:'auto',persona:'complice',neuralSpeed:100,grouping:'blend',enabled:true,research:false,bias:'mix',tanda:0,mode:'smart',interval:3,min:2,max:5,engine:'android',voice:'',style:'Cercano',station:'Ondia',listener:'',bed:18};
 const tabs=[['radio','En el aire'],['library','Biblioteca'],['mic','Mi DJ'],['settings','Ajustes']];
 let tracks=[],lookup=new Map(),settings={...defaults},shelves={fav:[],lists:[]},page='radio',filter='own',listIndex=-1,query='',limit=65,shown=[];
 let queue={ids:[],index:0,shuffle:false,repeat:1},state={},url='',ai=false,voices=[],busy='',sheet='',focusId='',toastID,dragging=false,started=false,deadline=0,qstart=0,qlimit=45;
 let subsonic={host:'',port:'',url:'',connected:false,running:false,count:0};
 const track=()=>lookup.get(state.id)||tracks[0];
+// La locución tiene reloj y rótulo propios. La cola, la portada, las letras
+// y los favoritos siguen perteneciendo a la canción que se presenta.
+function playingItem(){
+ const t=track();
+ if(!state.djTrack||!t)return t;
+ return {...t,title:state.djTitle||'DJ · '+t.title,artist:state.djArtist||'DJ de Ondia',duration:state.duration||0};
+}
+const skipLabel=()=>state.djTrack?'Saltar la intervención y escuchar la canción':'Siguiente';
 const fav=id=>shelves.fav.includes(id);
 const playIcon=()=>state.loading?'spin':state.playing?'pause':'play';
 const tab=(id)=>`data-a="tab" data-page="${id}"`;
@@ -699,6 +707,7 @@ function beatCaption(){
 }
 const bpmLabel=n=>Number.isFinite(n)&&n>0?Math.round(n):'–';
 function deckCaption(){
+ if(audioRoute.direct())return 'Sin mezcla';
  return settings.beatMix&&state.bpm>0?bpmLabel(state.bpm)+' BPM':'Mezcla';
 }
 function beatCard(){
@@ -864,7 +873,7 @@ function connectionPanel(refresh=true){
  if(refresh)diskUsage.measure();else diskUsage.update();
 }
 function beatPanel(){
- modal('beatPanel','Mezcla al ritmo',`<div class="mixToggle">${prefSwitch('beatMix','Sincronizar canciones')}
+ modal('beatPanel','Mezcla al ritmo',`${audioRoute.direct()?'<p class="mixNote">Cast está reproduciendo pistas independientes. Para escuchar los fundidos, desconecta el receptor y vuelve a conectar en modo Radio.</p>':''}<div class="mixToggle">${prefSwitch('beatMix','Sincronizar canciones')}
  <p>La canción que entra sigue el pulso de la que termina y recupera su velocidad poco a poco, sin cambiar el tono.</p></div>
  <div id="beatReading" ${settings.beatMix?'':'hidden'}>${beatCard()}</div>
  ${prefSwitch('wideMix','Mezclar BPM muy distintos')}
@@ -888,11 +897,140 @@ function updateBeat(){
  if($('#beatReading')&&settings.beatMix)Scenes.replaceBeat($('#beatReading'),beatCard());
  const b=$('#mixDeck');
  if(b){
-   b.classList.toggle('on',!!settings.beatMix);
+   b.classList.toggle('on',!!settings.beatMix&&!audioRoute.direct());
    b.classList.toggle('inMix',!!state.mixing);
    b.querySelector('span').textContent=deckCaption();
  }
 }
+// La sesión externa solo existe en memoria. Los cambios de pista, permisos y
+// controles llegan por el puente de Android mientras el selector está abierto.
+const universal=(()=>{
+ let active=false,subtitle='';
+ const opened=()=>sheet==='universal';
+ const call=op=>send('universal',{op});
+ const hint=()=>active?subtitle:'Presenta la música de otras apps';
+ const entry=()=>cardRow('universal','output','DJ universal',hint(),'aria-haspopup="dialog"');
+ const phases={
+  waiting:'Esperando al reproductor',listening:'Escuchando',preparing:'Preparando la voz',
+  ready:'Intervención lista',mixing:'DJ sobre la música',pausing:'Pausando la música',speaking:'DJ al micrófono',paused:'En pausa'
+ };
+ const song=(title,artist)=>[title,artist].filter(Boolean).join(' · ');
+ const op=(name,allowed=true)=>`data-value="${name}" ${allowed?'':'disabled'}`;
+ const action=(name,icon,label,allowed=true)=>button('universalOp',icon,label,'',op(name,allowed));
+ function voice(){
+  const {engine,voice}=settings;
+  switch(engine){
+   case 'eleven':return settings.elevenName;
+   case 'studio':return settings.studioName;
+   case 'magnific':return magCurrent()[1];
+   case 'omni':return omniVoices().find(v=>v.id===voice)?.label;
+   case 'kokoro':return hdVoices.find(v=>v.id===voice)?.label;
+   case 'piper':return voice==='1'?'Voz femenina':'Voz masculina';
+   case 'android':return voices?.find(v=>v.id===voice)?.label||'Automática';
+   case 'direct':case 'openai':return (voiceRoster.find(v=>v[0]===voice)||voiceRoster[0])[1];
+  }
+ }
+ function cueOption(){
+  const enabled=!!settings.universalCuesOnline;
+  return `<div id="universalCues">
+   <button class="between" data-a="switch" data-key="universalCuesOnline" role="switch" aria-checked="${enabled}" aria-describedby="universalCueHint">
+    <b>Consultar letras en línea</b><span class="toggle ${enabled?'on':''}" aria-hidden="true"></span>
+   </button>
+   <p id="universalCueHint">La letra sincronizada ayuda a estimar cuándo canta el vocalista. Ondia puede enviar el título y el artista a LRCLIB según los ajustes de red de Letras. No graba audio.</p>
+  </div>`;
+ }
+ function syncCue(){
+  const control=$('#universalCues button');
+  if(!control)return;
+  control.setAttribute('aria-checked',String(!!settings.universalCuesOnline));
+  control.querySelector('.toggle').classList.toggle('on',!!settings.universalCuesOnline);
+ }
+ function shared(){
+  syncCue();
+  $('#universalShared').innerHTML=`<h3 class="sectionName">Ajustes compartidos con Ondia</h3>
+   ${cardRow('toDJ','clock','Cuándo interviene',modeText(),'data-value="show"')}
+   ${cardRow('toDJ','mic','Voz',[engines[settings.engine],voice()].filter(Boolean).join(' · '),'data-value="voice"')}
+   ${cardRow('toDJ','pen','Guion y personalidad',personas[settings.persona][0]+(settings.soul?' · Con mis pautas':''),'data-value="script"')}`;
+ }
+ function open(){
+  modal('universal','DJ universal',`<div id="universalPanel">
+   <div id="universalSession"><p role="status">Buscando reproductores…</p></div>
+   <div id="universalShared"></div></div>`);
+  shared();call('refresh');
+ }
+ function device(d){
+  const enabled=!!d.id&&!!d.available&&!d.remote;
+  const detail=d.remote?'Reproducción en otro dispositivo':!enabled?'Sin control de pausa y reproducción':
+    [d.playing?'':'En pausa', song(d.title,d.artist)].filter(Boolean).join(' · ')||'En reproducción';
+  return cardRow('universalOp',d.remote?'castScreen':d.playing?'wave':'music',d.name,detail,
+    op('start',enabled)+(enabled?` data-id="${esc(d.id)}"`:''));
+ }
+ function picker(data){
+  const privacy='<p>Si usas servicios externos de guion o voz, pueden recibir los datos del tema y cobrar por uso.</p>';
+  const transition='<p>El DJ prepara su intervención mientras suena el tema y pide bajar la música al final. Si no puede estimar cuándo canta el vocalista, hace una pausa al cambiar de canción.</p>';
+  if(!data.access)return `<h3>Tu DJ en otras apps</h3>
+   ${transition}
+   <p>Android pide acceso a las notificaciones para conectar con los controles multimedia. Ondia no lee tus mensajes ni usa Accesibilidad.</p>
+   ${flat('universalOp','settings','Abrir ajustes de Android','primary',op('permission'))}
+   ${cueOption()}${privacy}`;
+  return `<div class="between"><h3>Elige una app</h3>${action('refresh','refresh','Actualizar reproductores')}</div>
+   ${data.devices?.length?transition:'<p>Pon música en otra app de este móvil y vuelve aquí. Aparecerá si comparte sus controles con Android.</p>'}
+   ${cueOption()}
+   ${data.devices?.length?`<div id="universalDevices">${data.devices.map(device).join('')}</div>`:''}
+   ${privacy}`;
+ }
+ function live(d){
+  const next=song(d.nextTitle,d.nextArtist);
+  return `<div id="universalTrack" role="status">
+    <div>${I('wave')}${esc(subtitle)}</div>
+    <h3>${esc(d.title||'Sin título')}</h3>
+    <span>${esc(d.artist)}</span>
+   </div>
+   <div id="universalTransport" role="group" aria-label="Controles del reproductor">
+    ${action('previous','prev','Anterior',!!d.canPrev)}
+    ${action('toggle',d.playing?'pause':'play',d.playing?'Pausar':'Reproducir',!!d.canToggle)}
+    ${action('next','next','Siguiente',!!d.canNext)}
+   </div>
+   <div id="universalActions">
+    ${d.canSkip?flat('universalOp','stop','Parar voz','primary',op('skipVoice')):
+      flat('universalOp','mic','Habla ahora','primary',op('request',!!d.canRequest))}
+    ${flat('universalOp','x','Terminar','secondary',op('stop'))}
+   </div>
+   <p id="universalNext">${next?'<b>Después</b> · '+esc(next):'La app no indica qué viene después. El DJ prepara la despedida del tema actual.'}</p>
+   ${d.timing?`<p id="universalTiming" role="status">${I('clock')}<span>${esc(d.timing)}</span></p>`:''}
+   ${d.voiceText?`<blockquote>${esc(d.voiceText)}</blockquote>`:''}
+   <p>El DJ sigue al cerrar este panel. Se detiene al pulsar «Terminar» o al reproducir en Ondia.</p>
+   ${cueOption()}`;
+ }
+ function receive(data){
+  const wasActive=active;
+  active=!!(data.access&&data.active);
+  subtitle=active?[data.name,phases[data.phase]||'Activo'].filter(Boolean).join(' · '):'';
+  const cue=$('#main .boothPage .cueDesk');
+  if(cue)cue.hidden=active;
+  const row=$('#main [data-a=universal] small');
+  if(row){
+   row.textContent=hint();
+   if(page==='settings'&&prefQuery)filterPrefs();
+  }
+  if(!opened())return;
+  const panel=$('#universalSession'),focus=panel.contains(document.activeElement)?document.activeElement.dataset:null;
+  const message=data.message?`<p class="mixNote" role="status">${esc(data.message)}</p>`:'';
+  panel.innerHTML=message+(active?live(data):picker(data));
+  if(wasActive!==active || message&&!active)$('#sheet').scrollTop=0;
+  if(focus)Array.from(panel.querySelectorAll('button:enabled')).find(b=>b.dataset.value===focus.value&&b.dataset.id===focus.id)?.focus({preventScroll:true});
+ }
+ function run(btn){
+  if(!opened()||btn.disabled)return;
+  const {value:op,id}=btn.dataset;
+  if(op==='start'){
+   if(!id||active)return;
+   send('universal',{op,id});
+  }else call(op);
+ }
+ return {entry,open,receive,run,shared,syncCue,active:()=>active,close:()=>call('close')};
+})();
+
 function preferences(){
  const away=journey.active();
  const group=(section,title,rows)=>`<section class="prefUnit" data-group="${section}" aria-labelledby="set-${section}"><h2 class="overline" id="set-${section}">${title}</h2><div class="prefList">${rows.join('')}</div></section>`;
@@ -922,6 +1060,7 @@ function preferences(){
  ])}
  ${away?'':group('station','Mi DJ',[
     direct('show','radio','Emisión',modeText()+' · Volumen e intervenciones'),
+    universal.entry(),
     direct('voice','mic','Voz y proveedor',engines[settings.engine]||'Elegir voz'),
     direct('script','pen','Guion y personalidad',personas[settings.persona][0]+' · Pautas del DJ'),
     cardRow('stationEdit','wave','Personalizar emisora',settings.station||'Ondia')
@@ -933,9 +1072,10 @@ function preferences(){
  ])}
  <div id="prefNone" class="empty" hidden>Prueba con «voz», «BPM» o «letras».<button data-a="resetFind" class="under">Borrar búsqueda</button></div>
  </div>
- <button data-a="about" class="under ondiaAbout">Ondia 2.0.0 · Acerca de la app</button></div>`;
+ <button data-a="about" class="under ondiaAbout">Ondia 2.1.1 · Acerca de la app</button></div>`;
 }
 const prefHints={
+ universal:'otras apps reproductor externo música sesión multimedia acceso notificaciones spotify apple music youtube yt music',
  playSettings:'nivelar ecualizador volumen audio velocidad fundido pausa repetir cola deslizamiento gestos reanudar recordar doble toque normalizar normalizacion',
  connection:'precarga anticipar caché streaming datos descargar canciones buffer red servidor guardar límite',
  storage:'espacio libre ocupado memoria caché streaming descargar canciones borrar vaciar tamaño disco voces carátulas letras',
@@ -1042,9 +1182,9 @@ function panelPreview(){
  const t=track();
  if(!t)return '';
  const amp=settings.skinId==='winamp';
- const title=state.holding&&!amp?'DJ al micrófono':t.title;
- const subtitle=state.holding?(amp?'DJ al micrófono':t.title):t.artist;
- const pos=state.position||0,duration=state.duration||t.duration||0;
+ const title=state.djTrack?playingItem().title:state.holding&&!amp?'DJ al micrófono':t.title;
+ const subtitle=state.djTrack?playingItem().artist:state.holding?(amp?'DJ al micrófono':t.title):t.artist;
+ const pos=state.position||0,duration=state.duration||(!state.djTrack&&t.duration)||0;
  // La portada de fondo conserva su posición en el mosaico de muestras.
  return `<button type="button" class="panelDemo" data-a="showPanel" aria-label="Probar los controles del reproductor">
    <span class="chipPreview" aria-hidden="true">
@@ -1638,11 +1778,11 @@ function nav(){
 }
 function mini(){
  const el=$('#mini');el.hidden=page==='radio';if(el.hidden)return;
- const t=track();
+ const t=playingItem();
  el.innerHTML=`<div class="miniContent"><button class="row grow" ${tab('radio')} aria-label="Abrir reproductor · ${esc(t.title)} · ${esc(t.artist)}">${cover(t)}${details(t)}</button>
  ${button('prev','prev','Anterior','extraSpace')}
  ${button('toggle',playIcon(),state.playing?'Pausar':'Reproducir')}
- ${button('next','next','Siguiente')}${button('lyrics','lyrics','Letra de la canción','extraSpace')}${button('queue','queue','Abrir cola')}</div><div id="miniprogress"></div>`;
+ ${button('next','next',skipLabel())}${button('lyrics','lyrics','Letra de la canción','extraSpace')}${button('queue','queue','Abrir cola')}</div><div id="miniprogress"></div>`;
 }
 // Los títulos largos se desplazan solo si no caben. Una animación de
 // composición evita temporizadores periódicos en la vista del reproductor.
@@ -1657,7 +1797,15 @@ const audioRoute=(()=>{
  const active=()=>['connecting','connected','waiting'].includes(current.status);
  // La salida en curso pertenece al servicio. Solo se elige el modo de la
  // próxima conexión cuando el selector está libre, incluso tras un reinicio.
- const radio=()=>active()&&typeof current.radio==='boolean'?current.radio:settings.castRadio!==false;
+ const modes=['radio','dj','song'];
+ const selected=()=>{
+   if(active()){
+     if(modes.includes(current.mode))return current.mode;
+     if(typeof current.radio==='boolean')return current.radio?'radio':'song';
+   }
+   return modes.includes(settings.castMode)?settings.castMode:settings.castRadio===false?'song':'radio';
+ };
+ const direct=()=>active()&&selected()!=='radio';
  const messages={
    connecting:'Abriendo el reproductor del dispositivo…',
    preparing:'Preparando la canción…',
@@ -1674,7 +1822,7 @@ const audioRoute=(()=>{
  const name=()=>current.name||current.devices.find(d=>d.id===current.id)?.name||'Google Cast';
  function label(){
   if(current.status==='waiting')return 'Salida de audio. Volver a conectar con '+name();
-  if(current.status==='connected')return 'Salida de audio. '+(current.phase==='paused'?'En pausa en ':radio()?'Emitiendo como radio en ':'Enviando solo la canción a ')+name();
+  if(current.status==='connected')return 'Salida de audio. '+(current.phase==='paused'?'En pausa en ':selected()==='radio'?'Emitiendo como radio en ':selected()==='dj'?'DJ por pistas en ':'Enviando solo la canción a ')+name();
   if(current.status==='connecting')return 'Salida de audio. Conectando con '+name();
   return 'Salida de audio y Google Cast';
  }
@@ -1695,18 +1843,20 @@ const audioRoute=(()=>{
   const picker=$('#routePicker'),list=$('#routeList'),retry=$('#routeScan'),message=$('#routeStatus');
   const focus=document.activeElement;
   const routeFocus=picker.contains(focus);
-  const live=radio(),phrases=live?broadcast:messages;
+  const choice=selected(),live=choice==='radio',dj=choice==='dj',phrases=live?broadcast:messages;
   for(const button of $('#routeMode').children){
-   const chosen=live===(button.dataset.value==='radio');
+   const chosen=choice===button.dataset.value;
    button.classList.toggle('selected',chosen);
    button.setAttribute('aria-pressed',String(chosen));
    button.disabled=active();
   }
   const info=$('#routeInfo'),description=live?
-   'Escucha al DJ y las mezclas que tengas activadas, con unos segundos de retardo.':
+   'Escucha al DJ y las mezclas que tengas activadas, con unos segundos de retardo.':dj?
+   (settings.enabled===false&&!journey.active()?'El DJ está desactivado. Actívalo en Mi DJ para oír su voz entre canciones.':
+    'La voz y la música suenan por separado, sin fundidos. Pulsa Siguiente durante la voz para pasar a la canción.'):
    'Se envía la pista original, sin DJ, fundidos ni ecualizador.';
   if(info.textContent!==description)info.textContent=description;
-  $('#routeKind').textContent=live?'Google Cast · Radio':'Google Cast · Solo canción';
+  $('#routeKind').textContent='Google Cast · '+(live?'Radio':dj?'DJ por pistas':'Solo canción');
   $('#routeLocal').hidden=active();
   $('#routeConnected').hidden=!active();
   $('#routeDevice').textContent=active()?name():'';
@@ -1723,6 +1873,7 @@ const audioRoute=(()=>{
   retry.querySelector('span').textContent=busy?'Buscando…':current.error?'Reintentar':'Buscar';
   let notice='';
   if(current.error)notice=current.error;
+  else if(dj&&linked&&current.djTrack&&current.phase==='playing')notice=current.djTitle||'DJ al micrófono';
   else if(active()&&phrases[current.phase])notice=phrases[current.phase];
   else if(linked)notice='Conectado con Google Cast';
   else if(active())notice='Conectando con '+name()+'…';
@@ -1748,10 +1899,11 @@ const audioRoute=(()=>{
   }
  }
  function receive(data){
-  const previous=active(),oldError=current.error;
+  const previous=active(),oldError=current.error,wasDirect=direct();
   const devices=Array.isArray(data.devices)?data.devices.filter(d=>d?.id&&d.name):[];
   current={...data,devices};
   syncButton();refresh();
+  if(wasDirect!==direct()&&started)updateBeat();
   if(previous&&!opened()&&current.error&&oldError!==current.error)toast(current.status==='waiting'?'Cast en pausa. Pulsa Reproducir para reintentar.':current.error);
  }
  function scan(){
@@ -1770,7 +1922,8 @@ const audioRoute=(()=>{
      <div id="routeSearch">
       <div class="between"><h3>Google Cast</h3><button id="routeScan" data-a="routeScan">${I('refresh')}<span>Buscar</span></button></div>
       <div id="routeMode" class="segment" role="group" aria-label="Qué enviar a Google Cast" aria-describedby="routeInfo">
-       <button data-a="routeMode" data-value="radio">Emitir como radio</button>
+       <button data-a="routeMode" data-value="radio" aria-label="Emitir como radio">Radio</button>
+       <button data-a="routeMode" data-value="dj">DJ por pistas</button>
        <button data-a="routeMode" data-value="song">Solo canción</button>
       </div>
      </div>
@@ -1799,16 +1952,16 @@ const audioRoute=(()=>{
   if(b){b.setAttribute('aria-expanded','false');b.focus({preventScroll:true})}
  }
  function mode(value){
-  if(!opened()||active()||!['radio','song'].includes(value))return;
-  const live=value==='radio';
-  if(live===radio())return;
-  settings.castRadio=live;
+  if(!opened()||active()||!modes.includes(value)||value===selected())return;
+  settings.castMode=value;
+  settings.castRadio=value==='radio';
   config();refresh();
  }
  function connect(id){
   const device=current.devices.find(d=>d.id===id);
   if(!opened()||!device||active())return;
-  current={status:'connecting',devices:[],id,name:device.name};
+  current={status:'connecting',devices:[],id,name:device.name,mode:selected()};
+  updateBeat();
   syncButton();refresh();send('castConnect',{id});
  }
  document.addEventListener('visibilitychange',()=>{
@@ -1818,11 +1971,11 @@ const audioRoute=(()=>{
    if(resumeScan)send('castStopScan');
   }else if(resumeScan){resumeScan=false;scan()}
  });
- return {trigger,open,close,receive,scan,mode,connect,refresh};
+ return {trigger,open,close,receive,scan,mode,connect,refresh,direct};
 })();
 function radio(){
  if(settings.skinId==='winamp')return Amp.html();
- let b=blockAt(state.index), t=track(),tint=({d1:'#7a4324',d2:'#443878',d3:'#245957'})[t.id]||'#42362f';
+ let b=blockAt(state.index), t=playingItem(),tint=({d1:'#7a4324',d2:'#443878',d3:'#245957'})[t.id]||'#42362f';
  return `<div class="radio" style="--glow:${tint}">
  <header class="between"><button class="brand" data-a="look" aria-label="Personalizar Ondia" aria-haspopup="dialog">${I('wave')}ondia<span class="brandCaret">${I('down')}</span></button><span class="sessionMood" hidden></span>
  <div class="flex"><span id="tripWork">${journey.radioStatus()}</span>${audioRoute.trigger()}${button('timer','moon','Temporizador',deadline>Date.now()||state.stopAfter?'active':'') }${button('queue','queue','Cola de reproducción')}</div></header>
@@ -1833,11 +1986,11 @@ function radio(){
  ${button('menu','more','Opciones de canción','',`data-id="${t.id}"`)}</div>
  <div class="scrub"><input id="seek" type="range" min="0" value="0" aria-label="Posición"><div class="times between"><span id="elapsed">0:00</span><span id="seekEnd"></span></div></div></div>
  <div class="between controls" role="group" aria-label="Reproducción">${button('shuffle','shuffle','Orden aleatorio',queue.shuffle?'active':'',journey.active()?'disabled':'')}
- ${button('prev','prev','Anterior','skip') }${button('toggle',playIcon(),state.playing?'Pausar':'Reproducir','play') }${button('next','next','Siguiente','skip')}
+ ${button('prev','prev','Anterior','skip') }${button('toggle',playIcon(),state.playing?'Pausar':'Reproducir','play') }${button('next','next',skipLabel(),'skip')}
  ${button('repeat',queue.repeat===2?'one':'repeat','Repetición',queue.repeat?'active':'',journey.active()?'disabled':'')}</div>
  <div class="quickDock">
  <button class="lyricsEntry" data-a="lyrics" aria-label="Letra de la canción">${I('lyrics')}Letra</button>
- <button id="mixDeck" class="${settings.beatMix?'on':''} ${state.mixing?'inMix':''}" data-a="beatPanel" aria-label="Mezcla al ritmo">${I('blend')}<span>${deckCaption()}</span></button>
+ <button id="mixDeck" class="${settings.beatMix&&!audioRoute.direct()?'on':''} ${state.mixing?'inMix':''}" data-a="beatPanel" aria-label="Mezcla al ritmo">${I('blend')}<span>${deckCaption()}</span></button>
  <button data-a="playSettings" aria-label="Sonido y controles">${I('sliders')}Sonido</button></div>
  ${journey.active()?journey.sessionStrip():`<div class="djstrip"><button class="voice" data-a="${state.holding||state.live?'silence':settings.enabled?'request':'enable'}" aria-label="${state.holding||state.live?'Interrumpir voz':'Llamar al DJ'}">${I(state.holding||state.live?'stop':'mic')}</button>
  <button class="grow" data-a="detail"><b>${state.overlap?'DJ sobre la intro':state.live?'DJ al micrófono':state.holding?'Preparando al DJ…':b?'Tandas del DJ':settings.enabled?'Mi DJ':'DJ en pausa'}</b>
@@ -1847,7 +2000,7 @@ function radio(){
 }
 function progress(pos){
  if(settings.skinId==='winamp')Amp.sync(pos);
- const duration=state.duration>0?state.duration:Math.max(0,lookup.get(state.id)?.duration||0);
+ const duration=state.duration>0?state.duration:state.djTrack?0:Math.max(0,lookup.get(state.id)?.duration||0);
  const point=duration>0?Math.min(duration,Math.max(0,pos||0)):0;
  Scenes.time(point,duration);
  if(settings.skinId==='cinta')Air.time(pos);
@@ -1967,10 +2120,11 @@ function djPage(){
  if(journey.active())return journey.sessionDJ();
  let cloud=isPaid(),mode=settings.mode,studio=settings.engine==='studio',localAI=settings.engine==='omni';
  return `<div class="page djPage boothPage" data-panel="${part}">
- <div class="deskTitle"><h1>Mi DJ</h1><button class="powerDJ" data-a="enable" role="switch" aria-label="Activar DJ" aria-checked="${settings.enabled}">
- <span>${settings.enabled?'Activo':'En pausa'}</span><span class="toggle ${settings.enabled?'on':''}" aria-hidden="true"></span></button></div>
+ <div class="deskTitle"><h1>Mi DJ</h1><button class="powerDJ" data-a="enable" role="switch" aria-label="Activar DJ en el reproductor de Ondia" aria-checked="${settings.enabled}">
+ <span>En Ondia</span><span class="toggle ${settings.enabled?'on':''}" aria-hidden="true"></span></button></div>
  <div class="djCaption"><button class="stationSign" data-a="stationEdit">${esc(settings.station||'Ondia')}${I('pen')}</button>
  <span>${esc((engines[settings.engine]||'Voz')+' · '+personas[settings.persona][0])}</span></div>
+ ${universal.entry()}
  <div class="djTabs" role="group" aria-label="Secciones de Mi DJ">
  ${[['show','radio','Emisión'],['voice','mic','Voz'],['script','pen','Guion']].map(([key,icon,label])=>`<button data-a="djPart" data-value="${key}" aria-pressed="${part===key}">${I(icon)}${label}</button>`).join('')}</div>
  ${part==='voice'?` <div class="block providersDesk"><h3>Proveedor de voz</h3>
@@ -2001,7 +2155,7 @@ function djPage(){
  </div>
  <section class="block" id="transcript" ${state.speech?'':'hidden'}>${transcript()}</section>
 `:`
- <div class="cueDesk"><span id="cueActions">${onAirControls()}</span><p id="studioInfo" role="status">${studioInfo()}</p></div>
+ <div class="cueDesk" ${universal.active()?'hidden':''}><span id="cueActions">${onAirControls()}</span><p id="studioInfo" role="status">${studioInfo()}</p></div>
  <div class="block frequency"><h3>Cuándo interviene</h3>
  ${hasBlocks()?'<p>El DJ presenta las tandas cuando tiene la voz lista. Para recuperar la frecuencia de abajo, sal de las tandas.</p>'+flat('unblock','x','Salir de las tandas'):''}
  ${segment('mode',[['smart','Automático'],['fixed','Fijo'],['random','Aleatorio']])}
@@ -2063,7 +2217,7 @@ function sources(){
  ${flat('pair','server','Enlazar equipo','primary')}`}
  </section>
  <section class="block"><h3>Cómo empezar</h3>${rowbtn('guide','radio','Preparar la emisora') }${rowbtn('demo','music','Escuchar las tres muestras') }${rowbtn('timer','moon','Temporizador')}</section>
- <div class="empty"><small>Ondia · Versión 2.0.0</small></div></div>`;
+ <div class="empty"><small>Ondia · Versión 2.1.1</small></div></div>`;
 }
 function render(reset=false){
  if(!started||!track())return;
@@ -2122,8 +2276,9 @@ function changePage(id,returning=false){
 function backToSourceOrigin(){
  changePage(sourceOrigin);$('#main').scrollTop=sourceScroll;
 }
-function hide(){if(sheet==='audioRoute')audioRoute.close();if(sheet==='tripReview')journey.closeReview();elevenDraft=null;elevenQuery='';elevenLimit=50;if(sheet==='omni')send('cancelLara');sheet='';$('#overlay').hidden=true;delete $('#sheet').dataset.dialog;$('#sheet').innerHTML=''}
+function hide(){if(sheet==='universal')universal.close();if(sheet==='audioRoute')audioRoute.close();if(sheet==='tripReview')journey.closeReview();elevenDraft=null;elevenQuery='';elevenLimit=50;if(sheet==='omni')send('cancelLara');sheet='';$('#overlay').hidden=true;delete $('#sheet').dataset.dialog;$('#sheet').innerHTML=''}
 function modal(id,title,html,keep=false){
+ if(sheet==='universal'&&id!==sheet)universal.close();
  if(sheet==='audioRoute'&&id!==sheet)audioRoute.close();
  if(sheet==='tripReview'&&id!=='tripReview')journey.closeReview();
  if(sheet==='omni'&&id!=='omni')send('cancelLara');
@@ -2242,6 +2397,8 @@ document.addEventListener('click',e=>{
  if(journey.active()&&['shuffle','repeat','move','remove','soon','end','select','mix','request','preview','previewMag','openBlocks','subset','sourceLink','startBlocks','keys','research'].includes(a))return toast('Sal de la sesión para usar esta opción.');
  switch(a){
  case 'tab':changePage(nextPage);break;
+ case 'universal':universal.open();break;
+ case 'universalOp':universal.run(btn);break;
  case 'outputs':audioRoute.open();break;
  case 'routeScan':audioRoute.scan();break;
  case 'routeMode':audioRoute.mode(value);break;
@@ -2339,6 +2496,7 @@ document.addEventListener('click',e=>{
  case 'stationEdit':stationPanel();break;
  case 'endStation':hide();render();break;
  case 'switch':settings[key]=!settings[key];config();
+   if(key==='universalCuesOnline'){universal.syncCue();break}
    if(key==='keepStreams'){diskUsage.measure();if(page==='settings')render();break}
    if(['beatMix','wideMix','djShuffle'].includes(key)){beatPanel();render();break}
    if(key==='talkIntro'||key==='studioDirect'){render();break}if(sheet==='analysis')analysis();else playback();if(page==='settings')render();break;
@@ -2523,6 +2681,7 @@ function showBusy(){
 window.receive=(event,data)=>{
  switch(event){
  case 'storage':diskUsage.receive(data);break;
+ case 'universal':universal.receive(data);break;
  case 'cast':audioRoute.receive(data);break;
  case 'tempoResult':TempoPanel.receive(data);break;
  case 'ampFrames':Amp.frames(data);break;
@@ -2585,18 +2744,19 @@ window.receive=(event,data)=>{
    styles=data.styles||{};pack=data.pack||pack;chip=data.chip||chip;energy=data.energy||energy;
    settings={...defaults,...data.options};skin();shelves={fav:[],lists:[],...data.shelves};url=data.url;ai=data.ai;voices=data.voices;busy=data.busy;showBusy();
    if(data.trips)journey.receive(data.trips);
-   if(sheet==='audioRoute')audioRoute.refresh();
+   if(sheet==='audioRoute')audioRoute.refresh();if(sheet==='universal')universal.shared();
    if(!shelves.lists[listIndex])listIndex=-1;
    if(started && !((document.activeElement||{}).tagName==='INPUT' && page==='source'))render();break;
  }
  case 'queue':queue=data;refreshQueue=true;if(settings.skinId==='winamp')Amp.sync();if(page==='radio'&&state.id)Air.refresh();if(sheet==='beatPanel')updateBeat();if(journey.active()&&page==='library')results();if(sheet==='queue')showQueue(true);if(sheet==='pill')pill();if(page==='mic'&&!sheet||page==='settings')render();break;
  case 'state':{
    const previous=state;state=data;mixStatus();deadline=data.sleep?Date.now()+data.sleep:0;
-   if(previous.id!==state.id||previous.index!==state.index)dragging=false;
+   const changedVoice=!!previous.djTrack!==!!state.djTrack||previous.djTitle!==state.djTitle||previous.djArtist!==state.djArtist;
+   if(previous.id!==state.id||previous.index!==state.index||changedVoice)dragging=false;
    if(!started){started=true;render(true);}
    else if(page==='radio'&&!dragging){
     // Reutilizar la carátula mientras cambia el estado del micro.
-    if(previous.id===state.id&&previous.index===state.index&&previous.loading===state.loading&&
+    if(!changedVoice&&previous.id===state.id&&previous.index===state.index&&previous.loading===state.loading&&
        previous.playing===state.playing&&previous.duration===state.duration&&!!previous.sleep===!!state.sleep&&previous.stopAfter===state.stopAfter&&
        $('#main .djstrip')&&!refreshQueue){
       if(previous.live!==state.live||previous.holding!==state.holding||previous.overlap!==state.overlap||previous.speech!==state.speech){
@@ -2626,8 +2786,8 @@ window.receive=(event,data)=>{
  case 'mixFrame':if(settings.skinId==='winamp')Amp.mix(data);window.MixWheel?.accept(data);break;
  case 'tick':state.position=data;if(!dragging)progress(data);break;
  case 'msg':toast(data);break;
- case 'options':settings={...defaults,...data};skin();render();if(sheet==='audioRoute')audioRoute.refresh();if(sheet==='beatPanel')beatPanel();if(sheet==='pill')pill();if(sheet==='studio')studioPanel();refreshModels();break;
- case 'voices':voices=data;if($('#voicebox')&&settings.engine==='android')$('#voicebox').innerHTML=voiceSelect();break;
+ case 'options':settings={...defaults,...data};skin();render();if(sheet==='audioRoute')audioRoute.refresh();if(sheet==='universal')universal.shared();if(sheet==='beatPanel')beatPanel();if(sheet==='pill')pill();if(sheet==='studio')studioPanel();refreshModels();break;
+ case 'voices':voices=data;if(sheet==='universal')universal.shared();if($('#voicebox')&&settings.engine==='android')$('#voicebox').innerHTML=voiceSelect();break;
  case 'busy':busy=data;showBusy();break;
  case 'installed':
    if(data==='subsonic')break;
