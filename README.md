@@ -2,24 +2,37 @@
 
 Ondia convierte tu colección de música en una emisora de radio. Elige un disco, deja que el DJ monte una tanda o prepara varias horas de música para un viaje. Puedes escuchar tus archivos sin una cuenta de Ondia ni una clave de IA.
 
-## Descargas · Android 2.1.1 y Mac 2.0.1
+## Descargas
 
-- **[Descargar para Android](https://github.com/ivsuvan/Ondia/releases/download/v2.1.1/Ondia-2.1.1-universal.apk)** · APK universal para Android 8 o posterior. Si ya tienes una versión oficial de Ondia, instala la actualización sin desinstalarla.
-- **[Descargar para Mac](https://github.com/ivsuvan/Ondia/releases/download/v2.1.1/Ondia-Mac-2.0.1-arm64.zip)** · ZIP para Apple Silicon con macOS 13 o posterior. La aplicación lleva firma ad hoc y carece de notarización de Apple. [Cómo instalarla](Mac/README.md#primera-escucha).
+| Plataforma | Última versión de la app | Requisitos |
+|---|---|---|
+| Android | **[Descargar APK universal 2.1.1](https://github.com/ivsuvan/Ondia/releases/download/v2.1.1/Ondia-2.1.1-universal.apk)** | Android 8 o posterior |
+| Mac | **[Descargar ZIP 2.0.1](https://github.com/ivsuvan/Ondia/releases/download/v2.1.1/Ondia-Mac-2.0.1-arm64.zip)** | Apple Silicon y macOS 13 o posterior |
+| iPhone y iPad | **[Código fuente 2.3.0 beta 1](https://github.com/ivsuvan/Ondia/releases/tag/v2.3.0-beta.1)** | iOS o iPadOS 17 o posterior. Para compilar, Xcode 26.2 o posterior |
 
-[Notas de la versión y sumas de verificación](https://github.com/ivsuvan/Ondia/releases/tag/v2.1.1) · [Todas las versiones](https://github.com/ivsuvan/Ondia/releases)
+En Android, instala el APK sobre la versión oficial anterior para conservar tus datos. El ZIP de Mac contiene una aplicación con firma ad hoc, sin notarización de Apple. Consulta la [guía de instalación en Mac](Mac/README.md#primera-escucha).
 
-## Qué cambia en la 2.0
+[Versión de Android y Mac](https://github.com/ivsuvan/Ondia/releases/tag/v2.1.1) · [Todas las versiones](https://github.com/ivsuvan/Ondia/releases)
 
-Android y Mac comparten un [motor de audio escrito en Rust](engine/README.md). Analiza el ritmo de cada canción, ajusta las transiciones y el volumen y calcula cuánto tiempo tiene el DJ para presentar el siguiente tema. Funciona en el dispositivo y viene incluido en las descargas.
+## iPhone y iPad · 2.3.0 beta 1
 
-Puedes seguir usando tu biblioteca, tus listas y la configuración del DJ. Para comprobar qué motor está activo, abre **Ajustes** y busca **Acerca de la app** en Android o **Acerca de Ondia** en Mac.
+La beta de iOS está disponible como proyecto de Xcode. Quedan pendientes la compilación en Mac, la firma y el envío a TestFlight.
+
+En **Ajustes → Personalizar** puedes ver cómo queda la canción actual en los diez diseños. Cambian las carátulas, la tipografía, las transiciones y los menús de toda la app. Los controles usan Liquid Glass a partir de iOS 26. Desde iOS 26.1 el minirreproductor se integra en la barra de pestañas.
+
+La biblioteca permite explorar por álbum, artista y estilo, filtrar por fuente y alternar entre lista y portadas. Para viajar sin cobertura, elige de 1 a 24 horas y revisa en qué canciones intervendrá el DJ antes de encargar las locuciones.
+
+[Comparar carátulas](docs/portadas-ios.jpg) · [Guía de iOS](iOS/README.md) · [Pruebas de la beta](iOS/TestFlight.md)
+
+## Reproducción y mezcla
+
+Android, macOS e iOS comparten un [motor de audio escrito en Rust](engine/README.md). Analiza el ritmo de cada canción, ajusta las transiciones y el volumen y calcula cuánto tiempo tiene el DJ para presentar el siguiente tema. Funciona en el dispositivo.
 
 ![Ondia en un móvil horizontal, un plegable y una tablet](docs/pantallas.png)
 
 ## Primera escucha
 
-1. Abre **Biblioteca → Fuentes**. Elige archivos o una carpeta, conecta tu servidor Subsonic o enlaza el servidor opcional de Ondia. La dirección del servidor se configura en cada dispositivo.
+1. Abre **Biblioteca → Fuentes** en Android o Mac. En iOS empieza por **En el aire**. Elige archivos o una carpeta, conecta tu servidor Subsonic o enlaza el servidor opcional de Ondia. La dirección del servidor se configura en cada dispositivo.
 2. En **Mi DJ** puedes escoger quién escribe el guion, quién lo lee y cuándo interviene. En **Guion** puedes definir el tono y las expresiones que prefieres evitar.
 3. En **Ajustes → Personalizar** encontrarás diez diseños. Puedes cambiar de estilo sin interrumpir la reproducción.
 
@@ -43,7 +56,7 @@ La respuesta a la atenuación, los controles y los tiempos dependen del reproduc
 
 ## Google Cast
 
-Desde la 2.0.1 puedes elegir **DJ por pistas** antes de seleccionar un altavoz de la misma wifi. Este modo está en pruebas y los enlaces públicos de arriba corresponden a la 2.0.0. Para cambiar el modo de una sesión activa, desconecta el receptor, elige otro modo y vuelve a conectar. Ondia recuerda la elección. Mantén el teléfono o el Mac conectado a la red durante la sesión.
+En Android y Mac puedes elegir **DJ por pistas** antes de seleccionar un altavoz de la misma wifi. Este modo está en pruebas. Para cambiar el modo de una sesión activa, desconecta el receptor, elige otro modo y vuelve a conectar. Ondia recuerda la elección. Mantén el teléfono o el Mac conectado a la red durante la sesión.
 
 | Origen y modo | Qué se escucha en el receptor |
 |---|---|
@@ -61,6 +74,8 @@ Si instalas el APK directamente y Ondia no aparece, consulta las [instrucciones 
 
 ## Copias de seguridad
 
+El código de las tres aplicaciones incluye el [formato común de copia cifrada](docs/copias.md). Para abrir una copia creada en iOS, Android y Mac necesitan el importador actualizado del repositorio. Los instaladores de la tabla son anteriores a ese cambio.
+
 Busca «copia» en **Ajustes**. En **Copia de seguridad**, elige **Exportar copia** y escribe dos veces una contraseña de ocho caracteres o más. Guarda el archivo `.ondia` y la contraseña por separado. Sin la contraseña no podrás recuperar el contenido. Este archivo contiene credenciales privadas. Mantenlo fuera del repositorio. La aplicación cifra la copia localmente con AES-256-GCM. El límite de cada archivo es de 32 MiB.
 
 En el otro dispositivo, elige **Importar copia**, selecciona el archivo, introduce la contraseña y revisa el resumen antes de confirmar. Importa solo copias de confianza. La restauración sustituye los favoritos, las listas, la cola y la configuración compatible. Incluye las fuentes, las claves de los proveedores, el DJ y las preferencias de reproducción. Los ajustes exclusivos de cada aplicación se recuperan en la misma plataforma.
@@ -69,7 +84,11 @@ La copia incluye referencias a las canciones. Vuelve a dar acceso a la música l
 
 ## Compilar
 
-Este repositorio reúne los proyectos de Android y macOS y un servidor Python opcional. Los comandos de cada apartado parten de la raíz del repositorio. Usa Python 3.10 o posterior para preparar las dependencias. Si descargaste los archivos desde GitHub, puedes ejecutar los scripts con `bash` y el lanzador de Gradle con `sh gradlew` aunque el archivo no tenga permiso de ejecución.
+Este repositorio reúne los proyectos de iOS, Android y macOS y un servidor Python opcional. Los comandos de cada apartado parten de la raíz del repositorio. Usa Python 3.10 o posterior para preparar las dependencias. Si descargaste los archivos desde GitHub, puedes ejecutar los scripts con `bash` y el lanzador de Gradle con `sh gradlew` aunque el archivo no tenga permiso de ejecución.
+
+### iPhone y iPad
+
+En un Mac con Xcode 26.2 o posterior, ejecuta `bash Preparar-Ondia.command` o abre **iOS/Ondia.xcodeproj**. Elige **Ondia** y un simulador. Se incluyen las bibliotecas de Rust para dispositivo y simulador. CarPlay tiene un esquema propio. Consulta la [guía de compilación y firma](iOS/README.md) y el [proceso de envío a TestFlight](iOS/README.md#primera-subida-a-testflight).
 
 ### Android 8 o posterior
 
@@ -118,7 +137,7 @@ Usa archivos que tengas derecho a reproducir y grabaciones de voz propias o auto
 
 Consulta [componentes y condiciones de uso](THIRD_PARTY.md) antes de redistribuir un paquete. Las integraciones con servicios externos son opcionales y se rigen por sus propias condiciones.
 
-Para revisar los archivos que vas a compartir, ejecuta `python3 tools/check_release.py` desde la raíz después de preparar los cambios en Git. Comprueba las huellas de los 22 archivos de audio de fábrica de los dos clientes y detecta algunos patrones de credenciales. Revisa también el contenido de los cambios antes de publicarlos.
+Para revisar los archivos que vas a compartir, ejecuta `python3 tools/check_release.py` desde la raíz después de preparar los cambios en Git. Comprueba las huellas de los 25 archivos de audio de fábrica de los tres clientes y detecta algunos patrones de credenciales. Revisa también el contenido de los cambios antes de publicarlos.
 
 ## Licencia del proyecto
 

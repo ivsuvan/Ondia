@@ -3,6 +3,9 @@
 set -euo pipefail
 umask 077
 jar=$(realpath "${1:?Indica la ruta de json.jar}")
+if [[ -n "${ONDIA_INTEROP:-}" ]]; then ONDIA_INTEROP=$(realpath "$ONDIA_INTEROP"); fi
+if [[ -n "${3:-}" ]]; then iosFixture=$(realpath "$3"); fi
+if [[ -n "${4:-}" ]]; then macFixture=$(realpath "$4"); fi
 cd "$(dirname "$0")"
 src="$PWD/../../app/src/main/java/es/ivsu/ondia"
 work=$(mktemp -d)
@@ -25,6 +28,12 @@ JAVA
     sed -n '/^    static boolean valid(/,/^    }/p' "$src/TripVault.java"
     echo '}'
 } > "$work/Extract.java"
+exchange=()
+if [[ -n "${ONDIA_INTEROP:-}" ]]; then exchange+=(../../../tools/interop/Exchange.java); fi
 java -m jdk.compiler/com.sun.tools.javac.Main -encoding UTF-8 -proc:none -cp "$jar" -d "$work" \
-    "$work"/*.java *.java "$src"/{BackupPlan,BackupCodec,SubsonicClient,StudioVoice,CollectionStore,DJKeys,Soul}.java
+    "$work"/*.java *.java "${exchange[@]}" "$src"/{BackupPlan,BackupCodec,SubsonicClient,StudioVoice,CollectionStore,DJKeys,Soul}.java
 java -ea -cp "$work:$jar" es.ivsu.ondia.Probe "$work" "${2:-}"
+java -ea -cp "$work:$jar" es.ivsu.ondia.PortableProbe "$work" "${iosFixture:-fixture-ios.json}" "${macFixture:-fixture-mac.json}"
+if [[ -n "${ONDIA_INTEROP:-}" ]]; then
+    java -ea -cp "$work:$jar" es.ivsu.ondia.Exchange "$work" "$ONDIA_INTEROP"
+fi

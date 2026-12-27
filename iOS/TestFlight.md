@@ -1,0 +1,44 @@
+# Ondia · Pruebas de la beta 2.3.0
+
+**Compilación 1 · iOS y iPadOS 17 o posterior · Xcode 26.2 o posterior**
+
+El [código fuente de la beta](https://github.com/ivsuvan/Ondia/releases/tag/v2.3.0-beta.1) está preparado para la [validación en Mac](README.md#abrir-en-el-mac). Quedan pendientes la compilación con el SDK de Apple, la firma y el envío a TestFlight. Los textos siguientes son una propuesta para la ficha de pruebas.
+
+## Descripción para TestFlight
+
+Ondia convierte tu colección de música en una radio personal. Puedes escuchar las tres maquetas incluidas, añadir archivos y conectar tu servidor de música. El DJ prepara sus entradas con antelación y la mezcla adapta el ritmo y el volumen. Para escuchar sin cobertura puedes guardar una sesión completa con las intervenciones del DJ.
+
+## Qué probar
+
+1. Pulsa **Probar la radio** y escucha el paso del primer tema al segundo. Fíjate en cuándo entra el DJ y si la música recupera su volumen al terminar la voz.
+2. Abre **Ajustes → Personalizar** mientras suena una canción. Prueba dos diseños y vuelve al reproductor desde la barra inferior. Comprueba que la carátula y el título cambian al saltar de tema.
+3. En **Biblioteca**, busca un álbum o artista, mantén pulsado un tema y elige **Reproducir después**. Abre la cola y cambia el orden. Bloquea el dispositivo y prueba los mandos de los auriculares.
+4. Si tienes suficiente música, prepara un viaje de una hora. En **Revisar la sesión**, cambia dos intervenciones. Cuando termine la descarga, escucha la sesión en modo avión.
+5. Si tienes una copia de Ondia, comprueba cómo recupera tus listas al volver a importar las canciones.
+
+Si algo falla, indica el modelo de dispositivo, la versión del sistema, el origen de la pista y el instante en que ocurrió. No envíes claves, contraseñas ni copias de seguridad junto con tus comentarios.
+
+## Notas para la revisión
+
+No se requiere iniciar sesión. Abrir la app y pulsar **Probar la radio** para reproducir tres pistas instrumentales originales con locuciones sintéticas. La configuración inicial utiliza la voz del sistema y el guionista local. Los servicios externos y los servidores de música personales son opcionales. La reproducción de audio continúa cuando se bloquea el dispositivo. Para comprobar los controles, mantener la música en marcha y bloquear la pantalla.
+
+## Comprobaciones antes de enviar
+
+- [ ] En Xcode 26.2 o posterior, compilar **Ondia** y **Ondia CarPlay** para simulador. Archivar **Ondia** para dispositivo. Comprobar el equipo, la versión 2.3.0, el número de compilación, los recursos, la firma y la validación de Organizer.
+- [ ] Probar la navegación en iOS 17, la barra lateral en iPadOS 18 o posterior, los menús Liquid Glass en iOS 26 y el minirreproductor integrado a partir de iOS 26.1. Comprobar que solo aparece un minirreproductor y que los gestos cambian de canción o abren el reproductor.
+- [ ] Verificar iPhone pequeño y grande, iPad en multitarea, horizontal, letras grandes, VoiceOver, Reducir movimiento, Reducir transparencia y Aumentar contraste. Probar los diez diseños en claro y oscuro con portadas reales y ausentes. Revisar títulos largos, transiciones y controles de Surco.
+- [ ] Buscar por varias palabras sin tildes, alternar entre portadas y lista, filtrar por servidor y abrir dos álbumes homónimos de artistas distintos. Comprobar que la cola conserva la selección al marcar favoritos o renombrar listas.
+- [ ] Cambiar el guionista y la voz por separado. Guardar, probar y cancelar una locución. Probar los perfiles del ecualizador y devolver una banda a cero con un doble toque. Comprobar la nivelación y el volumen independiente del DJ.
+- [ ] Probar con una instalación limpia, voces no descargadas, denegación de red local y falta de espacio. Comprobar arranque y reproducción en modo avión.
+- [ ] Escuchar el cruce entre canciones con voz temprana y tardía, un tema de 44,1 kHz y otro de 48 kHz. Probar un archivo mono. Verificar que la intervención no tape al cantante y que el volumen regrese al terminar.
+- [ ] Reordenar la cola mientras se genera una locución. Probar avances rápidos, bloqueo, pausa desde auriculares, interrupción telefónica, desconexión de Bluetooth y AirPlay.
+- [ ] Abrir una carpeta con audio, portada y LRC. Comprobar el acceso posterior sin depender de la carpeta original. Probar Subsonic y Nextcloud con una cuenta de prueba.
+- [ ] Preparar un viaje con frecuencia fija, al azar y según los cambios de estilo. Editar las intervenciones en la vista previa y confirmar que las voces del viaje se solicitan solo al pulsar **Descargar**. Comprobar también un viaje sin DJ.
+- [ ] Descargar una hora de viaje, cancelar una segunda sesión, vaciar la caché, desconectar la red y reproducir la primera. Comprobar letras, carátulas, intervenciones elegidas y eliminación independiente del viaje.
+- [ ] Exportar una copia de prueba en cada sistema y restaurarla en los otros dos. Verificar contraseña errónea y archivo truncado sin cambios de datos. Revisar la cola con una canción ausente, añadirla después y comprobar su posición.
+- [ ] Revisar el texto de privacidad y los servicios activados, la información de cifrado, los derechos de distribución, el correo de soporte y los datos de contacto reales de revisión.
+- [ ] Para el esquema del coche, verificar el permiso aprobado, la conexión y desconexión de CarPlay y la continuidad entre teléfono, pantalla bloqueada y coche.
+
+## Alcance de las pruebas locales
+
+Las pruebas portables cubren el [intercambio de copias](../docs/copias.md), la cola y el estado de la radio con reproducción simulada, el motor Rust y la búsqueda y ordenación en un catálogo de 5.000 temas. La interfaz, la reproducción real y las integraciones con el sistema requieren comprobaciones en Xcode y dispositivos Apple. Sigue la [guía de envío](README.md#primera-subida-a-testflight) después de validar la compilación.

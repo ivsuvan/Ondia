@@ -92,6 +92,12 @@ profiles/
 # Solo se conservan las demos y las referencias sintéticas de fábrica
 !Ondia/app/src/main/assets/demo/[123].mp3
 !Mac/ui/demo/[123].mp3
+!iOS/Resources/[123].mp3
+iOS/.build/
+iOS/**/xcuserdata/
+iOS/**/*.xcuserstate
+*.xcarchive/
+*.ipa
 !Ondia/app/src/main/assets/booth/rock.mp3
 !Ondia/app/src/main/assets/booth/groove.mp3
 !Ondia/app/src/main/assets/booth/night.mp3

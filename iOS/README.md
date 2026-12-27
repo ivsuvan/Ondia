@@ -1,0 +1,99 @@
+# Ondia para iPhone y iPad
+
+**[2.3.0 beta 1](https://github.com/ivsuvan/Ondia/releases/tag/v2.3.0-beta.1) · Compilación 1 · iOS y iPadOS 17 o posterior · Xcode 26.2 o posterior**
+
+La descarga contiene el proyecto y las bibliotecas de Rust. Quedan pendientes la compilación con Xcode, las pruebas en dispositivos, la firma y el envío a TestFlight.
+
+## Novedades de la beta
+
+- **Diez diseños para toda la app.** En **Ajustes → Personalizar**, compara la canción actual en Ondia, Surco, Pulso, Prisma, Cinta, Cyberpunk, Brisa, 8 bits, Linde y Winamp. La elección cambia la presentación de las portadas, las transiciones, la tipografía, la biblioteca y los paneles. Puedes seguir el aspecto del sistema o fijar el modo claro u oscuro.
+- **Navegación y controles.** Desde iOS 26, los menús y los controles usan Liquid Glass. Desde iOS 26.1, el minirreproductor se integra en la barra de pestañas. En versiones anteriores aparece en su propia banda. Desliza sobre él hacia arriba para volver a la canción o hacia los lados para cambiar de tema. En iPad, desde iPadOS 18, las pestañas pueden convertirse en barra lateral.
+- **Biblioteca.** Busca combinando palabras del título, artista, álbum o estilo. El menú de filtros permite elegir la fuente, ordenar los temas y cambiar entre lista y portadas. Mantén pulsada una canción para abrir su álbum, añadirla a una lista o elegir entre reproducirla después y dejarla al final de la cola.
+- **Mi DJ.** En **Emisión** elige la frecuencia de las intervenciones. En **Guion** ajusta la personalidad. En **Voz** selecciona el proveedor y prueba el resultado. Puedes buscar estos ajustes y los de sonido desde **Ajustes**.
+- **Sonido y mezcla.** Ajusta el volumen del DJ y la nivelación de la música. El ecualizador de cinco bandas incluye ocho perfiles. Toca dos veces el valor en dB de una banda para devolverla a cero.
+
+### Controles del reproductor
+
+Desliza la portada hacia un lado para ver el tema adyacente y suéltala para cambiar. Al deslizar hacia abajo vuelves a la última pestaña. En Surco, gira el borde del vinilo para mover la aguja o mantén pulsado para frenarlo. Usa la etiqueta central o el título para pasar de tema. El retroceso del disco usa saltos cortos en el audio.
+
+La imagen y el título siguen el progreso del fundido. La barra de tiempo muestra la energía medida en la canción cuando se completa el análisis. Puedes pulsar una línea de letra sincronizada para escucharla desde ese punto o desplazarte y pulsar **Seguir la letra** para volver a la voz.
+
+![Tres carátulas procesadas con cinco estilos](../docs/portadas-ios.jpg)
+
+De izquierda a derecha, tratamiento de la imagen de origen con Ondia, 8 bits, Brisa, Cyberpunk y Linde. La muestra procede del procesador de carátulas y se tomó antes de añadir los marcos y los controles en SwiftUI.
+
+### Preparar un viaje sin conexión
+
+1. En **Biblioteca → Viajes → Preparar un viaje**, elige entre 1 y 24 horas de música de la biblioteca, los favoritos o una lista. La duración es aproximada y depende de la música disponible.
+2. Activa **Con DJ** y elige una frecuencia fija, al azar o según los cambios de estilo. En **Revisar la sesión**, toca un tema para añadir o quitar su intervención. Puedes recuperar la propuesta inicial.
+3. Pulsa **Descargar** para preparar las voces y guardar la música, las letras y las carátulas disponibles. Los servicios externos que hayas elegido pueden generar cargos. Mantén Ondia abierta durante la preparación.
+4. Vuelve a **Biblioteca → Viajes** para escuchar la sesión. El orden permanece fijo para que cada voz acompañe al tema elegido.
+
+## Abrir en el Mac
+
+1. Descomprime el paquete completo. Abre Xcode 26.2 o posterior una primera vez para instalar el SDK de iOS y los componentes que pida.
+2. En la raíz del proyecto ejecuta **Preparar-Ondia.command**. También puedes abrir Terminal en esa carpeta y escribir `bash Preparar-Ondia.command`. La comprobación compila las pruebas portables, las dos configuraciones de simulador y la versión de dispositivo sin firma. Al terminar abre el proyecto. El registro queda en **iOS/.build/Comprobacion.log**.
+3. También puedes abrir **iOS/Ondia.xcodeproj** directamente. Elige el esquema **Ondia**, un simulador de iPhone y pulsa ⌘R. En **En el aire → Probar la radio** hay tres maquetas del proyecto. No se requiere cuenta de Ondia, servidor, clave de IA ni instalación de Rust.
+4. Para probar en un dispositivo real añade tu cuenta en **Xcode → Settings → Apple Accounts**. En **Ondia → Signing & Capabilities** selecciona el equipo de Apple en todas las configuraciones que vayas a utilizar. Si compilas una variante propia, usa un identificador de app de tu equipo. La firma es automática. El paquete se distribuye sin certificados ni perfiles.
+
+Se han incluido las bibliotecas de Rust para dispositivo arm64 y simulador arm64/x86_64. El puente llama a los archivos de ritmo, mezcla y nivelación que utiliza el resto del proyecto. Se añade la inferencia del detector vocal de Ondia. La reproducción usa AVAudioEngine, AVPlayer y AVSpeechSynthesizer. La interfaz está escrita en SwiftUI con ciclo de vida UIKit y una única sesión de audio compartida por todas las escenas.
+
+### Comparar los diez diseños en el simulador
+
+Abre **Ver-disenos.command** en la carpeta principal. Requiere un simulador de iPhone con iOS 26.1 o posterior instalado en Xcode. Compila en modo de depuración, crea un simulador temporal, carga las maquetas en pausa y guarda una captura por diseño en **iOS/.build**. Al terminar abre la carpeta de imágenes y elimina solo el simulador que ha creado. Para comparar la versión clara, ejecuta `bash Ver-disenos.command Claro`. No firma ni envía una compilación.
+
+## Migrar tu configuración
+
+En la app de origen abre **Ajustes → Copia de seguridad** y exporta un archivo con extensión **.ondia**. Guarda la contraseña por separado. Pasa el archivo al iPhone por Archivos o AirDrop.
+
+En Ondia abre **Ajustes → Copias de seguridad → Importar**. Elige el archivo, escribe la contraseña y revisa el resumen de servidores, claves, listas y cola. Confirma la sustitución únicamente si confías en la procedencia. Comprueba en **Mi DJ** qué proveedores quieres usar. Tras restaurar, los servicios de IA externos y las búsquedas de letras quedan desactivados hasta que los autorices en este dispositivo.
+
+Si importas una copia de Android o Mac, Ondia reconstruye los identificadores de servidor y permite añadir tus archivos o carpetas desde Archivos. Solo se enlaza automáticamente una coincidencia local inequívoca. Las referencias pendientes se conservan. Puedes consultar el [formato común y sus pruebas](../docs/copias.md).
+
+## Primera subida a TestFlight
+
+### Desde el Mac con el lanzador
+
+El asistente de este repositorio comprueba que el identificador de la app sea **es.ivsu.ondia**. Para una variante con otro identificador, sigue el [procedimiento manual](#procedimiento-manual-y-comprobaciones-de-la-beta).
+
+Abre Xcode 26.2 o posterior e instala los componentes de iOS. En **Xcode → Settings → Apple Accounts** inicia sesión con la cuenta del equipo de Apple Developer. Ejecuta **Subir-a-TestFlight.command** desde la carpeta principal o abre Terminal en esa carpeta y escribe `bash Subir-a-TestFlight.command`.
+
+El lanzador compila en Release para iPhone y iPad, comprueba los recursos y usa el esquema **Ondia**. La integración con CarPlay se mantiene en su esquema propio. Si falta el equipo de firma, se abre el proyecto. Elige el proyecto azul **Ondia → TARGETS → Ondia → Signing & Capabilities → All → Team**, selecciona tu equipo de pago y deja activada la firma automática. Guarda con ⌘S, vuelve a Terminal y pulsa Intro. Aparecerá la ruta al archivo una vez verificada la firma.
+
+- Si falta la ficha o quieres revisar el envío, pulsa Intro. En Organizer selecciona **Distribute App → App Store Connect → Upload**. Si Xcode te pide crear la ficha, comprueba el identificador **es.ivsu.ondia** y los datos de la app.
+- Si ya tienes la ficha de **es.ivsu.ondia**, responde **S** para que Xcode envíe el archivo a Apple desde Terminal. Puede ajustar el número de compilación. Si se interrumpe el envío, comprueba antes si la compilación ya figura en App Store Connect. Conserva el archivo para reabrirlo en Organizer.
+- En **App Store Connect → Ondia → TestFlight** espera al final del procesamiento y comprueba si Apple pide información sobre cifrado. El lanzador no invita a nadie ni solicita revisión para vender la app.
+
+Cada ejecución guarda el registro y, si llega a archivarse, el archivo firmado en una subcarpeta privada de **iOS/.build**. No compartas la carpeta. Si necesitas ayuda, copia solo el primer mensaje de error y omite identificadores personales. Guarda el archivo de cada versión que distribuyas junto con sus símbolos.
+
+Para comprobar solo la compilación de dispositivo, usa `bash Subir-a-TestFlight.command --comprobar`. Con `--organizador` el envío siempre se completa en Xcode. Con `--subir` se intenta el envío directo una vez verificado el archivo. Esta última opción requiere una ficha existente. El proceso de subida solo usa las herramientas de Apple en el Mac. No hay que pegar contraseñas ni claves en el lanzador.
+
+### Procedimiento manual y comprobaciones de la beta
+
+1. Confirma la activación del Apple Developer Program y el acceso a App Store Connect. Usa el equipo de pago asociado a la ficha. No hace falta compartir contraseñas ni certificados con nadie.
+2. Registra el identificador de la app en tu equipo si aún no existe. En [App Store Connect](https://appstoreconnect.apple.com/apps) crea una app de iOS con el mismo identificador, nombre disponible y español de España. Puedes usar **ONDIA-IOS-001** como SKU si está libre en la cuenta.
+3. Prueba en un dispositivo real la guía [Pruebas de la beta](TestFlight.md). El proyecto aún requiere compilación con el SDK real, firma y estas comprobaciones antes de entregarlo a usuarios.
+4. Para la primera subida elige **Ondia** y **Any iOS Device (arm64)**. Usa **Product → Archive**. En Organizer selecciona **Validate App** y después **Distribute App → App Store Connect → Upload**. Si quieres invitar a participantes externos, evita la opción **TestFlight Internal Only**. El archivo firmado también se puede crear desde Terminal con **iOS/Tools/archive.sh**, indicando TEAM_ID y, si hiciera falta, BUNDLE_ID y BUILD_NUMBER. El script no sube la app.
+5. Tras el procesamiento, abre **TestFlight** en App Store Connect. Resuelve el cuestionario de cifrado según el binario real, que incluye HTTPS, llavero y copias cifradas. Revisa las declaraciones de privacidad, los permisos de los recursos y la licencia antes de distribuir. Completa la información de beta y el correo de contacto. Para la prueba interna crea el grupo y asigna la compilación. Para pruebas externas usa un grupo externo y envía la compilación a revisión beta cuando lo solicite Apple.
+6. Incrementa el número de compilación en cada envío de la misma versión. Comprueba que coincida en las configuraciones de archivo.
+
+### CarPlay
+
+El esquema **Ondia CarPlay** compila el navegador del coche y la pantalla de reproducción de Apple. Cuenta con favoritos, listas, viajes y biblioteca. El esquema normal utiliza los controles del sistema y AirPlay. Solo el esquema del coche añade la escena y el permiso **com.apple.developer.carplay-audio**. [Solicita acceso a CarPlay](https://developer.apple.com/carplay/) para el identificador de Ondia. Cuando esté aprobado, comprueba los perfiles y ensaya la conexión en el simulador y en un coche antes de distribuir ese esquema. No abras una segunda ficha.
+
+## Alcance de esta beta
+
+- Archivos y carpetas, portadas y letras locales, búsqueda, favoritos, listas, cola editable y reproducción aleatoria por estilos o tempo.
+- Subsonic, Nextcloud Music y servidor Ondia por HTTPS. Subsonic clásico permite iniciar la pista antes de completar la descarga. Las conexiones que requieren cabeceras privadas o POST esperan a tener un fichero local. Se pueden precargar canciones y vaciar la caché. Los ajustes permiten configurar un servidor principal. Si la copia incluye ambos tipos de servidor, se conservan también las referencias y credenciales del servidor secundario.
+- DJ de dispositivo con presentaciones, datos documentados y voces de Apple. El campo libre de personalidad requiere un guionista de IA. Guion con OpenAI o una API compatible y voz independiente con OpenAI, ElevenLabs, Magnific o VoiceStudio por HTTPS. Las llamadas son opcionales, usan las claves del usuario y pueden generar cargos. No se han probado con cuentas reales.
+- Fundidos, pulso, compás estimado, detector de voz al principio y al final, ganancia, ecualizador, temporizador, controles en pantalla bloqueada, reproducción en segundo plano y AirPlay. La planificación del DJ depende de estimaciones y de los tiempos de generación. La primera intervención en la nube puede retrasar la entrada.
+- La pantalla bloqueada y la isla dinámica usan los controles multimedia del sistema. Esta beta prescinde de una Live Activity independiente.
+- Quedan fuera de esta beta Google Cast, la descarga de modelos de voz pesados, el entrenamiento local de perfiles y el control de otros reproductores mediante el DJ universal de Android. No se importa música de servicios con DRM.
+
+## Desarrollo
+
+El proyecto ya está generado. Si añades fuentes, regenera con **python3 iOS/Tools/project.py** desde la raíz y revisa la firma del equipo. Para cambiar los manifiestos modifica **iOS/Tools/metadata.py**. Las pruebas de Swift en macOS se lanzan con **bash iOS/Tools/check-mac.sh**. En Linux se puede comprobar el coordinador con **bash iOS/Tests/Radio/run.sh**. Esta prueba usa una reproducción simulada y un perfil temporal vacío.
+
+Para recompilar las bibliotecas instala Rust con rustup, añade los destinos con **rustup target add aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios** y ejecuta **bash iOS/Tools/build-rust.sh**. Verifica los cálculos y la ABI con **bash iOS/Tests/EngineTests.sh**. El crate de iOS no necesita descargar dependencias de terceros.
+
+[Requisitos del SDK](https://developer.apple.com/support/upcoming-requirements/) · [Crear una ficha](https://developer.apple.com/help/app-store-connect/create-an-app-record/add-a-new-app) · [TestFlight](https://developer.apple.com/testflight/) · [Guía de CarPlay](https://developer.apple.com/documentation/carplay/integrating-your-audio-app-with-carplay)

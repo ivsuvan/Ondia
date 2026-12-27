@@ -20,7 +20,7 @@ public final class Probe {
     }
     public static void main(String[] args)throws Exception{
         RadioService android=new RadioService(new File(args[0],"phone"));
-        JSONObject neural=BackupPlan.fromMac(new JSONObject().put("engine","piper").put("rate",1.17));
+        JSONObject neural=BackupPlan.fromPortable(new JSONObject().put("engine","piper").put("rate",1.17));
         assert neural.getInt("neuralSpeed")==117;
         assert BackupPlan.portableOptions(neural,null).getDouble("rate")==1.17;
         assert BackupPlan.portableOptions(new JSONObject().put("engine","direct"),null).getString("writerProvider").equals("openai");

@@ -31,7 +31,7 @@ final class BackupPlan {
     private final Map<String,String> secrets=new LinkedHashMap<>();
     private final JSONArray pending=new JSONArray();
     private final Map<String,Map<String,Object>> changes=new LinkedHashMap<>();
-    private final boolean android;
+    private final boolean android,ios;
     private final String summary;
     private boolean used;
 
@@ -192,7 +192,7 @@ final class BackupPlan {
         finally{Arrays.fill(plain,(byte)0);}
     }
 
-    // Los dos clientes usan unidades y nombres distintos para algunas opciones.
+    // Los ajustes portátiles usan unidades y nombres distintos de los de Android.
     private static final String STRINGS="castMode skinId platterSpeed soul studioModel studioVoice studioName elevenVoice elevenName elevenModel elevenWriter magModel magVoice magName theme accent artShape dialect voiceModel expression length persona grouping bias mode engine voice style station listener dedication eq lastOpenVoice";
     private static final String FLAGS="wideMix djShuffle beatMix levelMusic swipe resumePosition keepStreams studioWriter studioDirect talkIntro universalCuesOnline magWriter autoEnergy chip enabled research djMuted castRadio ampOn";
     private static final String NUMBERS="speed mixSeconds mixLimit fadeIn jumpSeconds streamCache cacheGb djGain magStability magSpeed voicePace neuralSpeed tanda interval min max bed ampVolume ampBalance ampPre";
@@ -258,7 +258,7 @@ final class BackupPlan {
         if(styles!=null)o.put("overrides",styles);
         return o;
     }
-    static JSONObject fromMac(JSONObject source) throws Exception {
+    static JSONObject fromPortable(JSONObject source) throws Exception {
         JSONObject o=new JSONObject(source.toString());
         String engine=o.optString("engine","system");
         o.put("engine","openai".equals(engine)?"direct":"remote".equals(engine)?"openai":
@@ -288,6 +288,23 @@ final class BackupPlan {
         return androidOptions(o);
     }
 
+    // Los selectores de Android solo ofrecen 3 o 4 temas de precarga y fundidos
+    // de 4, 8, 12 o 16 s. Un valor fuera de la lista desactivaría la precarga.
+    private static boolean fitIOS(JSONObject options) throws JSONException {
+        boolean changed=false;
+        if(options.has("streamCache")){
+            int n=options.getInt("streamCache"),depth=n<=0?0:n<=3?3:4;
+            options.put("streamCache",depth);
+            changed=n!=depth;
+        }
+        if(options.has("mixSeconds")){
+            int n=options.getInt("mixSeconds"),seconds=Math.min(16,Math.max(4,4*Math.round(n/4f)));
+            options.put("mixSeconds",seconds);
+            changed|=n!=seconds;
+        }
+        return changed;
+    }
+
     private void change(String name,String key,Object value){
         changes.computeIfAbsent(name,k->new LinkedHashMap<>()).put(key,value);
     }
@@ -306,8 +323,8 @@ final class BackupPlan {
     private static JSONObject match(Map<String,JSONObject> existing,Map<String,JSONObject> tags,JSONObject row){
         JSONObject t=existing.get(row.optString("id"));
         // Un número de MediaStore se puede reutilizar en otro móvil.
-        if(t!=null && "local".equals(t.optString("src")) && tag(row).equals(tag(t)))return t;
-        t=tags.get(tag(row));
+        if(t==null || !"local".equals(t.optString("src")) || !tag(row).equals(tag(t)))
+            t=tags.get(tag(row));
         if(t==null || row.optString("title").trim().isEmpty())return null;
         if(!row.optString("album").isEmpty() && !t.optString("album").isEmpty() &&
                 !row.optString("album").equalsIgnoreCase(t.optString("album")))return null;
@@ -324,6 +341,9 @@ final class BackupPlan {
         }
         Map<String,JSONObject> tags=byTag(before);
         Set<String> seen=new HashSet<>();
+        // Una referencia pendiente nunca debe ocultar otra fila de la misma copia.
+        Set<String> reserved=new HashSet<>(tracks.keySet());
+        for(int i=0;i<rows.length();i++)reserved.add(id(rows.getJSONObject(i).opt("id")));
         for(int i=0;i<rows.length();i++){
             JSONObject row=rows.getJSONObject(i);
             String old=id(row.opt("id")),src=text(row.opt("src"),20);
@@ -338,6 +358,8 @@ final class BackupPlan {
                 if(local==null){
                     if(tracks.containsKey(old)){
                         String distinct="l"+Catalog.hash(old+"\n"+tag(t));
+                        for(int n=1;!reserved.add(distinct);n++)
+                            distinct="l"+Catalog.hash(old+"\n"+tag(t)+"\n"+n);
                         aliases.put(old,distinct);t.put("id",distinct);
                     }
                     pending.put(t);
@@ -364,6 +386,9 @@ final class BackupPlan {
     }
     private String mapped(Object old) throws Failure {
         String key=id(old);
+        // Si un favorito antiguo de iOS carece de ficha, no atribuirlo a una
+        // canción de Android que por casualidad tenga el mismo identificador.
+        if(ios && tracks.containsKey(key) && !aliases.containsKey(key))require(key.matches("d[123]"));
         return aliases.getOrDefault(key,key);
     }
     private JSONArray refs(JSONArray source) throws Exception {
@@ -475,9 +500,13 @@ final class BackupPlan {
         require("ondia".equals(root.opt("format")));
         if(!Integer.valueOf(1).equals(root.opt("version")))throw new Failure("Esta versión de la copia no es compatible.");
         android="android".equals(root.opt("platform"));
-        require(android||"mac".equals(root.opt("platform")));
+        ios="ios".equals(root.opt("platform"));
+        require(android||ios||"mac".equals(root.opt("platform")));
         require(root.opt("createdAt") instanceof Number && root.optLong("createdAt")>=0);
-        JSONObject keys=root.getJSONObject("keys"),data=root.getJSONObject("native");
+        // El bloque privado de iOS contiene preferencias y referencias exclusivas
+        // de Apple. Solo se toma el contrato común, incluso si hay campos con
+        // nombres coincidentes en native (pins, original, lyrics, opciones…).
+        JSONObject keys=root.getJSONObject("keys"),data=ios?new JSONObject():root.getJSONObject("native");
         int count=0;
         for(String key:PROVIDERS)if(keys.has(key)){
             String secret=text(keys.opt(key),2048);
@@ -514,7 +543,8 @@ final class BackupPlan {
         }
         readTracks(root.getJSONArray("tracks"),sub,remote);
         JSONObject options=root.getJSONObject("options");
-        JSONObject restored=android?androidOptions(data.getJSONObject("options")):fromMac(options);
+        JSONObject restored=android?androidOptions(data.getJSONObject("options")):fromPortable(options);
+        boolean adjusted=ios&&fitIOS(restored);
         if(!android){
             styles(options.optJSONObject("overrides"));
             JSONObject local=service==null?new JSONObject():androidOptions(new JSONObject(prefs(service,"radio").getString("options","{}")));
@@ -528,10 +558,11 @@ final class BackupPlan {
         features(data);
         change("radio","options",restored.toString());change("radio","shelves",shelves.toString());
         change("radio","queue",queue.toString());change("radio",PENDING,pending.toString());
-        summary="Copia de "+(android?"Android":"Mac")+" · "+count+" claves de API\n"+
+        summary="Copia de "+(android?"Android":ios?"iOS":"Mac")+" · "+count+" claves de API\n"+
                 shelves.getJSONArray("fav").length()+" favoritos · "+shelves.getJSONArray("lists").length()+" listas · "+
                 queue.getJSONArray("ids").length()+" temas en cola"+sources+
                 "\n\nSe sustituirán los ajustes compatibles, los favoritos, las listas y la cola. Se conservan las claves y fuentes que no aparecen en la copia."+
+                (adjusted?"\n\nLa precarga y el fundido se adaptarán a los valores disponibles en Android.":"")+
                 (pending.length()>0?"\n\nFaltan "+pending.length()+" temas locales. Vuelve a añadir sus carpetas para enlazarlos.":"")+
                 "\n\nLa música, las sesiones descargadas y los modelos de voz se quedan en el dispositivo de origen. Reinstala los modelos que necesites.";
     }

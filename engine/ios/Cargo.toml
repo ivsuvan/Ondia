@@ -1,0 +1,17 @@
+[package]
+name = "ondia-ios"
+version = "2.0.0"
+license = "GPL-3.0-only"
+edition = "2021"
+publish = false
+
+# FFI C sin Java ni WebAssembly. Se compila con --locked --offline.
+[lib]
+crate-type = ["staticlib"]
+
+[profile.release]
+opt-level = 3
+panic = "abort"
+lto = true
+codegen-units = 1
+strip = "debuginfo"

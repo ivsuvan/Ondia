@@ -20,5 +20,8 @@
   "Ondia/app/src/main/assets/voces/dora.wav": "42f9892781f472c6b5c8e3a273963c2060d7262dd940593d604465fa618f1b88",
   "Ondia/app/src/main/assets/voces/lara.wav": "892b10cb3106139ab78369921040829f1ad3d8222fc89bebc6756001475140bf",
   "Ondia/app/src/main/assets/voces/luna.pcm": "1b815b3c1a11314a8e430d18933c975906333c95e50fd2f203a444fd22a12aca",
-  "Ondia/app/src/main/assets/voces/santa.wav": "ed612337605af1b8e6ed76014a14ec9ce65f683fdb5250759f1546e3111e84f4"
+  "Ondia/app/src/main/assets/voces/santa.wav": "ed612337605af1b8e6ed76014a14ec9ce65f683fdb5250759f1546e3111e84f4",
+  "iOS/Resources/1.mp3": "a77d89ed19de1461331f8c6b091c63e58a29d0eeb20f390ef6d6f1efdd1bc187",
+  "iOS/Resources/2.mp3": "3657d22ae93c55ab7f547a2ec743eb38cd1ef54b1be88af13390c2f7e958d064",
+  "iOS/Resources/3.mp3": "e7a5bfb7110fa8a005070cdc895b2ec25ee57e2e65d1085f6935e8731d7c4918"
 }

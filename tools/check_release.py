@@ -34,7 +34,7 @@ def check():
                 errors.append(f'Audio sin revisar o modificado en {f}')
         elif b'\x00' not in data:
             text = data.decode(errors='replace')
-            sample = f == 'tools/check_release.py' or f.startswith(('Mac/test/', 'Ondia/extras/test-')) or f.endswith('/TestOmni.java')
+            sample = f == 'tools/check_release.py' or f.startswith(('Mac/test/', 'Ondia/extras/test-', 'iOS/Tests/')) or f.endswith('/TestOmni.java')
             urls = set(uri.findall(text))
             if private.search(text) or urls - (fixtures if sample else set()):
                 errors.append(f'Revisar si hay una credencial en {f}')

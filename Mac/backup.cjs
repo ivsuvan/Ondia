@@ -1,5 +1,5 @@
 'use strict';
-// V1 de Ondia compartido con Android. Este módulo solo se carga en el proceso
+// V1 de Ondia compartido con Android e iOS. Este módulo solo se carga en el proceso
 // principal. Nunca se copian rutas locales ni se importan objetos sin filtrar.
 const src=require('./sources.cjs');
 const studio=require('./voice-studio.cjs');
@@ -131,55 +131,122 @@ function nativeState(s,remap){
 
 // O(n) incluso con listas muy grandes. Ante dos grabaciones equivalentes no
 // elegimos al azar. El usuario puede volver a vincular su carpeta en Finder.
-function matchTracks(rows,added,catalog){
-  const byID=new Map(),byTags=new Map(),mapped=new Map(),seen=new Set(),pending=[];
-  const signature=t=>JSON.stringify([t.title.trim().toLowerCase(),t.artist.trim().toLowerCase(),Math.round(t.duration/1000)]);
+function matchTracks(rows,added,catalog,foreign=false){
+  const byID=new Map(),byTags=new Map(),bySecond=new Map(),mapped=new Map(),seen=new Set(),pending=[];
+  const signature=t=>JSON.stringify([t.title.toLowerCase(),t.artist.toLowerCase()]);
+  const index=(table,key,t)=>table.set(key,table.has(key)?null:t);
   const tracks=catalog.tracks.filter(t=>!added[t.src]||t.src==='local');
+  const taken=new Set(['d1','d2','d3',...tracks.map(t=>t.id)]);
   for(const t of tracks)if(t.src==='local'){
     byID.set(t.id,t);
-    const tag=signature(t);byTags.set(tag,byTags.has(tag)?null:t);
+    const ref=src.publicTrack(t),tag=signature(ref);
+    index(byTags,tag,t);
+    index(bySecond,tag+Math.round(ref.duration/1000),t);
   }
-  const normalized=new Set();
+  function localMatch(ref){
+    // Los identificadores de iOS y Android no representan rutas de este Mac.
+    // Los decodificadores pueden redondear a segundos contiguos. Cuando falta
+    // la duración, solo se permite una coincidencia única por título y artista.
+    if(!foreign&&byID.has(ref.id))return byID.get(ref.id);
+    const tag=signature(ref),only=byTags.get(tag);
+    function compatible(t){
+      if(!t)return null;
+      const target=src.publicTrack(t);
+      if(ref.album&&target.album&&ref.album.toLowerCase()!==target.album.toLowerCase())return null;
+      if(ref.trackNumber&&target.trackNumber&&ref.trackNumber!==target.trackNumber)return null;
+      return t;
+    }
+    if(!ref.duration)return compatible(only);
+    const second=Math.round(ref.duration/1000);
+    let match;
+    for(let d=second-1;d<=second+1;d++){
+      const t=bySecond.get(tag+d);
+      if(t===null||t&&match)return null;
+      if(t)match=t;
+    }
+    return compatible(match||(!only?.duration?only:null));
+  }
+  const local=[];
   for(const row of rows){
     const old=id(record(row).id);
     check(!seen.has(old));seen.add(old);
     if(row.src==='local'){
-      const ref=src.publicTrack(row),existing=byID.get(old)||byTags.get(signature(ref));
-      if(existing)mapped.set(old,existing.id);
-      else pending.push(ref);
+      const ref=src.publicTrack(row);
+      delete ref.stamp;
+      local.push(ref);
     }else if(row.src==='subsonic'||row.src==='remote'){
       const t=src.restoreReference(row,added[row.src]);
-      check(!normalized.has(t.id));normalized.add(t.id);
+      check(!taken.has(t.id));taken.add(t.id);
       tracks.push(t);mapped.set(old,t.id);
     }else check(row.src==='demo'&&/^d[123]$/.test(old));
   }
-  return {tracks,pending,mapped,remap:key=>mapped.get(id(key))||key};
+  let serial=0;
+  for(const ref of local){
+    const existing=localMatch(ref);
+    if(existing){mapped.set(ref.id,existing.id);continue}
+    if(taken.has(ref.id)){
+      let key;
+      do{key='lpending-'+(++serial)}while(taken.has(key)||seen.has(key));
+      mapped.set(ref.id,key);
+      ref.id=key;
+    }
+    taken.add(ref.id);
+    pending.push(ref);
+  }
+  function remap(value){
+    const key=id(value);
+    // Un favorito huérfano de otro teléfono no puede vincularse por accidente
+    // a una pista de este Mac sin una ficha que identifique la grabación.
+    if(foreign&&!seen.has(key)&&taken.has(key))check(/^d[123]$/.test(key));
+    return mapped.get(key)||key;
+  }
+  return {tracks,pending,mapped,remap};
 }
 // Si se omitió el selector de carpetas durante la importación, las altas
 // locales posteriores pueden recuperar las listas y favoritos pendientes.
 function relink(catalog){
   if(!catalog.pending?.length)return [];
-  const {pending,mapped}=matchTracks(catalog.pending,{},catalog);
+  const {pending,mapped}=matchTracks(catalog.pending,{},catalog,true);
   catalog.pending=pending;
   return [...mapped];
 }
+// El reproductor filtra de la cola las pistas que todavía no se pueden
+// reproducir. Una lista conserva el orden original y participa en relink().
+function preserveQueue(next,pending){
+  if(!pending.length||next.lists.length>=50000)return;
+  const missing=new Set(pending.map(t=>t.id)),q=next.queue;
+  if(!q.some(key=>missing.has(key)))return;
+  if(next.lists.some(l=>l.ids.length===q.length&&l.ids.every((v,i)=>v===q[i])))return;
+  const ids=new Set(next.lists.map(l=>l.id));
+  let key='restored-queue',n=1;
+  while(ids.has(key))key='restored-queue-'+(++n);
+  next.lists.push({id:key,name:'Cola restaurada',ids:[...q]});
+}
 function prepare(data,{catalog,state,keys}){
-  check(record(data).format==='ondia'&&data.version===1&&['mac','android'].includes(data.platform));
+  check(record(data).format==='ondia'&&data.version===1&&['mac','android','ios'].includes(data.platform));
   integer(data.createdAt,8640000000000000);
   const added=credentials(record(data.keys)),allKeys={...keys,...added};
-  const {tracks,pending,remap}=matchTracks(array(data.tracks),added,catalog);
-  const q=record(data.queue),shelves=record(data.shelves),mac=data.platform==='mac',native=mac?record(data.native):{};
+  const mac=data.platform==='mac',android=data.platform==='android';
+  const {tracks,pending,remap}=matchTracks(array(data.tracks),added,catalog,!mac);
+  const q=record(data.queue),shelves=record(data.shelves),native=mac?record(data.native):{};
   const queue=array(q.ids).map(remap),index=integer(q.index,Math.max(0,queue.length-1));
   const options=preferences(record(data.options),allKeys,remap);
   if(data.options.castMode==='song')options.castMode='radio';
-  const extra=mac?native:{original:q.original,pins:q.pins};
+  if(!mac){
+    if(Number.isInteger(data.options.streamCache)&&data.options.streamCache>4&&data.options.streamCache<=8)options.streamCache=4;
+    if(options.engine==='eleven'&&!options.voice)options.voice=options.elevenVoice||'';
+    if(options.engine==='magnific'&&!options.voice)options.voice=string(data.options.magVoice??'');
+    if(options.engine==='studio'&&added.studio&&!options.studioMode)options.studioMode='server';
+  }
+  const extra=android?{original:q.original,pins:q.pins}:native;
   const next={...nativeState(extra,remap),queue,index,position:integer(q.position),repeat:integer(q.repeat,2),
     shuffle:q.shuffle===true,options:mac?options:{...state.options,...options},favs:array(shelves.fav).map(remap),
-    lists:array(shelves.lists,50000).map(l=>({id:id(l.id),name:string(l.name,256),ids:array(l.ids).map(remap)}))};
+    lists:array(shelves.lists,50000).map(l=>({id:id(l.id),name:string(l.name,400),ids:array(l.ids).map(remap)}))};
   check(typeof q.shuffle==='boolean'&&new Set(next.lists.map(l=>l.id)).size===next.lists.length);
+  preserveQueue(next,pending);
   const plan={state:next,added,tracks,pending,createdAt:data.createdAt,platform:data.platform};
   if(native.lyrics)plan.lyrics=lyricsOptions(native.lyrics,remap);
-  if(!mac&&(data.native?.lyrics||data.native?.['lyrics-sync'])){
+  if(android&&(data.native?.lyrics||data.native?.['lyrics-sync'])){
     plan.lyrics=lyricsOptions({size:30,...data.native.lyrics,mode:data.native['lyrics-sync']?.mode||'all'},remap);
   }
   if(native.window)plan.window=dimensions(native.window);
@@ -194,9 +261,12 @@ function describe(plan){
     if(added[k].port)u.port=added[k].port;
     return k+' · '+u.origin;
   });
-  return [(plan.platform==='mac'?'Mac':'Android')+' · '+new Date(plan.createdAt).toLocaleString('es-ES'),
-    s.favs.length+' favoritos · '+s.lists.length+' listas · '+s.queue.length+' en cola · '+providers+' claves de API',
-    ...hosts,plan.pending.length?plan.pending.length+' canciones locales pendientes de vincular.':'',
+  const platform={mac:'Mac',android:'Android',ios:'iOS'}[plan.platform];
+  const count=(n,label)=>n+' '+label+(n===1?'':'s');
+  return [platform+' · '+new Date(plan.createdAt).toLocaleString('es-ES'),
+    count(s.favs.length,'favorito')+' · '+count(s.lists.length,'lista')+' · '+s.queue.length+' en cola · '+count(providers,'clave')+' de API',
+    ...hosts,plan.pending.length===1?'1 canción local pendiente de vincular.':
+      plan.pending.length?plan.pending.length+' canciones locales pendientes de vincular.':'',
     'Reemplazará los ajustes compatibles, las listas, los favoritos y la cola. Solo se actualizarán las claves y conexiones incluidas. Ondia volverá a cargar el reproductor.',
     'Importa únicamente copias de confianza. El DJ puede usar servicios de pago.'].filter(Boolean).join('\n');
 }
