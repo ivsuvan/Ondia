@@ -858,5 +858,36 @@ async function render(args) {
     return entry;
   });
 }
-module.exports={render,voices,writeScript,writeWithSource,probeStudio,writerFor,validateSoul};
+// Solo texto estructurado. Comparte las claves y los modelos del guionista, sin voz ni búsqueda web.
+async function writerQuery({provider,keys,signal,name,instructions,input,properties,tokens}){
+  if(!['gemini','openai'].includes(provider))fail('Configura el guionista en Mi DJ.');
+  const headers={Authorization:'Bearer '+keyFor(keys,provider)};
+  const shape={name,strict:true,schema:{type:'object',properties,required:Object.keys(properties),additionalProperties:false}};
+  const prompt=JSON.stringify(input);
+  if(prompt.length>100000||hasSecret(prompt,keys))fail('Revisa la petición. No se pueden enviar datos privados al guionista.');
+  try{
+    const stop=deadline(signal,45000);
+    let text;
+    if(provider==='gemini'){
+      const reply=await request('Gemini','https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
+        headers,{model:'gemini-3.8-flash',messages:[{role:'system',content:instructions},{role:'user',content:prompt}],
+        response_format:{type:'json_schema',json_schema:shape},max_tokens:tokens},stop);
+      const choice=reply?.choices?.[0];
+      if(choice?.finish_reason==='stop')text=choice.message?.content;
+    }else{
+      const reply=await request('OpenAI','https://api.openai.com/v1/responses',headers,
+        {model:'gpt-5.4-mini',store:false,instructions,input:prompt,reasoning:{effort:'none'},
+         text:{format:{type:'json_schema',...shape}},max_output_tokens:tokens},stop);
+      const messages=Array.isArray(reply?.output)?reply.output.filter(p=>p?.type==='message'&&p.phase!=='commentary'):[];
+      const content=messages[0]?.content;
+      if(reply?.status==='completed'&&messages.length===1&&content?.length===1&&content[0]?.type==='output_text')text=content[0].text;
+    }
+    if(typeof text!=='string'||text.length>64000||hasSecret(text,keys))fail('La respuesta del guionista no está completa.');
+    try{return JSON.parse(text);}catch{fail('El formato de la respuesta del guionista no es válido.');}
+  }catch(e){
+    if(e instanceof SpeechError)throw e;
+    fail(signal.aborted?'Petición cancelada.':'No se pudo consultar al guionista. Comprueba la conexión o inténtalo más tarde.');
+  }
+}
+module.exports={render,voices,writeScript,writeWithSource,probeStudio,writerFor,validateSoul,writerQuery};
 

@@ -8,10 +8,11 @@ window.Scenes=(()=>{
   pulso:['Pulso','BPM y alto contraste'],
   prisma:['Prisma','Portada panorámica'],
   cinta:['Cinta','Casete e índice de pistas'],
-  cyber:['Cyberpunk','Cartel de club'],
-  brisa:['Brisa','Cielo ilustrado'],
-  pixel:['8 bits','Consola de bolsillo'],
-  linde:['Linde','Cancionero del bosque'],
+  cyber:['Cyberpunk','Secuenciador modular'],
+  brisa:['Brisa','Postal de verano'],
+  pixel:['8 bits','Consola arcade'],
+  linde:['Linde','Códice del bosque'],
+  ipod:['iPod Classic','Rueda táctil'],
   winamp:['Winamp','Clásico de 10 bandas']
  };
  const id=key=>Object.prototype.hasOwnProperty.call(designs,key)?key:'classic';
@@ -26,6 +27,14 @@ window.Scenes=(()=>{
   const photo=cover(t,'pvPhoto');
   const reel=x=>`<g transform="translate(${x} 51)"><circle r="12" fill="#171818"/><circle r="7" stroke="#e1decb" stroke-width="4" fill="#202120"/><circle r="5" stroke="#e1decb" stroke-width="3" stroke-dasharray="2 3.24"/></g>`;
   const overlays={
+   ipod:`<rect x="28" y="6" width="124" height="88" rx="8" fill="#222529" stroke="#fff"/>
+     <path fill="#f3f5f8" d="M32 10h116v80H32z"/><path fill="#c6ced8" d="M32 10h116v11H32z"/>
+     <text x="90" y="18" text-anchor="middle" font-family="Arial" font-weight="bold" font-size="8" fill="#121416">iPod</text>
+     <path stroke="#b6bbc3" d="M87 21v69"/><path fill="#2286ec" d="M32 24h55v14H32z"/>
+     <text x="37" y="34" fill="white" font-size="8" font-weight="bold">Música  ›</text>
+     <path stroke="#383b40" stroke-width="2.5" d="M37 45h32M37 55h40M37 65h28M37 75h34"/>
+     <circle cx="117" cy="55" r="26" fill="#17191d"/><circle cx="117" cy="55" r="10" fill="#aeb4bb"/>
+     <path d="M96 55l5 -3v6zM138 55l-5 -3v6zM113 76v-6l5 3z" fill="#fff"/><text x="117" y="39" text-anchor="middle" font-size="5" fill="#fff">MENU</text>`,
    surco:`<circle cx="79" cy="50" r="2.6" fill="#151412" stroke="#e2dac5"/>
      <circle cx="145" cy="18" r="13" fill="#231f1b" stroke="#ae9c7d"/>
      <circle cx="145" cy="18" r="9" fill="#9e9587" stroke="#100f0f" stroke-width="3"/>
@@ -164,7 +173,12 @@ window.Scenes=(()=>{
   art.dataset.progress=pos;
   art.style.setProperty('--elapsed',(pos/10)+'%');
   if(key==='linde')art.style.setProperty('--lunar',pos*.36+'deg');
-  if(key==='surco')art.style.setProperty('--tilt',(9+pos*.019)+'deg');
+  if(key==='surco'){
+   // Radio medido desde el husillo. El pivote y la longitud del brazo son fijos.
+   const r=41.4-19.55*pos/1000;
+   const angle=38.7-180/Math.PI*Math.acos((53.2**2+59.5**2-r*r)/(2*53.2*59.5));
+   art.style.setProperty('--tilt',angle+'deg');
+  }
  }
   // Una vuelta completa de la sesión ocupa como máximo 20 pistas. Es el
  // mismo reparto que el motor de ordenación, también si la lista es muy corta.
@@ -188,7 +202,7 @@ window.Scenes=(()=>{
       ${phase[part]}</button>`).join('')}</div>
    </section>`;
  }
- const accent=key=>({surco:'#f4be6f',pulso:'#d2ff36',prisma:'#cbb6ff',cyber:'#ff5c46',brisa:'#9bd8f6',pixel:'#ff87a2',linde:'#efc786',winamp:'#00ff00'})[key]||'#ff714e';
+ const accent=key=>({surco:'#f4be6f',pulso:'#d2ff36',prisma:'#cbb6ff',cyber:'#c4ff47',brisa:'#8ee6f3',pixel:'#ffd25a',linde:'#ebcb88',ipod:'#2286ec',winamp:'#00ff00'})[key]||'#ff714e';
 
  // Un surco a 33⅓ rpm abarca 1,8 s de la canción. A 45 rpm abarca 4/3 s.
  function rpm(value,speed){

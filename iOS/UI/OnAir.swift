@@ -42,14 +42,15 @@ struct OnAir: View {
                 do { let urls = try result.get(); page = .library; r.loadFiles(urls) }
                 catch { r.report(error) }
             }
+            .sheet(item:$r.tagging) { TagEditor(song:$0) }
             .alert(item:$r.issue) { notice in Alert(title:Text("Ondia"),message:Text(notice.text),dismissButton:.default(Text("Cerrar"))) }
     }
 
     @ViewBuilder private var tabs: some View {
         if #available(iOS 26.1,*) {
             modernTabs
-                .tabViewBottomAccessory(isEnabled:r.current != nil && page != .playing) {
-                    if let song = r.current {
+                .tabViewBottomAccessory(isEnabled:r.displayed != nil && page != .playing) {
+                    if let song = r.displayed {
                         EmbeddedMini(t:song) { page = .playing }
                     }
                 }
@@ -78,7 +79,8 @@ struct OnAir: View {
         Group {
             switch item {
             case .playing:
-                if let song = r.current { Player(song:song) { page = last } }
+                if let station = r.station { LiveStationPlayer(station:station) }
+                else if let song = r.current { Player(song:song) { page = last } }
                 else { Start(page:$page,files:$files) }
             case .library: LibraryView(page:$page,files:$files)
             case .dj: DJView()
@@ -87,7 +89,7 @@ struct OnAir: View {
         }
         .safeAreaInset(edge:.bottom, spacing:0) {
             if #available(iOS 26.1,*) { EmptyView() }
-            else if let t = r.current, item != .playing {
+            else if let t = r.displayed, item != .playing {
                 MiniPlayer(t:t,embedded:false) { page = .playing }
                     .ondiaGlass(28).padding(.horizontal,12).padding(.vertical,4)
             }
@@ -174,6 +176,7 @@ private struct Start: View {
                     .font(.headline).frame(maxWidth:.infinity,minHeight:38)
             }.glassPrimary().tint(skin.accent).foregroundStyle(skin.paper)
             Button { files = true } label: { Label("Añadir desde Archivos",systemImage:"folder.badge.plus").frame(minHeight:44) }
+            NavigationLink { StationDirectory() } label: { Label("Radio en directo",systemImage:"dot.radiowaves.left.and.right").frame(minHeight:44) }
             NavigationLink { ConnectionView() } label: { Label("Conectar un servidor",systemImage:"externaldrive.connected.to.line.below").frame(minHeight:44) }
             if r.connecting { ProgressView("Leyendo el catálogo…") }
         }
@@ -218,18 +221,19 @@ private struct MiniPlayer: View {
         HStack(spacing:0) {
             Button(action:show) {
                 HStack(spacing:9) {
-                    if !inline { Thumb(t:t,size:embedded ? 33 : 40) }
+                    if t.source == "radio" { Image(systemName:"dot.radiowaves.left.and.right") }
+                    else if !inline { Thumb(t:t,size:embedded ? 33 : 40) }
                     VStack(alignment:.leading,spacing:2) {
                         Marquee(label:t.title).font(skin.heading(skin.name == "8 bits" ? 11 : 15))
                         if !inline { Text(t.artist).font(.caption).lineLimit(1).foregroundStyle(skin.muted) }
-                        if !embedded { SeekBar(clock:r.meter,mini:true) }
+                        if !embedded && t.source != "radio" { SeekBar(clock:r.meter,mini:true) }
                     }
                 }.frame(maxWidth:.infinity,minHeight:44,alignment:.leading).contentShape(Rectangle())
             }.accessibilityLabel("Abrir \(t.title), de \(t.artist)")
             Button { r.toggle() } label: {
                 Image(systemName:r.playing ? "pause.fill" : "play.fill").frame(width:44,height:44)
             }.accessibilityLabel(r.playing ? "Pausar" : "Reproducir")
-            if !inline && r.neighbor(1) != nil {
+            if !inline && t.source != "radio" && r.neighbor(1) != nil {
                 Button { r.next() } label: { Image(systemName:"forward.end.fill").frame(width:44,height:44) }
                     .accessibilityLabel("Siguiente")
             }
@@ -239,7 +243,7 @@ private struct MiniPlayer: View {
                 if abs(v.translation.height) > abs(v.translation.width) {
                     if v.translation.height < -32 { show() }
                 } else if v.translation.width < -60 { r.next() }
-                else if v.translation.width > 60, let i = r.neighborIndex(-1) { r.jump(i) }
+                else if t.source != "radio", v.translation.width > 60, let i = r.neighborIndex(-1) { r.jump(i) }
             })
     }
 }

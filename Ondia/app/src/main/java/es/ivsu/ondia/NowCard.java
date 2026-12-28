@@ -170,6 +170,14 @@ final class NowCard extends LinearLayout {
         String font="Stationb.ttf";
         float size=17;
         switch(look){
+            case IPOD:
+                radius=15;corner=2;key=25;font="";size=16;
+                GradientDrawable display=shape(0xffffffff,3);
+                display.setStroke(dp(2),0xff17191d);
+                ((LayoutParams)names.getLayoutParams()).leftMargin=dp(6);
+                names.setBackground(display);names.setPadding(dp(9),0,dp(7),0);
+                title.setTextColor(0xff11171e);
+                break;
             case SURCO:
                 radius=21;corner=26;key=25;font="Folior.ttf";size=19;break;
             case CINTA:
@@ -200,7 +208,7 @@ final class NowCard extends LinearLayout {
         setBackground(shape(base,radius));
         picture.setBackground(shape(base,corner));
         title.setTextSize(TypedValue.COMPLEX_UNIT_DIP,size);
-        try{title.setTypeface(Typeface.createFromAsset(getContext().getAssets(),font));}
+        try{title.setTypeface(font.isEmpty()?Typeface.DEFAULT_BOLD:Typeface.createFromAsset(getContext().getAssets(),font));}
         catch(RuntimeException unavailable){title.setTypeface(Typeface.DEFAULT_BOLD);}
         if(look==PlayerLook.CINTA||look==PlayerLook.PIXEL||look==PlayerLook.CYBER){
             elapsed.setTypeface(Typeface.MONOSPACE);total.setTypeface(Typeface.MONOSPACE);
@@ -302,6 +310,7 @@ final class NowCard extends LinearLayout {
             title.setText(s.title);
             artist.setText(s.holding?"DJ al micrófono":s.artist);
             if(look==PlayerLook.WINAMP)artist.setTextColor(s.holding?AmpPanel.GOLD:AmpPanel.LIGHT);
+            else if(look==PlayerLook.IPOD)artist.setTextColor(s.holding?0xff095dbc:0xff34475c);
             else artist.setTextColor(look==PlayerLook.PIXEL?0xff245149:s.holding?accent:muted);
         }
         if(track||s.playing!=p.playing){
@@ -380,6 +389,7 @@ final class NowCard extends LinearLayout {
             case BRISA:picture.setTranslationY(dp(11));names.setTranslationY(dp(9));ms=390;break;
             case PIXEL:picture.setScaleX(.75f);picture.setScaleY(.75f);ms=155;break;
             case LINDE:picture.setRotationY(72);slide=dp(5);ms=345;break;
+            case IPOD:picture.setRotationY(-35);slide=dp(18);ms=245;break;
             case WINAMP:picture.setScaleY(.12f);ms=115;break;
             default:picture.setTranslationX(dp(45));slide=names.getWidth()*.48f;break;
         }
@@ -406,7 +416,7 @@ final class NowCard extends LinearLayout {
         }
     }
     private void glow(){
-        if(look==PlayerLook.WINAMP)return;
+        if(look==PlayerLook.WINAMP||look==PlayerLook.IPOD)return;
         int w=getWidth(),h=getHeight();
         if(w>0 && h>0){
             left=new RadialGradient(.12f*w,1.3f*h,.98f*h,secondary,secondary&0x00ffffff,Shader.TileMode.CLAMP);
@@ -448,6 +458,15 @@ final class NowCard extends LinearLayout {
             if(w<=0)return;
             if(look==PlayerLook.WINAMP){
                 AmpPanel.position(c,brush,getWidth(),y,fraction,Math.max(1,dp(1)),isPressed(),isEnabled());
+                return;
+            }else if(look==PlayerLook.IPOD){
+                float half=dp(isPressed()?7:5);
+                brush.setColor(light?0xffaeb9ca:0xff101318);
+                c.drawRoundRect(x,y-half,x+w,y+half,dp(3),dp(3),brush);
+                c.save();c.clipRect(x,y-half,x+w*fraction,y+half);
+                brush.setColor(accent);c.drawRoundRect(x,y-half,x+w,y+half,dp(3),dp(3),brush);
+                c.restore();
+                brush.setColor(0x43ffffff);c.drawRoundRect(x+1,y-half+1,x+w-1,y,dp(2),dp(2),brush);
                 return;
             }else if(look==PlayerLook.PIXEL){
                 int units=Math.max(1,(int)(w/dp(9)));

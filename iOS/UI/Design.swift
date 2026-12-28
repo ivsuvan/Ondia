@@ -15,7 +15,7 @@ struct Skin {
     let accent: Color
     let design: Font.Design
     let radius: CGFloat
-    static let names = ["Ondia","Surco","Pulso","Prisma","Cinta","Cyberpunk","Brisa","8 bits","Linde","Winamp"]
+    static let names = ["Ondia","Surco","Pulso","Prisma","Cinta","Cyberpunk","Brisa","8 bits","Linde","Winamp","iPod Classic"]
     init(_ name: String = "Ondia", dark: Bool = false) {
         self.name = name
         self.dark = dark
@@ -25,10 +25,11 @@ struct Skin {
         case "Pulso": p = (0x071816,0x78efc8,0xe4f6ed,0x006350,.rounded,36)
         case "Prisma": p = (0x161030,0xc3acff,0xf1edff,0x632ab8,.default,8)
         case "Cinta": p = (0x172028,0xff9967,0xf1eee2,0xa53b16,.monospaced,6)
-        case "Cyberpunk": p = (0x10111e,0xe5f953,0xf2f9ce,0x6935a9,.monospaced,0)
-        case "Brisa": p = (0x102634,0xffcb76,0xe5f2f3,0x076079,.rounded,24)
-        case "8 bits": p = (0x211337,0xffa4bc,0xf7eed5,0xa32256,.monospaced,0)
-        case "Linde": p = (0x14231d,0xeacf8d,0xf2ebd5,0x305137,.serif,3)
+        case "Cyberpunk": p = (0x0d1010,0xc4ff47,0xe6eeed,0x356000,.monospaced,0)
+        case "Brisa": p = (0x10344b,0x8ee6f3,0xfff8e6,0x005974,.serif,24)
+        case "8 bits": p = (0x302969,0xffd25a,0xdfdeff,0x751958,.monospaced,0)
+        case "Linde": p = (0x0c2928,0xebcb88,0xf4e9c9,0x784910,.serif,3)
+        case "iPod Classic": p = (0x15191e,0x96cfff,0xeceff1,0x0757bb,.default,5)
         case "Winamp": p = (0x191b2b,0x96ff5a,0xe1e4ed,0x185323,.monospaced,1)
         default: p = (0x141415,0xffb653,0xf9f7f3,0xa14310,.default,18)
         }
@@ -48,15 +49,16 @@ struct Skin {
     var muted: Color { ink.opacity(dark ? 0.72 : 0.70) }
     var panel: Color {
         switch name {
-        case "Brisa": return Color(ink:dark ? 0x203947 : 0xf5fbfe)
+        case "Brisa": return Color(ink:dark ? 0x17435c : 0xfffdf5)
+        case "iPod Classic": return Color(ink:dark ? 0x303743 : 0xfefeff)
         case "Winamp": return Color(ink:dark ? 0x2d3149 : 0xf5f6fc)
-        case "Linde": return Color(ink:dark ? 0x24352c : 0xfff9e7)
-        case "Cyberpunk": return Color(ink:dark ? 0x242439 : 0xfaffeb)
+        case "Linde": return Color(ink:dark ? 0x113633 : 0xfff6de)
+        case "Cyberpunk": return Color(ink:dark ? 0x161e20 : 0xf8fffc)
         case "Surco": return Color(ink:dark ? 0x312925 : 0xfff9ef)
         case "Cinta": return Color(ink:dark ? 0x263139 : 0xfffdf3)
         case "Pulso": return Color(ink:dark ? 0x112f29 : 0xf6fff9)
         case "Prisma": return Color(ink:dark ? 0x2b2148 : 0xfdfaff)
-        case "8 bits": return Color(ink:dark ? 0x38264e : 0xfff8e9)
+        case "8 bits": return Color(ink:dark ? 0x211b4d : 0xf6f1ff)
         default: return Color(ink:dark ? 0x252528 : 0xffffff)
         }
     }
@@ -74,7 +76,8 @@ struct Skin {
         }
     }
     func heading(_ size: CGFloat) -> Font {
-        .custom(displayFace,size:size,relativeTo:size >= 26 ? .title : .headline)
+        if name == "iPod Classic" { return .system(size:size,weight:.semibold) }
+        return .custom(displayFace,size:size,relativeTo:size >= 26 ? .title : .headline)
     }
     var hardEdges: Bool { ["8 bits","Winamp","Cinta","Cyberpunk"].contains(name) }
     var change: AnyTransition {

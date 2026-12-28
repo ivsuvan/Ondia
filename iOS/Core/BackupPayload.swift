@@ -75,7 +75,7 @@ enum BackupPayload {
         let voice = ["openai":s.openVoice, "eleven":s.elevenID, "magnific":s.magID,
                      "studio":s.studioID][s.voice] ?? ""
         let skin = ["Surco":"surco","Pulso":"pulso","Prisma":"prisma","Cinta":"cinta","Cyberpunk":"cyber",
-                    "Brisa":"brisa","8 bits":"pixel","Linde":"linde","Winamp":"winamp"][s.skin] ?? "classic"
+                    "Brisa":"brisa","8 bits":"pixel","Linde":"linde","iPod Classic":"ipod","Winamp":"winamp"][s.skin] ?? "classic"
         return [
             "levelMusic":s.normalize, "beatMix":s.mix, "wideMix":s.wideMix, "mixSeconds":Int(s.mixSeconds.rounded()),
             "speed":s.speed, "eq":s.eq, "enabled":s.dj, "djMuted":false, "djGain":Int(s.djDB.rounded()),
@@ -172,6 +172,9 @@ enum BackupPayload {
             }
             rows.append(row)
         }
+        if let tags = db.tags { ios["tags"] = tags }
+        if let history = db.listens { ios["listens"] = try JSONSerialization.jsonObject(with: JSONEncoder().encode(history)) }
+        if let stations = db.stations { ios["stations"] = try JSONSerialization.jsonObject(with: JSONEncoder().encode(stations)) }
         if !aliases.isEmpty { ios["aliases"] = aliases }
         if !deferred.isEmpty { ios["deferred"] = deferred }
         func mapID(_ id: String) -> String { aliases[id] ?? id }
@@ -182,7 +185,13 @@ enum BackupPayload {
             return ["id":shelf.id,"name":name,"ids":shelf.ids.map(mapID)]
         }
         if !longNames.isEmpty { ios["listNames"] = longNames }
-        let shelves: Object = ["fav":db.favorites.sorted().map(mapID),"lists":lists]
+        var shelves: Object = ["fav":db.favorites.sorted().map(mapID),"lists":lists]
+        if let tags = db.tags {
+            shelves["tags"] = Dictionary(tags.map { (mapID($0.key),$0.value) },uniquingKeysWith:{ _,b in b })
+        }
+        if let stations = db.stations {
+            shelves["stations"] = stations.filter { $0.favorite && $0.url != nil }.map { ["name":$0.name,"url":$0.address] }
+        }
         let queue: Object = ["ids":db.queue.map(mapID),"index":db.queue.indices.contains(db.index) ? db.index : 0,
                              "position":milliseconds(db.second),"repeat":db.settings.loop,"shuffle":db.settings.shuffle]
         let root: Object = ["format":"ondia","version":1,"platform":"ios",
@@ -243,6 +252,17 @@ enum BackupPayload {
     // de esa plataforma. Las credenciales de servicios portables siguen unidas
     // a la URL de keys. Una URL distinta en native no puede sustituirla.
     private static func iosExtensions(_ extra: Object, db: inout Library, keys: inout Keys) throws {
+        if let tags = extra["tags"] as? [String:[String]] {
+            db.tags = tags.filter { validID($0.key) }.mapValues { Array(CustomTags.parse($0.joined(separator:",")).prefix(64)) }
+        }
+        if let history = extra["listens"] as? [Any] {
+            db.listens = try JSONDecoder().decode([Listen].self,from:JSONSerialization.data(withJSONObject:history))
+                .filter { $0.seconds > 0 && $0.seconds < 1e9 }
+        }
+        if let stations = extra["stations"] as? [Any] {
+            db.stations = try JSONDecoder().decode([WebStation].self,from:JSONSerialization.data(withJSONObject:stations))
+                .filter { $0.url != nil }
+        }
         if let obj = extra["settings"] as? Object {
             var s = try JSONDecoder().decode(Settings.self, from: JSONSerialization.data(withJSONObject: obj))
             s.studioURL = db.settings.studioURL
@@ -345,6 +365,17 @@ enum BackupPayload {
         db.queue = ids
         db.index = index
         db.second = Double(second) / 1000
+        if let tags = shelves["tags"] as? [String:[String]] {
+            db.tags = tags.filter { validID($0.key) }.mapValues { Array(CustomTags.parse($0.joined(separator:",")).prefix(64)) }
+        }
+        if let stations = shelves["stations"] as? [[String:String]] {
+            var seen = Set<String>()
+            db.stations = stations.compactMap {
+                guard let name = $0["name"], let url = $0["url"], seen.insert(url).inserted else { return nil }
+                let station = WebStation(name:name,address:url,favorite:true)
+                return station.url == nil ? nil : station
+            }
+        }
         db.favorites = Set(favorites)
         db.shelves = try lists.map { row in
             guard let name = row["name"] as? String, let ids = row["ids"] as? [String] else { throw invalid }
@@ -445,7 +476,7 @@ enum BackupPayload {
         s.preload = o["streamCache"] as? Int ?? s.preload
         s.appearance = ["light":"Claro","dark":"Oscuro"][text("theme")] ?? s.appearance
         s.skin = ["surco":"Surco","pulso":"Pulso","prisma":"Prisma","cinta":"Cinta","cyber":"Cyberpunk",
-                  "brisa":"Brisa","pixel":"8 bits","linde":"Linde","winamp":"Winamp"][text("skinId")] ?? s.skin
+                  "brisa":"Brisa","pixel":"8 bits","linde":"Linde","ipod":"iPod Classic","winamp":"Winamp"][text("skinId")] ?? s.skin
         return s
     }
 }

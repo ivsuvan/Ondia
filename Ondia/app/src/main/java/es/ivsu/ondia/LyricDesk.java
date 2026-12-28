@@ -34,6 +34,7 @@ final class LyricDesk implements LyricSync.Observer {
     private Future<?> warming;
     private int cueVersion;
     private String viewedId="",viewedText="";
+    private int viewedVersion;
     private Future<?> download,lastRead;
     private volatile int serial;
     private volatile boolean closed;
@@ -148,6 +149,11 @@ final class LyricDesk implements LyricSync.Observer {
         return ++serial;
     }
     void cancelRead(){begin();}
+    // Solo se puede traducir la lectura vigente. Nunca se acepta el texto enviado por el WebView.
+    String translationSource(String id){
+        return !closed&&!offline&&serial==viewedVersion&&viewedId.equals(id)?viewedText:"";
+    }
+    int translationVersion(){return serial;}
     void close(){
         closed=true;sync.detach(this);begin();ui.removeCallbacksAndMessages(null);web.shutdownNow();disk.shutdown();cueDisk.shutdownNow();
     }
@@ -162,7 +168,7 @@ final class LyricDesk implements LyricSync.Observer {
             }
             if(data.has("error"))visible=id;
             else{
-                viewedId=id;viewedText=data.optString("text");
+                viewedId=id;viewedText=data.optString("text");viewedVersion=version;
                 refreshCue(id,viewedText);
             }
             if(!offline && data.optBoolean("custom") && prefs.getBoolean("online-"+id,false)){

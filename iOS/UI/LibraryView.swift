@@ -7,6 +7,7 @@ struct LibraryView: View {
     @Environment(\.dynamicTypeSize) private var type
     @Binding var page: Page
     @Binding var files: Bool
+    @State private var supporting = false
     @State private var section = MusicSection.songs
     @State private var origin = MusicOrigin.all
     @State private var order = MusicOrder.original
@@ -22,7 +23,7 @@ struct LibraryView: View {
     private var request: LibrarySelection {
         LibrarySelection(tracks:section.catalog ? r.db.tracks : [],
                          favorites:section == .favorites ? r.db.favorites : [],
-                         section:section,origin:origin,order:order,query:query)
+                         section:section,origin:origin,order:order,query:query,tags:r.db.tags ?? [:])
     }
 
     private var useGrid: Bool {
@@ -32,7 +33,7 @@ struct LibraryView: View {
         case .rows: return false
         case .theme:
             if section.grouped { return !["Winamp","Cinta","Pulso"].contains(skin.name) }
-            return ["Prisma","Brisa","Surco"].contains(skin.name)
+            return ["Prisma","Brisa","Surco","8 bits"].contains(skin.name)
         }
     }
 
@@ -65,9 +66,20 @@ struct LibraryView: View {
                 matches = result
                 requested = selection
             }
+            .sheet(isPresented:$supporting) {
+                NavigationStack {
+                    SupportView()
+                        .toolbar {
+                            ToolbarItem(placement:.confirmationAction) {
+                                Button("Listo") { supporting = false }
+                            }
+                        }
+                }.presentationDetents([.fraction(0.62),.large]).ondiaSheet()
+            }
             .navigationTitle("Biblioteca")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { tools }
+            .onChange(of:r.station?.id) { _,station in if station != nil { page = .playing } }
             .searchable(text:$query,placement:.navigationBarDrawer(displayMode:.always),prompt:prompt)
             .navigationDestination(isPresented:$server) { ConnectionView() }
             .navigationDestination(item:$selectedGroup) { id in
@@ -93,7 +105,7 @@ struct LibraryView: View {
     private var prompt: Text {
         if section == .lists { return Text("Buscar una lista") }
         if section == .trips { return Text("Buscar un viaje") }
-        return Text("Tema, artista, álbum o estilo")
+        return Text("Tema, artista, estilo o etiqueta")
     }
 
     @ToolbarContentBuilder private var tools: some ToolbarContent {
@@ -104,6 +116,13 @@ struct LibraryView: View {
         if section.catalog {
             ToolbarItem(placement:.topBarLeading) {
                 Menu {
+                    if let tags = r.db.tags, !tags.isEmpty {
+                        Menu("Etiquetas") {
+                            ForEach(Set(tags.values.flatMap { $0 }).sorted(),id:\.self) { tag in
+                                Button(tag) { section = .songs; query = tag }
+                            }
+                        }
+                    }
                     Picker("Fuente",selection:$origin) {
                         ForEach(MusicOrigin.allCases,id:\.self) { Text($0.rawValue).tag($0) }
                     }
@@ -121,7 +140,13 @@ struct LibraryView: View {
             }
         }
         ToolbarItem(placement:.topBarTrailing) {
+            NavigationLink { ListeningStats() } label: { Image(systemName:"chart.bar.fill") }
+                .accessibilityLabel("Estadísticas")
+        }
+        ToolbarItem(placement:.topBarTrailing) {
             Menu {
+                NavigationLink { StationDirectory() } label: { Label("Radio en directo",systemImage:"dot.radiowaves.left.and.right") }
+                NavigationLink { AskPlaylist() } label: { Label("Pedir una lista al DJ",systemImage:"mic") }
                 Button("Añadir desde Archivos",systemImage:"folder") { files = true }
                 Button("Nueva lista",systemImage:"music.note.list") { newList = true }
                 Button("Viajes sin conexión",systemImage:"airplane") { section = .trips; query = "" }
@@ -180,7 +205,12 @@ struct LibraryView: View {
     }
 
     private var summary: some View {
-        TracksHeader(tracks:matches.songs,origin:origin,page:$page)
+        VStack(spacing:4) {
+            TracksHeader(tracks:matches.songs,origin:origin,page:$page)
+            if section == .songs && query.isEmpty && origin == .all && !matches.songs.isEmpty {
+                CoffeeBanner { supporting = true }
+            }
+        }
     }
 
     private var grid: some View {
@@ -255,7 +285,7 @@ private struct MusicTabs: View {
     @Environment(\.accessibilityReduceMotion) private var reduce
     @Binding var section: MusicSection
 
-    private var keys: Bool { ["Cinta","8 bits","Winamp"].contains(skin.name) }
+    private var keys: Bool { ["Cinta","8 bits","Winamp","iPod Classic","Cyberpunk"].contains(skin.name) }
 
     var body: some View {
         ScrollViewReader { reader in

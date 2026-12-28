@@ -97,13 +97,6 @@ struct GroovedRecord<Cover: View>: View {
                 .black.opacity(0.67),.clear,.white.opacity(0.17),.white.opacity(0.05),.clear,.black.opacity(0.42),.clear
             ],center:.center)).padding(d*0.009)
             Canvas { c,s in
-                let edge = s.width
-                for i in 0..<62 {
-                    let inset = edge*(0.01+CGFloat(i)*0.0042)
-                    let ring = CGRect(origin:.zero,size:s).insetBy(dx:inset,dy:inset)
-                    let major = i.isMultiple(of:12)
-                    c.stroke(Path(ellipseIn:ring),with:.color(.white.opacity(major ? 0.20 : 0.078)),lineWidth:major ? 0.9 : 0.45)
-                }
                 let outer = CGRect(origin:.zero,size:s).insetBy(dx:1,dy:1)
                 c.stroke(Path(ellipseIn:outer),with:.color(.white.opacity(0.38)),lineWidth:0.8)
             }
@@ -126,8 +119,8 @@ struct GroovedRecord<Cover: View>: View {
                 startPoint:CGPoint(x:-6,y:0),endPoint:CGPoint(x:6,y:0))
             c.fill(Path(ellipseIn:CGRect(x:-27,y:-27,width:54,height:54)),with:.color(Color(ink:0x363434)))
             c.stroke(Path(ellipseIn:CGRect(x:-26,y:-26,width:52,height:52)),with:.color(Color(ink:0xc2bdb2)),lineWidth:1.6)
-            // El extremo de la cápsula recorre los surcos de radio 175 a 86.
-            c.rotate(by:.degrees(live && (r.playing || contact) ? -10+progress*23 : -13.5))
+            // La punta sigue un radio continuo entre el borde exterior y la etiqueta.
+            c.rotate(by:.radians(Tonearm.rotation(progress)))
             var arm = Path()
             arm.move(to:CGPoint(x:0,y:-16))
             arm.addLine(to:CGPoint(x:0,y:64))

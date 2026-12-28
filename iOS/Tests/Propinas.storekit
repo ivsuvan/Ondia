@@ -1,0 +1,47 @@
+{
+  "identifier" : "784CD3BE",
+  "nonRenewingSubscriptions" : [],
+  "products" : [
+    {
+      "displayPrice" : "1.00",
+      "familyShareable" : false,
+      "internalID" : "2300000001",
+      "localizations" : [
+        {
+          "description" : "Propina voluntaria para el desarrollo de Ondia.",
+          "displayName" : "Un café para Ondia",
+          "locale" : "es_ES"
+        }
+      ],
+      "productID" : "es.ivsu.ondia.tip.one",
+      "referenceName" : "Un café para Ondia",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "2.00",
+      "familyShareable" : false,
+      "internalID" : "2300000002",
+      "localizations" : [
+        {
+          "description" : "Una propina doble para apoyar el desarrollo de Ondia.",
+          "displayName" : "Dos cafés para Ondia",
+          "locale" : "es_ES"
+        }
+      ],
+      "productID" : "es.ivsu.ondia.tip.two",
+      "referenceName" : "Dos cafés para Ondia",
+      "type" : "Consumable"
+    }
+  ],
+  "settings" : {
+    "_failTransactionsEnabled" : false,
+    "_locale" : "es_ES",
+    "_storefront" : "ESP",
+    "_storeKitErrors" : []
+  },
+  "subscriptionGroups" : [],
+  "version" : {
+    "major" : 4,
+    "minor" : 0
+  }
+}

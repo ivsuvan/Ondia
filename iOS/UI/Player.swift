@@ -22,8 +22,8 @@ struct Player: View {
     }
     private var drop: CGFloat { slide.height > abs(slide.width) ? slide.height : 0 }
     private var loved: Bool { r.db.favorites.contains(song.id) }
-    private var titleFirst: Bool { ["Pulso","Cyberpunk","Linde","Winamp"].contains(skin.name) }
-    private var block: Bool { ["8 bits","Cinta","Winamp"].contains(skin.name) }
+    private var titleFirst: Bool { ["Pulso","Cyberpunk","Winamp"].contains(skin.name) }
+    private var block: Bool { ["Cyberpunk","Cinta","Winamp"].contains(skin.name) }
 
     var body: some View {
         GeometryReader { geo in
@@ -34,7 +34,12 @@ struct Player: View {
             ScrollView {
                 VStack(spacing:compact ? 5 : 12) {
                     header
-                    if split {
+                    if skin.name == "iPod Classic" {
+                        ClassicConsole(clock:r.meter,song:song,split:split,compact:compact,
+                                       artwork:disc(side:compact ? 82 : 102),panel:$panel)
+                        classicActions
+                        tools
+                    } else if split {
                         HStack(spacing:26) {
                             disc(side:min(w*0.42,max(165,h-88),500))
                             VStack(spacing:compact ? 3 : 16) {
@@ -45,7 +50,8 @@ struct Player: View {
                         }
                     } else {
                         if titleFirst { title }
-                        disc(side:min(w-padding*2,max(164,h-(compact ? 326 : 374)),516))
+                        let reservation: CGFloat = skin.name == "8 bits" ? (compact ? 398 : 442) : (compact ? 326 : 374)
+                        disc(side:min(w-padding*2,max(164,h-reservation),516))
                         if !titleFirst { title }
                         console(compact:compact)
                         if h > 847 { nextRow }
@@ -78,6 +84,21 @@ struct Player: View {
             }
         }
         .sensoryFeedback(.selection,trigger:loved)
+    }
+
+    private var classicActions: some View {
+        HStack(spacing:18) {
+            Button { r.shuffleQueue() } label: { control("shuffle",active:r.settings.shuffle) }
+                .disabled(r.trip != nil).accessibilityLabel("Aleatorio")
+            Button { r.favorite(song) } label: { control(loved ? "heart.fill" : "heart",active:loved) }
+                .accessibilityLabel("Favorito")
+            if r.voice != nil {
+                Button { r.deck.silence() } label: { control("speaker.slash") }.accessibilityLabel("Silenciar al DJ")
+            }
+            Button { r.settings.loop = (r.settings.loop+1)%3 } label: {
+                control(r.settings.loop == 2 ? "repeat.1" : "repeat",active:r.settings.loop != 0)
+            }.accessibilityLabel("Repetir")
+        }.buttonStyle(.plain)
     }
 
     private var header: some View {
@@ -183,8 +204,13 @@ struct Player: View {
             }
             if skin.name == "Cinta" { buttons(compact:compact) }
             SeekBar(clock:r.meter).id(song.id)
-            if skin.name != "Cinta" { buttons(compact:compact) }
-            tools
+            if skin.name == "8 bits" {
+                tools
+                ArcadeControls().frame(maxWidth:385)
+            } else {
+                if skin.name != "Cinta" { buttons(compact:compact) }
+                tools
+            }
         }
     }
 
@@ -210,7 +236,8 @@ struct Player: View {
     private func buttons(compact: Bool) -> some View {
         let key = block
         let side: CGFloat = key ? 49 : compact ? 54 : 67
-        let color = skin.name == "Ondia" ? skin.ink : skin.accent
+        let color = skin.name == "Brisa" ? Color(ink:skin.dark ? 0xffb48c : 0xb63c22) :
+            (skin.name == "Ondia" ? skin.ink : skin.accent)
         return HStack(spacing:key ? 4 : 0) {
             Button { r.shuffleQueue() } label: {
                 control("shuffle",active:r.settings.shuffle)
@@ -223,7 +250,17 @@ struct Player: View {
                     if r.loading { ProgressView().tint(skin.paper) }
                     else { Image(systemName:r.playing ? "pause.fill" : "play.fill").font(.title).contentTransition(.symbolEffect(.replace)) }
                 }.frame(minWidth:side,maxWidth:key ? .infinity : side,minHeight:side)
-                    .foregroundStyle(skin.paper).background(color,in:RoundedRectangle(cornerRadius:skin.hardEdges ? 2 : side/2))
+                    .foregroundStyle(skin.name == "Linde" ? skin.accent : skin.paper)
+                    .background {
+                        if skin.name == "Linde" {
+                            ChapterArch().stroke(skin.accent,lineWidth:1.6)
+                            ChapterArch().stroke(skin.accent,lineWidth:0.8).padding(4)
+                        } else if skin.name == "Cyberpunk" {
+                            RoundedRectangle(cornerRadius:2).fill(color)
+                        } else {
+                            RoundedRectangle(cornerRadius:skin.hardEdges ? 2 : side/2).fill(color)
+                        }
+                    }
             }.accessibilityLabel(r.loading ? "Cancelar" : r.playing ? "Pausar" : "Reproducir")
             if !key { Spacer(minLength:0) }
             Button { r.next() } label: { control("forward.end.fill") }

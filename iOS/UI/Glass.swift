@@ -40,7 +40,16 @@ private struct GlassSurface: ViewModifier {
     let radius: CGFloat
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius:max(0,radius),style:.continuous)
-        if solid || contrast == .increased {
+        if skin.name == "Cyberpunk" {
+            content.background(skin.panel).overlay(Rectangle().strokeBorder(skin.accent.opacity(0.55)).allowsHitTesting(false))
+        } else if skin.name == "8 bits" {
+            content.background(skin.panel).overlay(Rectangle().strokeBorder(skin.ink.opacity(0.25),lineWidth:2).allowsHitTesting(false))
+                .shadow(color:Color(ink:0x100e27).opacity(0.65),radius:0,y:3)
+        } else if skin.name == "Linde" {
+            content.background(skin.panel).overlay(Rectangle().strokeBorder(skin.accent.opacity(0.5)).allowsHitTesting(false))
+        } else if skin.name == "iPod Classic" {
+            content.background(LinearGradient(colors:[skin.panel,skin.muted.opacity(0.19)],startPoint:.top,endPoint:.bottom),in:RoundedRectangle(cornerRadius:6))
+        } else if solid || contrast == .increased {
             content.background(skin.panel,in:shape).overlay { shape.strokeBorder(skin.ink.opacity(0.35)) }
         } else if #available(iOS 26,*) {
             content.glassEffect(.regular,in:shape)
@@ -74,6 +83,10 @@ struct StationPaper: View {
                         let width: CGFloat = i%5 == 0 ? 11 : 5
                         ctx.fill(Path(CGRect(x:w-width,y:CGFloat(i)*step,width:width,height:1)),with:.color(line))
                     }
+                case "iPod Classic":
+                    let tint = GraphicsContext.Shading.linearGradient(Gradient(colors:[.white.opacity(0.15),.clear,.gray.opacity(0.10)]),
+                                                                    startPoint:.zero,endPoint:CGPoint(x:w,y:0))
+                    ctx.fill(Path(CGRect(origin:.zero,size:size)),with:tint)
                 case "Cyberpunk":
                     for i in 0..<15 {
                         let x = w - CGFloat(i)*9

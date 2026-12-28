@@ -1,14 +1,33 @@
-# Ondia 2.1.1
+# Ondia 2.4.3
 
 Una emisora privada con la música del móvil, la de tu servidor y un DJ en español. Esta versión se ha preparado para Android 8 o posterior. Conviene tener Android System WebView actualizado.
 
+## Biblioteca y emisoras en 2.4
+
+- Entra en **Radio FM**, entre **Biblioteca** y **Ajustes**. Todas las emisoras se escuchan por internet, incluidas las favoritas. Se necesita conexión wifi o de datos móviles.
+- En **Explorar** aparece España al abrir. Combina país, género y nombre para buscar en Radio Browser. Usa **Limpiar filtros** para explorar todos los países. **Ver más emisoras** amplía la búsqueda. La información disponible depende de las etiquetas del directorio.
+- Pulsa la estrella para guardar una emisora en **Favoritas**, donde los filtros se aplican localmente. **Añadir URL** admite un enlace HTTPS directo al audio. Las emisoras guardadas a mano pueden carecer de país o género.
+- El minirreproductor permite pausar, abrir el reproductor o cerrar la radio y volver a la música. Si vuelves a abrir Ondia con una emisión activa, la app reconoce la vista de la emisora y retira la pantalla de inicio.
+- En **Estadísticas**, consulta el historial, los minutos y las clasificaciones por tema, artista o género. Se cuentan los intervalos en que avanza la música, con un mínimo de un segundo acumulado por escucha. Las pausas, los saltos y las emisiones de radio web quedan fuera. El registro es local y se mantiene al actualizar la aplicación. Puedes borrarlo desde esa misma pantalla.
+- En **Biblioteca → Estadísticas → Wrapped**, cada historia usa un fragmento de ocho segundos. La primera elige entre los temas a los que más tiempo has dedicado. Después suenan tu canción más repetida, un tema de tu artista y otro de tu género más escuchados. El cierre elige un tema de la clasificación que ves en pantalla. Cuando hay poca variedad, Ondia cambia el punto de entrada en la canción.
+- Toca los lados de la tarjeta para pasar de historia o retroceder. Puedes pausar, silenciar y compartir la imagen como PNG. El audio se escucha dentro de Ondia y no suma tiempo ni reproducciones al historial.
+- Si ya sonaba música en el móvil, se pausa mientras ves Wrapped y vuelve al cerrar la presentación. Una interrupción externa o salir de la app cancela la reanudación. Una sesión de Cast o del DJ universal mantiene el control del audio.
+- Los fragmentos usan tu biblioteca, la caché y los servidores configurados. Pueden consumir datos. En un viaje sin conexión solo se usan las pistas de esa sesión. Si falta un archivo, Ondia intenta otra canción que encaje en la historia. Si no encuentra ninguna, la tarjeta avanza en silencio.
+- En el menú de cada canción encontrarás **Etiquetas**. Usa las de tu biblioteca o crea una nueva. Las etiquetas y emisoras favoritas viajan en la copia cifrada.
+- Abre **Listas** y pide una selección al DJ. Por ejemplo, «Empieza con soul suave y acaba con rock de carretera, sin repetir artista». El modelo de guion recibe tu petición y una selección de metadatos de la biblioteca. Solo se admiten temas del catálogo. La acción **Traducir** de la letra comparte el texto con el guionista y conserva el original. Configura primero el guionista de OpenAI o Gemini. Las consultas pueden generar cargos del proveedor.
+- En **Personalizar** encontrarás la rueda del iPod Classic, los nuevos diseños de Cyberpunk, Brisa, 8 bits y Linde, y el plato de Surco con una sola banda continua.
+
 ## Actualizar desde una versión anterior
+
+Instala el APK sobre la aplicación existente. La versión 2.4.3 conserva la base de escuchas de la 2.4.2 y admite la actualización desde la 2.4.0 y la 2.4.1. No necesitas importar una copia para actualizar. Si desinstalas Ondia o borras sus datos del sistema, perderás el historial local.
 
 Las compilaciones propias solo pueden actualizar una instalación con la misma firma e identificador. El repositorio no incluye claves de firma. Una compilación de desarrollo utiliza su propio certificado. Conserva tus datos antes de cambiar de firma. Para escuchar tu música local basta el móvil. Si tienes el servidor 1.5 puedes seguir utilizándolo. El nuevo motor de voz y la sincronización se ejecutan desde Android. Para recuperar las letras de un ordenador con una versión anterior a 1.5, actualiza el servidor y pulsa **Actualizar biblioteca** en el móvil.
 
 ## Copias de seguridad
 
 En **Ajustes → Copia de seguridad**, elige **Exportar copia** y escribe dos veces una contraseña de ocho caracteres o más. Guarda el archivo `.ondia` y la contraseña por separado. Sin la contraseña no podrás recuperar el contenido. Este archivo contiene credenciales privadas. Mantenlo fuera del repositorio.
+
+Para trasladar las estadísticas a otro móvil Android, marca **Incluir historial de escucha y estadísticas** al exportar. Esta opción está desactivada de forma predeterminada. Se combinan las escuchas de ambos dispositivos y, si una misma escucha aparece en los dos, se conserva su mayor duración. Importar una copia anterior o sin historial deja intactos tus registros locales.
 
 En el otro dispositivo, elige **Importar copia**, selecciona el archivo, introduce la contraseña y revisa el resumen antes de confirmar. Importa solo copias de confianza. La restauración sustituye los favoritos, las listas, la cola y la configuración compatible. Incluye las fuentes, las claves de los proveedores, el DJ y las preferencias de reproducción. Los ajustes exclusivos de cada aplicación se recuperan en la misma plataforma.
 
@@ -17,8 +36,9 @@ La copia incluye referencias a las canciones. Vuelve a dar acceso a la música l
 ## Dónde está cada cosa
 
 - **En el aire** reúne el transporte, la cola, el temporizador y tres accesos bajo la carátula para ver la letra, cambiar la mezcla y ajustar el sonido. Si la mezcla está activa, el botón central puede mostrar los BPM del tema.
-- **Biblioteca** conserva las canciones, los filtros, las listas y las sesiones sin conexión. En **Fuentes** encontrarás el móvil, Subsonic y el servidor de Ondia. El botón **+** permite añadir música directamente.
 - **Mi DJ** separa la frecuencia y el volumen en **Emisión**, el motor de voz en **Voz** y la personalidad y los temas en **Guion**.
+- **Biblioteca** conserva las canciones, los filtros, las listas y las sesiones sin conexión. En **Fuentes** encontrarás el móvil, Subsonic y el servidor de Ondia. El botón **+** permite añadir música directamente.
+- **Radio FM** reúne las emisiones por internet, los filtros por país y género y las emisoras favoritas.
 - **Ajustes** permite buscar por función. Prueba «BPM», «gestos», «soul.md», «Subsonic» o «píldora». Los enlaces a las opciones del DJ abren los mismos controles de Mi DJ.
 
 ## DJ universal

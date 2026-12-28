@@ -4,7 +4,7 @@ import Foundation
 @main
 struct TransitionTests {
     static func main() throws {
-        let themes = ["Ondia","Surco","Pulso","Prisma","Cinta","Cyberpunk","Brisa","8 bits","Linde","Winamp"]
+        let themes = ["Ondia","Surco","Pulso","Prisma","Cinta","Cyberpunk","Brisa","8 bits","Linde","Winamp","iPod Classic"]
         for name in themes {
             for caption in [false,true] {
                 for reduced in [false,true] {
@@ -35,6 +35,6 @@ struct TransitionTests {
         precondition(Analysis.summarize([0,.nan,1,.infinity]) == Data([0,0,255,0]))
         let old = try JSONDecoder().decode(Analysis.self,from:Data(#"{"bpm":120,"gainDB":-2,"offset":0,"confidence":1,"duration":90}"#.utf8))
         precondition(old.envelope == nil && old.duration == 90)
-        print("OK · movimiento y accesibilidad en 10 diseños, gestos y compatibilidad de análisis")
+        print("OK · movimiento y accesibilidad en 11 diseños, gestos y compatibilidad de análisis")
     }
 }

@@ -264,9 +264,22 @@ public final class CacheProbe {
             try (MediaDataSource data=cache.source(song("b"),sub,base,CODE)) { whole(data,"b"); }
             published(root,0);
             cache.configure(true,5);
+            // Una preescucha no convierte el fragmento en una reproducción completa.
+            for(String id:List.of("b","c")){
+                try(MediaDataSource preview=cache.preview(song(id),sub,base,CODE)){
+                    assert id.equals("c")?preview instanceof SubsonicStream:preview instanceof Net.Stream;
+                    span(preview,id,0,5000);
+                    span(preview,id,151000,155000);
+                }
+                assert cache.cached(song(id),sub,base,CODE)==null;
+            }
+            published(root,0);
             requests.clear();
             play(cache,"a b c d",3);
             waitFor(cache,3);
+            try(MediaDataSource hit=cache.preview(song("c"),sub,base,CODE)){verify(hit,"c");}
+            assert requests.equals(List.of("b","c","d"));
+            System.out.println("OK · fragmentos de Wrapped en ambos servidores y reutilización de la precarga");
             assert cache.preloadBytes()==3L*size;
             try (MediaDataSource data=cache.cached(song("c"),sub,base,CODE)) { whole(data,"c"); }
             published(root,0);

@@ -38,6 +38,7 @@ function timerDialog(){
  popup('Temporizador',`<p id="countdown">${p.timer?'Quedan '+fmt(p.timer-Date.now()):p.stopAfter==='track'?'Pausa al terminar la canción.':p.stopAfter==='block'?'Pausa al terminar la tanda.':'Elige cuándo se detendrá la música.'}</p><div class="actions times">${[10,15,30,45,60,90].map(t=>chip('setTimer','',t+' min','',t)).join('')}</div>`+rowAction('setTimer','music-2','Al acabar esta canción','track')+(p.blocks.length?rowAction('setTimer','list-music','Al acabar esta tanda','block'):'')+rowAction('setTimer','x','Desactivar','0'))
 }
 function run(action,id,e){
+ if(action.startsWith('writer'))return WriterPanel.action(action,id);
  if(action.startsWith('soundLab'))return StudioPanel.action(action);
  if(action.startsWith('eleven'))return ElevenPanel.action(action);
  if(action.startsWith('soul'))return SoulPanel.action(action);
@@ -275,6 +276,7 @@ api.on('library',d=>{
    const aliases=new Map(d.aliases),linked=id=>aliases.get(id)||id;
    p.favs=[...new Set(p.favs.map(linked))];
    for(const list of p.lists)list.ids=list.ids.map(linked);
+   p.tags=WriterPanel.relink(p.tags,linked);
    p.options.overrides=Object.fromEntries(Object.entries(p.options.overrides).map(([k,v])=>[linked(k),v]));
  }
  cfg=d.config;p.reload(d.tracks,d.first);if(d.kind==='local')navigate('library','local');else if(d.kind==='removed'&&page==='library'&&!p.library.some(t=>t.src===source))navigate('library');else draw();

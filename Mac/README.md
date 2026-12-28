@@ -1,12 +1,21 @@
-# Ondia para Mac · 2.0.1
+# Ondia para Mac · 2.4.1
 
 Puedes escuchar música guardada en el Mac, un catálogo Subsonic y un servidor de Ondia desde la misma ventana.
 
 Si ya usabas una versión anterior, cierra Ondia con **⌘ Q** y sustituye la aplicación en **Aplicaciones**. El identificador se mantiene. Tus perfiles y el modelo VoxCPM2 de la versión 1.3 siguen disponibles. No hace falta volver a importar el audio ni instalar el modelo.
 
+## Biblioteca y emisoras en 2.4
+
+- Abre **Emisoras** para buscar por nombre en Radio Browser, explorar España o guardar una URL HTTPS directa de audio. Usa la estrella para marcar una favorita. Las páginas web de las emisoras pueden tener su propio reproductor y una dirección de audio distinta. La compatibilidad de cada emisión depende del formato y de la conexión.
+- En **Estadísticas**, consulta el historial, los minutos y las clasificaciones por tema, artista o género. Se cuentan los intervalos en que avanza la música, con un mínimo de un segundo acumulado por escucha. Las pausas, los saltos y las emisiones de radio web quedan fuera. Este registro es local y se inicia al instalar esta versión. Puedes borrarlo desde esa misma pantalla.
+- **Wrapped** muestra cinco pantallas. Toca los lados para avanzar o volver y usa Compartir para enviar la tarjeta visible como PNG. Si la música está en pausa, la presentación usa una base instrumental incluida. La imagen exportada no contiene audio.
+- En el menú de cada canción encontrarás **Etiquetas**. Usa las de tu biblioteca o crea una nueva. Las etiquetas y emisoras favoritas viajan en la copia cifrada.
+- Abre **Listas** y pide una selección al DJ. Por ejemplo, «Empieza con soul suave y acaba con rock de carretera, sin repetir artista». El modelo de guion recibe tu petición y una selección de metadatos de la biblioteca. Solo se admiten temas del catálogo. La acción **Traducir** de la letra comparte el texto con el guionista y conserva el original. Configura primero el guionista de OpenAI o Gemini. Las consultas pueden generar cargos del proveedor.
+- En **Personalizar** encontrarás la rueda del iPod Classic, los nuevos diseños de Cyberpunk, Brisa, 8 bits y Linde, y el plato de Surco con una sola banda continua.
+
 ## Primera escucha
 
-1. Descomprime **Ondia-Mac-2.0.1-arm64.zip** en Finder y arrastra **Ondia.app** a **Aplicaciones**. Esta versión es para Mac con chip de Apple y macOS 13 o posterior. Los modelos locales descargables Piper y Kokoro requieren macOS 14 o posterior.
+1. Descomprime **Ondia-Mac-2.4.1-arm64.zip** en Finder y arrastra **Ondia.app** a **Aplicaciones**. Esta versión es para Mac con chip de Apple y macOS 13 o posterior. Los modelos locales descargables Piper y Kokoro requieren macOS 14 o posterior.
 2. Abre Ondia. Lleva firma ad hoc y carece de certificado Developer ID y de notarización de Apple. Si macOS avisa de que desconoce al desarrollador, consulta la [guía de Apple](https://support.apple.com/es-es/guide/mac-help/-mh40616/mac). Solo si confías en la descarga, después de intentar abrirla una vez, usa **Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente**. Si macOS indica que el archivo está dañado o que contiene software malicioso, detente.
 3. Pulsa **Reproducir** para escuchar las tres pistas de demostración. En **Mi DJ** puedes cambiar la voz, escuchar una muestra o pedirle que hable. El ajuste inicial utiliza una voz española instalada en el Mac. Si no tienes una, instálala en Accesibilidad o elige otro motor.
 4. Arrastra una carpeta de música a la ventana o elige **Fuentes → Añadir carpeta**. Las muestras se retiran de la vista al incorporar tu música y vuelven si vacías el catálogo. Para trasladar la configuración desde Android usa una copia de seguridad.

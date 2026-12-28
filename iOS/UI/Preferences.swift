@@ -42,13 +42,21 @@ struct DeskHeading: View {
                     .foregroundStyle(skin.paper).background(skin.ink)
                 Text(title.uppercased()).font(.subheadline.monospaced().bold())
             }
+        case "iPod Classic":
+            HStack { Text(title).bold(); Spacer(); Text(number).monospacedDigit() }
+                .padding(6).background(LinearGradient(colors:[skin.panel,skin.muted.opacity(0.2)],startPoint:.top,endPoint:.bottom))
         case "Cyberpunk":
             HStack(spacing: 8) {
-                Text("//").bold().foregroundStyle(skin.accent)
+                Text(number).padding(5).foregroundStyle(skin.paper).background(skin.accent)
                 Text(title.uppercased())
             }
         case "Brisa":
-            Text(title).font(skin.heading(size * 1.2)).italic()
+            HStack {
+                Text(title).font(skin.heading(size * 1.2)).italic()
+                ForEach(0..<8,id:\.self) { i in
+                    Rectangle().fill(i%2 == 0 ? skin.muted : skin.accent).frame(width:5,height:7).rotationEffect(.degrees(28))
+                }
+            }
         case "8 bits":
             HStack(spacing: 8) {
                 Image(systemName: "arrowtriangle.right.fill").font(.caption).foregroundStyle(skin.accent)
@@ -82,6 +90,7 @@ private enum Destination: String, CaseIterable, Identifiable {
     case trips = "Nuevo viaje sin conexión"
     case space = "Almacenamiento"
     case backup = "Copias de seguridad"
+    case support = "Apoyar a Ondia"
     case about = "Privacidad y créditos"
 
     var id: String { rawValue }
@@ -96,6 +105,7 @@ private enum Destination: String, CaseIterable, Identifiable {
         case .trips: return "airplane"
         case .space: return "internaldrive"
         case .backup: return "lock.doc"
+        case .support: return "cup.and.saucer"
         case .about: return "info.circle"
         }
     }
@@ -110,6 +120,7 @@ private enum Destination: String, CaseIterable, Identifiable {
         case .trips: return "offline descargar música viajes sesiones horas DJ"
         case .space: return "espacio disco vaciar caché memoria tamaño música letras datos aplicaciones voz modelo"
         case .backup: return "exportar importar copia restaurar cifrar contraseña favoritos listas API ajustes respaldo .ondia"
+        case .support: return "propina donación donar café banner anuncio gratis compras contribución"
         case .about: return "acerca de versión licencia GPL código"
         }
     }
@@ -125,6 +136,7 @@ private enum Destination: String, CaseIterable, Identifiable {
         case .trips: TripsView()
         case .space: MediaUsage()
         case .backup: BackupsView()
+        case .support: SupportView()
         case .about: About()
         }
     }
@@ -146,7 +158,7 @@ struct Preferences: View {
             Grouping(id: 1, title: "Reproductor", rows: [.look, .sound, .timer]),
             Grouping(id: 2, title: "Mi DJ", rows: [.dj, .voices]),
             Grouping(id: 3, title: "Biblioteca", rows: [.connection, .trips, .space, .backup]),
-            Grouping(id: 4, title: "Ondia", rows: [.about])
+            Grouping(id: 4, title: "Ondia", rows: [.support, .about])
         ]
         let words = query.split(whereSeparator: \.isWhitespace)
         if words.isEmpty { return items }
@@ -198,6 +210,7 @@ struct Preferences: View {
         case .trips: return r.travelProgress ?? "Música y locuciones para el viaje"
         case .space: return "Música, caché y datos de Ondia"
         case .backup: return "Importar o exportar un archivo .ondia"
+        case .support: return "Propinas voluntarias y banner"
         case .about:
             let info = Bundle.main.infoDictionary
             let version = info?["CFBundleShortVersionString"] as? String ?? ""
@@ -277,7 +290,9 @@ private struct About: View {
     var body: some View {
         List {
             Section {
-                Text("Los archivos importados se copian al dispositivo. El análisis del pulso, el volumen y el canto se ejecuta en local. Ondia no lleva publicidad ni analítica.")
+                Text("Los archivos importados se copian al dispositivo. El análisis del pulso, el volumen y el canto se ejecuta en local. Ondia no usa redes publicitarias ni analítica. El banner de la biblioteca es de Ondia y puedes quitarlo gratis. Apple tramita las propinas.")
+                Text("El historial se guarda en el dispositivo y en la copia de seguridad. Las pantallas compartidas de Wrapped son imágenes sin audio.")
+                Text("Al pedir listas al DJ, el guionista recibe títulos, artistas, géneros, etiquetas y personalidad. Traducir envía la letra al guionista. Radio Browser recibe los términos de búsqueda de emisoras. La emisora elegida recibe la conexión de audio.")
                 Text("Si activas las letras, se consulta tu servidor y LRCLIB. Las API de voz reciben el guion y las de texto reciben también los datos musicales y la personalidad del DJ. Puedes eliminar las claves en Mi DJ.")
             } header: {
                 DeskHeading("Tu música", 1)

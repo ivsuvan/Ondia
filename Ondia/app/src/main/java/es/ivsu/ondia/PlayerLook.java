@@ -10,10 +10,11 @@ enum PlayerLook {
     PULSO("pulso",R.drawable.chip_pulso,R.drawable.tracker_pulso,0xff10120e,0xfff1f3e9,0xffd2ff36,0xff425815),
     PRISMA("prisma",R.drawable.chip_prisma,R.drawable.tracker_prisma,0xff100f18,0xfff3f0fa,0xffcbb6ff,0xff6633a5),
     CINTA("cinta",R.drawable.chip_cinta,R.drawable.tracker_cinta,0xff1e2225,0xffe5e5df,0xffff9168,0xffab3815),
-    CYBER("cyber",R.drawable.chip_cyber,R.drawable.tracker_cyber,0xff111112,0xfff4f2e9,0xffff5c46,0xffbd2f19),
-    BRISA("brisa",R.drawable.chip_brisa,R.drawable.tracker_brisa,0xff12283b,0xfffff9e9,0xff9bd8f6,0xff1c6092),
-    PIXEL("pixel",R.drawable.chip_pixel,R.drawable.tracker_pixel,0xff24252b,0xffe5e3dd,0xffff87a2,0xffad1749),
-    LINDE("linde",R.drawable.chip_linde,R.drawable.tracker_linde,0xff251829,0xfffbf2da,0xffefc786,0xff815120),
+    CYBER("cyber",R.drawable.chip_cyber,R.drawable.tracker_cyber,0xff111112,0xfff4f2e9,0xffc4ff47,0xff466100),
+    BRISA("brisa",R.drawable.chip_brisa,R.drawable.tracker_brisa,0xff12283b,0xfffff9e9,0xff8ee6f3,0xff146575),
+    PIXEL("pixel",R.drawable.chip_pixel,R.drawable.tracker_pixel,0xff24252b,0xffe5e3dd,0xffffd25a,0xff815200),
+    LINDE("linde",R.drawable.chip_linde,R.drawable.tracker_linde,0xff251829,0xfffbf2da,0xffebcb88,0xff815120),
+    IPOD("ipod",R.drawable.chip_ipod,R.drawable.tracker_ipod,0xff292c31,0xffe6e9ed,0xff2286ec,0xff095dbc),
     WINAMP("winamp",R.drawable.chip_winamp,R.drawable.tracker_winamp,0xff292941,0xffb9becb,0xff00ff00,0xff005916);
 
     final String id;

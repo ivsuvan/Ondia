@@ -1,0 +1,262 @@
+/* Frontal de aluminio satinado, rueda de policarbonato y LCD de alto contraste.
+   Los destellos se dibujan a escala de la pieza, sin texturas ni mapas de bits. */
+:root[data-skin=ipod][data-theme]{
+ color-scheme:light;
+ --cw-font:"Helvetica Neue",Arial,Roboto,sans-serif;
+ --cw-white:#fff;--cw-blue:#1667c6;--cw-key:#6d7279;--cw-lcd:#fff;
+ --cw-metal:repeating-linear-gradient(#fff0 0 1px,#86929e13 1px 2px,#ffffff20 2px 3px,#fff0 3px 5px),
+   linear-gradient(98deg,#aeb3b7,#e1e4e6 12%,#f0f1f3 26%,#dadde0 48%,#c2c6c9 82%,#d1d4d7 94%,#a7acb1);
+ --cw-gloss:linear-gradient(#fff,#e9ebef 44%,#dce0e6 48%,#c2c7d0);
+ --cw-highlight:linear-gradient(#56a9f6,#328bea 40%,#106de1 65%,#025acc);
+ --cw-slot:inset 0 1px 2px #31435b40,inset 0 0 0 1px #5c6e873d,0 1px #fff;
+ --cw-chrome:inset 0 1px 1px #fff,inset 0 -1px 1px #7f8993,0 1px #fff;
+ --display:var(--cw-font);--nav:clamp(50px,7vh,65px);--round:4px;--p:clamp(10px,4vw,25px);
+ --bg:#edf1f6;--surface:#fff;--panel:#fff;--sheet:#f8fafd;--mini:#ebeef2;--nav-bg:#c8ced6;
+ --ink:#121920;--text:var(--ink);--nav-text:#353e49;--muted:#4e5e70;--line:#c0c9d4;--stroke:#a8b3c2;
+ --artist:#2a323e;--timing:var(--text);--icon:#34475c;--overline:#34475c;--faint:#526175;--program-info:var(--muted);
+ --accent:#095dbc;--accent-rgb:9,93,188;--on-accent:#fff;--accent-shadow:none;--subtle:#e8ebf0;
+ --accent-line:#a8c4ee;--tint:#dfeefd;--tintSoft:#eaf3ff;--search:#fff;--field:#fff;--well:#e4ebf3;
+ --filter:#e2e6ee;--field-text:var(--text);--placeholder:#697483;--toggle-off:#748396;
+ --selected:#105cac;--segment-text:#34475c;--track-bg:#d2d7dd;--danger:#a92321;--warn:#923600;
+ --veil:#142a455c;--toast:#122238;--toast-text:white;--sheet-shadow:0 12px 40px #101f3070;
+ --radio-card:#fff;--program:#fff;--voice-art:#dbeaff;--album-shadow:0 3px 5px #0f172838;
+}
+:root[data-skin=ipod][data-theme=dark]{
+ --cw-metal:repeating-linear-gradient(#fff0 0 1px,#00000010 1px 2px,#ffffff0a 2px 3px,#fff0 3px 5px),
+   linear-gradient(98deg,#45484d,#717579 12%,#777c81 27%,#54585e 55%,#414448 83%,#52555b 95%,#353639);
+ --cw-white:#26282c;--cw-key:#d8dce2;
+}
+:root[data-skin=ipod] body{font-family:var(--cw-font);letter-spacing:0}
+:root[data-skin=ipod] body[data-layout] #shell #main{container-type:size}
+:root[data-skin=ipod] body #shell #main>.cw{
+ --gap:clamp(14px,5cqw,38px);
+ --bar:clamp(40px,6cqh,58px);--scrub:clamp(32px,5cqh,48px);--tools:clamp(37px,5.4cqh,54px);
+ --deck:clamp(190px,47cqh,104cqw);
+ --card-height:calc(100cqh - var(--gap) * 2 - var(--deck) - var(--bar) - var(--scrub) - 2 * var(--tools));
+ position:relative;display:grid;align-content:stretch;align-items:center;justify-content:stretch;
+ width:100%;height:100%;min-height:454px;max-width:none;gap:0;margin:0;
+ background:var(--cw-metal);padding:var(--gap) var(--gap) 0;
+ box-shadow:inset 2px 1px 4px #ffffff90,inset -2px -2px 4px #00000036;
+ grid-template-columns:45% minmax(0,1fr);
+ grid-template-areas:'hd hd' 'cover text' 'time time' 'short short' 'dj dj' 'wheel wheel';
+ grid-template-rows:var(--bar) minmax(109px,1fr) var(--scrub) var(--tools) var(--tools) var(--deck);
+ color:var(--text);font-family:var(--cw-font);
+}
+:root[data-skin=ipod] #shell #main>.cw::before,:root[data-skin=ipod] #shell #main>.cw::after{display:none}
+:root[data-skin=ipod] #main .cw>.cwLcd,:root[data-skin=ipod] #main .cw>.cwMenu{
+ grid-area:hd-start/hd-start/dj-end/dj-end;place-self:stretch;
+ background:linear-gradient(#fff,#fff 60%,#f1f5fa 90%);min-height:0;min-width:0;
+}
+:root[data-skin=ipod] #main .cw>.cwLcd{
+ z-index:-1;box-shadow:0 0 0 2px #050608,0 0 0 7px #17191d,0 0 0 8px #010102,0 1px 0 9px #fff9,0 1px 5px 10px #0003;
+}
+:root[data-skin=ipod] body #main>.cw .cwBar{
+ display:flex;min-width:0;gap:0;width:100%;height:100%;
+ padding:0 0 0 12px;margin:0;align-items:center;letter-spacing:-.4px;
+ background:var(--cw-gloss);box-shadow:inset 0 -1px #969ea9;text-shadow:0 1px white;
+ font-size:clamp(14px,4cqw,22px);font-weight:bold;white-space:nowrap;color:#11171e
+}
+:root[data-skin=ipod] body #main>.cw>header{grid-area:hd}
+:root[data-skin=ipod] #main>.cw .cwTitle{height:100%;justify-content:start;gap:6px;min-width:0}
+:root[data-skin=ipod] #main>.cw .cwTitle b{overflow:hidden;text-overflow:ellipsis}
+:root[data-skin=ipod] #main>.cw .cwTitle svg{width:1em;height:1em;color:var(--cw-blue)}
+:root[data-skin=ipod] body #main>.cw>header>.flex{margin:0;gap:0;flex:none;height:100%}
+:root[data-skin=ipod] body #main>.cw>header .icon,:root[data-skin=ipod] body #main>.cw .cwTools .icon{
+ color:#343e4a;width:clamp(33px,10cqw,50px);height:100%;min-width:0;background:none
+}
+:root[data-skin=ipod] body #main>.cw>header .active,:root[data-skin=ipod] body #main>.cw .cwTools .active{color:var(--cw-blue)}
+:root[data-skin=ipod] body #main>.cw :is(.cwBar,.cwTools,.djstrip,.cwDock) svg{width:clamp(18px,5cqw,25px);height:clamp(18px,5cqw,25px)}
+:root[data-skin=ipod] body #main>.cw>.hero:not(.gCover){
+ grid-area:cover;position:relative;place-self:center;order:0;
+ width:min(87%,max(90px,calc(var(--card-height)*.88)));height:auto;max-height:none;min-height:0;
+ aspect-ratio:1;max-width:none;margin:0 0 3%;padding:0;perspective:630px
+}
+:root[data-skin=ipod] #main>.cw>.hero>.heroArt{
+ width:100%;height:100%;inset:0;border-radius:1px;box-shadow:0 4px 5px #0711244a,-2px 0 #111;
+ transform:rotateY(15deg);-webkit-box-reflect:below 3px linear-gradient(transparent 84%,#0003)
+}
+:root[data-skin=ipod] body #main>.cw>.info{
+ grid-area:text;display:flex;position:static;flex-direction:column;justify-content:center;align-items:stretch;
+ min-width:0;margin:0;padding:0 4% 0 2%;gap:0;line-height:1.2;color:#151c26
+}
+:root[data-skin=ipod] body #main>.cw>.info>.between{min-width:0;min-height:0;width:100%;margin:0}
+:root[data-skin=ipod] body #main>.cw>.info h1{font-size:clamp(16px,min(5.2cqw,3cqh),32px);line-height:1.2;font-weight:700;letter-spacing:-.45px;text-align:left}
+:root[data-skin=ipod] body #main>.cw>.info :is(.artist,.cwAlbum,.cwNo){
+ font-size:clamp(13px,min(4cqw,2.4cqh),23px);line-height:1.25;color:#1c2633;margin:2px 0 0;text-align:left;font-weight:500;letter-spacing:0
+}
+:root[data-skin=ipod] body #main>.cw>.info .cwNo{font-size:clamp(12px,1.9cqh,19px);color:var(--muted);margin:clamp(3px,.9cqh,10px) 0 0}
+:root[data-skin=ipod] #main>.cw .cwTools{
+ display:flex;justify-content:space-between;align-items:center;gap:0;
+ max-width:225px;margin:0 0 -3px -6px;height:var(--tools)
+}
+:root[data-skin=ipod] body #main>.cw .scrub{
+ grid-area:time;display:flex;align-items:center;position:relative;
+ width:100%;padding:0 10px;height:100%;margin:0;gap:9px;font-size:clamp(12px,1.9cqh,18px);
+ font-variant-numeric:tabular-nums;font-weight:bold;color:#223040;direction:ltr
+}
+:root[data-skin=ipod] #main>.cw #seek{min-width:0;flex:1;height:100%;background:none}
+:root[data-skin=ipod] #main>.cw #seek::-webkit-slider-runnable-track{
+ height:clamp(11px,1.7cqh,16px);border-radius:3px;box-shadow:var(--cw-slot);
+ background:var(--cw-highlight) left/var(--percent) 100% no-repeat,linear-gradient(#cbd1d9,#e7eaef)
+}
+:root[data-skin=ipod] #main>.cw #seek::-webkit-slider-thumb{opacity:0}
+:root[data-skin=ipod] #main>.cw>.cwDock{
+ display:grid;grid-area:short;grid-template-columns:repeat(3,minmax(0,1fr));height:100%;
+ background:var(--cw-gloss);box-shadow:inset 0 1px #b1b8c2
+}
+:root[data-skin=ipod] #main>.cw>.cwDock button{
+ margin:0;padding:0;min-width:0;gap:5px;font:bold clamp(12px,3.3cqw,19px) var(--cw-font);
+ text-shadow:0 1px #fff;border-right:1px solid #aeb4bb;box-shadow:inset 1px 0 #fff8;
+ border-radius:0;color:#253342
+}
+:root[data-skin=ipod] #main>.cw>.cwDock button:last-child{border:0}
+:root[data-skin=ipod] #main>.cw>.cwDock #mixDeck.on{color:var(--accent)}
+:root[data-skin=ipod] body #main>.cw>.djstrip{
+ grid-area:dj;display:flex;align-self:stretch;align-items:center;min-height:0;height:100%;
+ width:100%;margin:0;padding:0;background:var(--cw-highlight);border:0;border-radius:0;
+ box-shadow:inset 0 1px #337bca;gap:0;color:#fff;text-shadow:0 -1px #00327588
+}
+:root[data-skin=ipod] body #main>.cw>.djstrip button{height:100%;background:none;border:0;color:inherit;text-shadow:inherit}
+:root[data-skin=ipod] body #main>.cw>.djstrip :is(.icon,.voice){width:var(--tools);min-width:var(--tools);height:100%}
+:root[data-skin=ipod] body #main>.cw>.djstrip .grow{display:flex;flex-direction:row;align-items:center;gap:8px;justify-content:flex-start;overflow:hidden}
+:root[data-skin=ipod] #main>.cw>.djstrip :is(small,b){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:white;margin:0}
+:root[data-skin=ipod] #main>.cw>.djstrip b{font-size:clamp(13px,3.4cqw,20px);flex:none;max-width:100%}
+:root[data-skin=ipod] #main>.cw>.cwBase{grid-area:wheel;place-self:stretch;container-type:size;display:grid;place-items:center;min-height:0;min-width:0}
+:root[data-skin=ipod] #main>.cw .cwWheel{
+ position:relative;aspect-ratio:1;width:min(78vw,40vh);width:min(87cqw,86cqh);
+ border-radius:50%;background:linear-gradient(122deg,#fff1,transparent 58%,#10213912),var(--cw-white);
+ box-shadow:0 -1px 1px 2px #10151899,0 1.5px 1px 2px #ffffff90,inset 0 2px 3px #ffffff55,inset 0 -2px 4px #17202f30;
+ color:var(--cw-key);touch-action:none;user-select:none;container-type:inline-size;
+}
+:root[data-skin=ipod] #main>.cw .cwWheel button{
+ touch-action:none;position:absolute;align-items:center;justify-content:center;
+ border-radius:50%;font:bold clamp(12px,6.1cqw,27px) var(--cw-font);width:32%;height:32%;
+}
+:root[data-skin=ipod] #main>.cw .cwWheel button:active{opacity:1;color:var(--cw-blue);transform:none}
+:root[data-skin=ipod] #main>.cw .cwWheel svg{width:35%;height:35%}
+.cwTop{left:34%;top:0}
+.cwPrev{left:0;top:34%}
+.cwPrev svg{transform:scaleX(-1)}
+.cwNext{right:0;top:34%}
+.cwPlay{left:34%;bottom:0}
+:root[data-skin=ipod] #main>.cw .cwWheel .cwSelect{
+ top:31%;left:31%;width:38%;height:38%;background:var(--cw-metal);
+ box-shadow:0 0 0 1px #14171c5e,0 1px 2px 1px #131c2b54,inset 0 1px 2px #fff8,inset 0 -1px 2px #0003
+}
+:root[data-skin=ipod] #main>.cw .cwWheel .cwSelect:active{box-shadow:inset 0 2px 4px #0006,0 1px #fff}
+:root[data-skin=ipod] #main>.cw>.cwMenu{display:grid;z-index:6;grid-template-columns:55% 45%;grid-template-rows:var(--bar) minmax(0,1fr)}
+.cwMenu>.cwBar{grid-column:span 2}
+.cwList{position:relative;overflow:auto;overscroll-behavior:contain;background:white}
+.cwList button{width:100%;height:clamp(40px,5.8cqh,58px);padding:0 9px;justify-content:space-between;text-align:left;font-size:clamp(14px,3.5cqw,22px);font-weight:bold;line-height:1.1}
+.cwList button svg{width:1em;height:1em}
+.cwList .cwChosen{background:var(--cw-highlight);color:white;text-shadow:0 -1px #004680}
+.cwPreview{border-left:1px solid #a2abb9;box-shadow:inset 5px 0 10px #29384b18;display:flex;flex-direction:column;min-width:0;align-items:center;justify-content:center}
+.cwPreview .cover{width:min(70%,24cqh);border-radius:0;box-shadow:0 3px 7px #10142544;transform:perspective(650px) rotateY(-12deg);margin-bottom:13px}
+.cwPreview .ellipsis{max-width:92%;font-size:clamp(13px,2.1cqh,22px)}
+@media (min-width:560px) and (min-aspect-ratio:1/1),(orientation:landscape) and (max-height:440px){
+ :root[data-skin=ipod] body[data-layout] #shell #main>.cw{
+  --gap:clamp(12px,4cqh,34px);--deck:min(43cqw,96cqh);
+  padding:var(--gap) 0 var(--gap) var(--gap);
+  --card-height:calc(100cqh - 2 * var(--gap) - var(--bar) - var(--scrub) - 2 * var(--tools));
+  grid-template-areas:'hd hd wheel' 'cover text wheel' 'time time wheel' 'short short wheel' 'dj dj wheel';
+  grid-template-columns:calc((100% - var(--deck)) * .45) minmax(0,1fr) var(--deck);
+  grid-template-rows:var(--bar) minmax(109px,1fr) var(--scrub) var(--tools) var(--tools);min-height:280px
+ }
+ :root[data-skin=ipod] body #main>.cw .cwBar{font-size:clamp(14px,4cqh,22px)}
+ :root[data-skin=ipod] body #main>.cw .cwBar .icon{width:clamp(33px,9cqh,50px)}
+ :root[data-skin=ipod] body #main>.cw :is(.cwBar,.cwTools,.djstrip,.cwDock) svg{width:clamp(17px,5cqh,24px);height:clamp(17px,5cqh,24px)}
+ :root[data-skin=ipod] #main>.cw>.cwDock button,:root[data-skin=ipod] #main>.cw>.djstrip b{font-size:clamp(12px,3.45cqh,20px)}
+ :root[data-skin=ipod] #main>.cw .cwWheel{width:min(78cqw,86cqh)}
+}
+/* Fuera de la rueda, todo el marco pasa a ser la pantalla de listas. */
+:root[data-skin=ipod] body:not([data-view=radio])[data-layout] #shell #main{
+ border:8px solid transparent;border-image:var(--cw-metal) 10;
+ box-shadow:inset 0 0 0 3px #1a1d23;background:var(--cw-lcd)
+}
+:root[data-skin=ipod] body #shell #nav{
+ background:var(--cw-gloss);border-color:#919aa7;padding:0;gap:0;box-shadow:inset 0 1px #fff
+}
+:root[data-skin=ipod] body #shell #nav button{
+ color:#384455;letter-spacing:0;border-radius:0;font-weight:bold;
+ border:1px solid transparent;border-right-color:#a1a8b0;box-shadow:inset 1px 0 #fff8;text-shadow:0 1px #fff
+}
+:root[data-skin=ipod] body #shell #nav button.active{
+ background:var(--cw-highlight);border-color:#095bbc;color:white;text-shadow:0 -1px #024b99;box-shadow:inset 0 1px #ffffff42
+}
+:root[data-skin=ipod] #shell #mini{
+ border-radius:4px;background:var(--cw-gloss);border:1px solid #778493;box-shadow:0 2px 6px #0003,inset 0 1px white
+}
+:root[data-skin=ipod] #shell #mini .cover,:root[data-skin=ipod] :is(#main .track,#sheet .track,#sheet .sheetCover) .cover{
+ border-radius:1px;box-shadow:0 1px 3px #0003
+}
+:root[data-skin=ipod] #shell #mini #miniprogress{height:5px;background:var(--cw-highlight)}
+:root[data-skin=ipod] body #main>.page{
+ padding-top:3px;font-family:var(--cw-font);letter-spacing:0
+}
+:root[data-skin=ipod] body #main>.page>:is(.deskTitle,.catalogHead,h1:first-child){
+ background:var(--cw-gloss);color:#16212f;text-shadow:0 1px white;padding:0 10px;
+ margin:0 calc(3px - var(--p)) 12px;min-height:48px;box-shadow:inset 0 -1px #9ca5b0;
+}
+:root[data-skin=ipod] body #main .page h1,:root[data-skin=ipod] body #sheet>.sheethead h2{
+ font:700 clamp(19px,5vw,25px)/1.2 var(--cw-font);letter-spacing:-.6px
+}
+:root[data-skin=ipod] body #main .page h1:first-child:last-of-type:not(div>h1){line-height:48px}
+:root[data-skin=ipod] body :is(#main .page,#sheet) :is(.block,.prefList,.radioMix,.program,.voiceArt){
+ background-color:var(--cw-lcd);box-shadow:none;border-radius:0
+}
+:root[data-skin=ipod] body :is(#main .page,#sheet) :is(h2,h3,.overline){
+ font-family:var(--cw-font);letter-spacing:-.3px
+}
+:root[data-skin=ipod] body #main .page .prefUnit>.overline{
+ background:linear-gradient(#8c9aad,#718398);color:white;letter-spacing:0;text-transform:none;text-shadow:0 -1px #354861;
+ padding:6px 10px;margin:6px calc(3px - var(--p)) 0;font-size:15px
+}
+:root[data-skin=ipod] body #main .page .prefUnit{margin:0}
+:root[data-skin=ipod] body :is(#main .page,#sheet) :is(.segment,.filters,.deskTabs){
+ background:var(--cw-gloss);border:1px solid #98a4b2;border-radius:5px;gap:0;padding:0;box-shadow:var(--cw-chrome)
+}
+:root[data-skin=ipod] body :is(#main .page,#sheet) :is(.filters,.segment,.deskTabs) button{
+ color:#273649;border-radius:0;box-shadow:none;border:0;border-right:1px solid #9faab8;
+ margin:0;padding:0 12px;min-height:39px;background:transparent
+}
+:root[data-skin=ipod] body :is(#main .page,#sheet) :is(.filters,.segment,.deskTabs) button:is(.selected,[aria-pressed=true]),
+:root[data-skin=ipod] body :is(#main .page,#sheet) :is(.cueDJ,.primary):not(:disabled),
+:root[data-skin=ipod] body :is(#main .page,#sheet) .track.current{
+ background:var(--cw-highlight);color:white;box-shadow:inset 0 1px #93c4fd;text-shadow:0 -1px #00478e
+}
+:root[data-skin=ipod] body :is(#main .page,#sheet) .track{border-radius:0;border-bottom:1px solid #d5dce3;padding-inline:6px}
+:root[data-skin=ipod] body :is(#main .page,#sheet) .track.current :is(button,b,small,span,svg){color:white}
+:root[data-skin=ipod] body :is(#main .page,#sheet) :is(input:not([type=range],[type=search]),select,textarea,.search){
+ border:1px solid #aeb8c4;border-radius:5px;box-shadow:var(--cw-slot);background:white
+}
+:root[data-skin=ipod] body :is(#main .page,#sheet) :is(.primary,.secondary,.cueDJ,.tiny,.pale){
+ border-radius:5px;font-weight:bold
+}
+:root[data-skin=ipod] body :is(#main .page,#sheet) :is(.secondary,.tiny,.pale){
+ color:#253449;background:var(--cw-gloss);box-shadow:inset 0 0 0 1px #a0abba
+}
+:root[data-skin=ipod] body :is(#main .page,#sheet) .toggle{box-shadow:var(--cw-slot)}
+:root[data-skin=ipod] body :is(#main .page,#sheet) .toggle.on{background:var(--cw-highlight)}
+:root[data-skin=ipod] body :is(#main .page,#sheet) .toggle::before{background:var(--cw-gloss);box-shadow:0 1px 2px #001c4359}
+:root[data-skin=ipod] body #overlay #sheet{
+ border:6px solid #1d2229;border-radius:10px;box-shadow:0 0 0 3px #bcc2c8,0 6px 18px #131c2b54;
+ background:white;font-family:var(--cw-font);letter-spacing:0
+}
+:root[data-skin=ipod] body #overlay #sheet>.sheethead{
+ background:var(--cw-gloss);color:#172334;text-shadow:0 1px white;box-shadow:0 1px #969ea9;
+ border-radius:0;padding-inline:12px
+}
+:root[data-skin=ipod] body #toast{color:white;background:#202733;border:1px solid #747d89;border-radius:7px}
+@media(min-width:640px) and (min-height:630px){
+ :root[data-skin=ipod] body[data-layout=book] #shell #main>.cw{
+  --gap:clamp(20px,4cqw,35px);--deck:45cqh;
+  padding:var(--gap) var(--gap) 0;
+  --card-height:calc(100cqh - var(--gap) - var(--deck) - var(--bar) - var(--scrub) - 2 * var(--tools));
+  grid-template-columns:45% minmax(0,1fr);
+  grid-template-areas:'hd hd' 'cover text' 'time time' 'short short' 'dj dj' 'wheel wheel';
+  grid-template-rows:var(--bar) minmax(109px,1fr) var(--scrub) var(--tools) var(--tools) var(--deck)
+ }
+}
+@media(max-height:590px) and (orientation:portrait){
+ :root[data-skin=ipod] body #shell #main>.cw{--deck:44cqh}
+}

@@ -5,7 +5,7 @@ html[data-theme=dark][data-accent=coral]{--accent-rgb:255,113,78}
 html[data-theme=light]{--bg:#f7f5f0;--surface:#fffefa;--sheet:#fffefa;--nav-bg:#fffefa;--mini:#fffefa;--field:#f4f2ee;--search:#fffefa;--well:#f1eeea}
 html[data-theme=light][data-accent=coral]{--accent-rgb:187,56,23}
 #main{min-height:0;scroll-padding-top:12px}
-#nav{grid-template-columns:repeat(4,minmax(0,1fr));padding:0 6px}
+#nav{--nav-columns:repeat(5,minmax(0,1fr));grid-template-columns:var(--nav-columns);padding:0 6px}
 #nav button{font-weight:570;letter-spacing:-.08px;font-size:clamp(11px,3vw,12px);gap:3px}
 #nav button>span{display:grid;place-items:center;min-width:50px;height:30px;border-radius:20px}
 #nav button.active>span{background:var(--tint)}

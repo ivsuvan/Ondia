@@ -1,5 +1,8 @@
 import Foundation
 import Combine
+#if canImport(AVFoundation)
+import AVFoundation
+#endif
 
 @MainActor final class ClockReadout: ObservableObject {
     @Published var second = 0.0
@@ -30,6 +33,130 @@ import Combine
 @MainActor final class Radio: ObservableObject {
     static let shared = Radio()
     @Published var db = Library()
+    @Published var station: WebStation?
+    @Published var tagging: Track?
+    private var listening = ListeningClock()
+    #if canImport(AVFoundation)
+    private var stream: AVPlayer?
+    private var streamStatus: NSKeyValueObservation?
+    private var streamState: NSKeyValueObservation?
+    private var streamEnd: NSObjectProtocol?
+    private var streamFailed: NSObjectProtocol?
+    private var streamTimeout: Task<Void,Never>?
+    private var streamTimer: Any?
+    #endif
+    var displayed: Track? { station?.item ?? current }
+    var history: [Listen] {
+        var rows = db.listens ?? []
+        if let run = listening.run {
+            if rows.last?.id == run.id { rows[rows.count-1] = run }
+            else { rows.append(run) }
+        }
+        return rows
+    }
+    private func finishRun() {
+        if listening.run != nil { db.listens = history }
+        listening.reset()
+    }
+    func setTags(_ names: String, on song: Track) {
+        var tags = db.tags ?? [:]
+        let values = Array(CustomTags.parse(names).prefix(16)).map { String($0.prefix(40)) }
+        tags[song.id] = values.isEmpty ? nil : values
+        db.tags = tags
+        persist()
+    }
+    func favoriteStation(_ value: WebStation) {
+        var items = db.stations ?? []
+        if let i = items.firstIndex(where:{ $0.id == value.id }) { items[i].favorite.toggle() }
+        else { var v = value; v.favorite = true; items.insert(v,at:0) }
+        db.stations = items
+        persist()
+    }
+    func stopStation() {
+        guard station != nil else { return }
+        #if canImport(AVFoundation)
+        streamTimeout?.cancel()
+        streamStatus = nil
+        streamState = nil
+        for observer in [streamEnd,streamFailed].compactMap({ $0 }) {
+            NotificationCenter.default.removeObserver(observer)
+        }
+        streamEnd = nil
+        streamFailed = nil
+        if let token = streamTimer { stream?.removeTimeObserver(token); streamTimer = nil }
+        stream?.pause()
+        stream = nil
+        try? AVAudioSession.sharedInstance().setActive(false,options:.notifyOthersOnDeactivation)
+        #endif
+        station = nil
+        loading = false
+        playing = false
+        broadcast()
+    }
+    #if canImport(AVFoundation)
+    func tune(_ station: WebStation) {
+        guard let url = station.url else { issue = Notice("Introduce una emisión HTTPS directa."); return }
+        stop()
+        do {
+            let session = AVAudioSession.sharedInstance()
+            try session.setCategory(.playback,mode:.default,policy:.longFormAudio,options:[])
+            try session.setActive(true)
+        } catch { report(error); return }
+        var previous = db.stations ?? []
+        var saved = station
+        saved.favorite = previous.first { $0.id == station.id }?.favorite ?? station.favorite
+        previous.removeAll { $0.id == station.id }
+        previous.insert(saved,at:0)
+        db.stations = previous
+        self.station = saved
+        loading = true
+        let item = AVPlayerItem(url:url)
+        let player = AVPlayer(playerItem:item)
+        stream = player
+        streamStatus = item.observe(\.status,options:[.initial,.new]) { [weak self,weak player] item,_ in
+            guard item.status == .failed else { return }
+            Task { @MainActor in
+                guard let self, let player, self.stream === player else { return }
+                self.stopStation()
+                self.issue = Notice("No se pudo abrir la emisión. Comprueba el enlace directo y la conexión.")
+            }
+        }
+        streamState = player.observe(\.timeControlStatus,options:[.new]) { [weak self] player,_ in
+            Task { @MainActor in
+                guard let self, self.stream === player else { return }
+                self.playing = player.timeControlStatus == .playing
+                self.loading = player.timeControlStatus == .waitingToPlayAtSpecifiedRate
+                if self.playing { self.streamTimeout?.cancel() }
+                self.broadcast()
+            }
+        }
+        streamTimer = player.addPeriodicTimeObserver(forInterval:CMTime(seconds:2,preferredTimescale:1),queue:.main) { [weak self,weak player] _ in
+            Task { @MainActor in
+                guard let self, let player,self.stream === player,let end = self.sleepUntil, Date() >= end else { return }
+                self.sleepUntil = nil
+                self.stopStation()
+            }
+        }
+        let ended: @Sendable (Notification) -> Void = { [weak self,weak player] _ in
+            Task { @MainActor in
+                guard let self,let player,self.stream === player else { return }
+                self.stopStation()
+                self.issue = Notice("La emisora ha interrumpido la señal.")
+            }
+        }
+        streamEnd = NotificationCenter.default.addObserver(forName:AVPlayerItem.didPlayToEndTimeNotification,object:item,queue:.main,using:ended)
+        streamFailed = NotificationCenter.default.addObserver(forName:AVPlayerItem.failedToPlayToEndTimeNotification,object:item,queue:.main,using:ended)
+        streamTimeout = Task { [weak self,weak player] in
+            try? await Task.sleep(nanoseconds:30_000_000_000)
+            guard !Task.isCancelled,let self,let player,self.stream === player, self.loading else { return }
+            self.stopStation()
+            self.issue = Notice("La emisora tarda en responder. Prueba otra señal.")
+        }
+        player.play()
+        persist()
+        broadcast()
+    }
+    #endif
     @Published var playing = false
     @Published var loading = false
     @Published var connecting = false
@@ -106,6 +233,8 @@ import Combine
         deck.onBlend = { [weak self] progress in self?.blend.update(progress) }
         deck.onPlaying = { [weak self] flag in
             guard let self else { return }
+            guard self.station == nil else { return }
+            self.listening.anchor(self.meter.second)
             self.playing = flag
             self.broadcast()
             if !flag { self.persist() }
@@ -157,6 +286,7 @@ import Combine
         delayedSave?.cancel()
         var snap = db
         snap.second = meter.second
+        if listening.run != nil { snap.listens = history }
         Store.save(snap) { [weak self] in self?.issue = Notice("No se pudieron guardar los cambios. Revisa el espacio disponible.") }
     }
     func saveSoon() {
@@ -175,6 +305,7 @@ import Combine
 
     func tick(_ second: Double,_ length: Double) {
         guard second.isFinite, length.isFinite, second < 1e9 else { return }
+        if playing, station == nil, let song = current { listening.sample(song,position:second) }
         meter.second = max(0,second)
         meter.duration = length > 0 ? length : current?.duration ?? 0
         if let end = sleepUntil, Date() >= end { sleepUntil = nil; deck.pause() }
@@ -182,9 +313,20 @@ import Combine
         if Int(second)/20 != lastSave { saveSoon(); lastSave = Int(second)/20 }
     }
     func broadcast() {
+        if let station {
+            system.update(station.item,artwork:nil,position:0,duration:0,rate:playing ? 1 : 0)
+            return
+        }
         system.update(current,artwork:artwork,position:meter.second,duration:meter.duration,rate:playing ? settings.speed : 0)
     }
     func toggle() {
+        #if canImport(AVFoundation)
+        if let station {
+            if playing || loading { stream?.pause(); loading = false; playing = false; broadcast() }
+            else { tune(station) }
+            return
+        }
+        #endif
         db.waiting = nil
         if playing { deck.pause() }
         else if loading { stop() }
@@ -193,6 +335,8 @@ import Combine
         else if !db.tracks.isEmpty { play(db.tracks) }
     }
     func stop() {
+        stopStation()
+        finishRun()
         start?.cancel(); prepare?.cancel(); details?.cancel()
         test?.cancel()
         test = nil
@@ -203,11 +347,14 @@ import Combine
         hasDeck = false
     }
     func seek(_ second: Double) {
+        guard station == nil else { return }
         meter.second = max(0,min(second,meter.duration))
+        listening.anchor(meter.second)
         if hasDeck { deck.seek(meter.second) }
         broadcast()
     }
     func previous() {
+        guard station == nil else { return }
         if meter.second > 4 || db.index == 0 { seek(0) } else { jump(db.index-1) }
     }
     private func successor(automatic: Bool) -> Int? {
@@ -216,6 +363,7 @@ import Combine
         return db.index+1 < db.queue.count ? db.index+1 : settings.loop == 1 ? 0 : nil
     }
     func next(automatic: Bool = false) {
+        guard station == nil else { return }
         if let index = successor(automatic:automatic) { jump(index) }
         else if automatic { stop(); meter.second = 0; persist(); broadcast() }
     }
@@ -346,6 +494,9 @@ import Combine
         if stream && online { return try await sources.stream(t,server:server,password:key) }
         return try await sources.audio(t,server:server,password:key,offline:pin,online:online)
     }
+    func wrappedAudio(_ t: Track) async -> URL? {
+        try? await file(t,online:false)
+    }
     private func measure(_ t: Track, _ url: URL) async throws -> Analysis {
         if let m = db.measures[t.id], m.duration > 0 {
             // Las bibliotecas anteriores no tienen forma de onda. No retrasar el inicio.
@@ -407,6 +558,7 @@ import Combine
         meter.duration = song.duration
         stop()
         loading = true
+        listening.anchor(seconds)
         refreshDetails()
         let online = trip == nil
         let index = db.index
@@ -437,6 +589,7 @@ import Combine
     }
 
     func stageNext() {
+        guard station == nil else { return }
         prepare?.cancel()
         deck.stage(nil)
         reserved = nil
@@ -467,6 +620,8 @@ import Combine
     private func moved(_ id: String) {
         guard let i = reserved, db.queue.indices.contains(i), db.queue[i] == id else { return }
         start?.cancel()
+        finishRun()
+        listening.anchor(0)
         blend.begin(current,artwork:artwork,progress:deck.blend)
         db.index = i
         meter.second = 0

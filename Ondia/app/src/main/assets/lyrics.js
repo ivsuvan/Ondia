@@ -92,6 +92,8 @@ window.LyricView = (() => {
   let view=null,id='',payload={},lines=[],nodes=[],timed=false,enhanced=false,credit=null;
   let previousFocus=null,current=-2,lastTick=0,drag=false,follow=true,followTimer=0,touchY=null;
   let offset=0,size=26,mode='',pending='',editing=false,marks=[],lastSeek=null,refreshWhenFree=false;
+  const languages={es:'Español',ca:'Català',en:'English',fr:'Français',de:'Deutsch',it:'Italiano',pt:'Português',eu:'Euskara',gl:'Galego'};
+  let original=null,translation=null,translationJob=null,translatedView=false,sequence=0,language='es';
   const drafts=new Map();
   const el=sel=>view.querySelector(sel);
   const control=(key,icon,label,cls='')=>`<button type="button" class="ly-icon ${cls}" data-ly="${key}" aria-label="${esc(label)}">${I(icon)}</button>`;
@@ -99,6 +101,7 @@ window.LyricView = (() => {
   const duration=()=>Number(state.duration || (track()||{}).duration || 0);
   const held=()=>!!(state.holding || state.live);
   function tell(key,value){
+    cancelTranslation();
     pending=key;
     el('.ly-busy').hidden=false;
     el('.ly-busy-text').textContent=key==='lookupLyrics'?'Buscando la letra…':key==='saveLyrics'?'Guardando…':'Leyendo la letra…';
@@ -129,6 +132,7 @@ window.LyricView = (() => {
         <div class="ly-mode">${I('wave')}<span></span></div>
         <button data-ly="edit" hidden>Sincronizar</button>
         <span class="ly-readout"></span>
+        <button type="button" data-ly="translate" hidden aria-live="polite"></button>
       </div>
       <div class="ly-stage">
         <div class="ly-lines" role="region" aria-label="Versos" tabindex="0"></div>
@@ -174,6 +178,7 @@ window.LyricView = (() => {
   }
   function close(){
     clearTimeout(followTimer);
+    clearTranslation();
     window.removeEventListener('resize',resize);
     rememberDraft();
     view.remove();view=null;
@@ -193,13 +198,14 @@ window.LyricView = (() => {
   }
   function trap(event){
     if(event.key!=='Tab')return;
-    const buttons=Array.from((mode?el('.ly-pop'):view).querySelectorAll('button:not(:disabled),[tabindex="0"],input:not(:disabled)')).filter(b=>b.offsetWidth);
+    const buttons=Array.from((mode?el('.ly-pop'):view).querySelectorAll('button:not(:disabled),[tabindex="0"],input:not(:disabled),select:not(:disabled)')).filter(b=>b.offsetWidth);
     if(!buttons.length)return;
     if(event.shiftKey && document.activeElement===buttons[0]){buttons[buttons.length-1].focus();event.preventDefault();}
     else if(!event.shiftKey && document.activeElement===buttons[buttons.length-1]){buttons[0].focus();event.preventDefault();}
   }
 
   function changeTrack(t){
+    clearTranslation();
     if(editing && marks.length){
       rememberDraft();
       toast('Hemos guardado el borrador para cuando vuelvas a este tema en esta sesión.');
@@ -226,6 +232,7 @@ window.LyricView = (() => {
 
   function receive(data){
     if(!view || !data || data.id!==id)return;
+    cancelTranslation();
     if(data.autoUpdate && (editing || mode || (pending && pending!=='lyrics'))){
       refreshWhenFree=true;
       return;
@@ -263,6 +270,8 @@ window.LyricView = (() => {
     by.scrollLeft=0;
     offset=clamp(data.offset,-30000,30000);
     size=clamp(data.size||size,16,40);
+    clearTranslation();
+    original=parsed;
     lines=parsed.lines;timed=parsed.timed;enhanced=parsed.enhanced;
     marks=[];editing=false;
     if(!timed && drafts.has(id) && drafts.get(id).text===data.text){
@@ -305,14 +314,77 @@ window.LyricView = (() => {
     prev.setAttribute('aria-label',editing?'Volver al principio':'Anterior');
     el('[data-ly="next"]').disabled=editing;
   }
+
+  function updateTranslateButton(){
+    const btn=el('[data-ly="translate"]');
+    btn.hidden=!lines.length || offlineTrip() || editing;
+    if(btn.hidden)return;
+    const label=translationJob?'Cancelar':translatedView?'Original':translation?languages[translation.language]:'Traducir';
+    const icon=translationJob?I('spin'):'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h12M8 2v3M12 5c0 3-4 9-9 12M5 8c1 3 3 5 6 7m1 6 4.5-12L21 21m-7.5-4h6"/></svg>';
+    btn.innerHTML=icon+'<span>'+esc(label)+'</span>';
+    btn.setAttribute('aria-label',translationJob?'Traduciendo. Cancelar traducción':translatedView?'Mostrar letra original':translation?'Ver traducción en '+label:'Traducir letra');
+  }
+  function cancelTranslation(){
+    if(!translationJob)return;
+    send('writerCancel',{request:translationJob.request});
+    translationJob=null;
+    updateTranslateButton();
+  }
+  function clearTranslation(){
+    cancelTranslation();
+    original=translation=null;translatedView=false;
+  }
+  function showTranslation(enabled){
+    if(!translation || !original || editing || pending)return;
+    const list=el('.ly-lines');
+    const fraction=list.scrollTop/Math.max(1,list.scrollHeight-list.clientHeight);
+    translatedView=enabled;
+    const parsed=enabled?translation:original;
+    lines=parsed.lines;timed=parsed.timed;enhanced=parsed.enhanced;
+    render();
+    if(!timed)list.scrollTop=fraction*Math.max(0,list.scrollHeight-list.clientHeight);
+  }
+  function requestTranslation(){
+    if(!original || !lines.length || editing || pending || offlineTrip() || translationJob)return;
+    const writer=Collection24.writerInfo();
+    if(!writer.ready || writer.name!==el('.ly-language').dataset.provider)return panel('language');
+    language=el('.ly-language select').value;
+    hidePanel();
+    if(refreshWhenFree){
+      refreshAfterDialog();
+      toast('La letra ha cambiado. Vuelve a pedir la traducción.');
+      return;
+    }
+    if(translation && translation.language===language){showTranslation(true);return;}
+    translationJob={id,language,provider:writer.name,request:'ly-'+Date.now()+'-'+(++sequence)};
+    updateTranslateButton();
+    send('translateLyrics',translationJob);
+  }
+  function translated(data){
+    if(!view || !translationJob || !data || data.request!==translationJob.request ||
+        data.id!==id || data.id!==translationJob.id || !track() || track().id!==id)return;
+    const job=translationJob;
+    translationJob=null;
+    updateTranslateButton();
+    if(editing || pending || offlineTrip() || !original)return;
+    if(data.error)return toast(data.error);
+    if(data.language!==job.language || typeof data.text!=='string')return toast('No se pudo leer la traducción.');
+    try {
+      const parsed=parse(data.text.replace(creditLine,''));
+      if(!parsed.lines.length || parsed.timed!==original.timed)throw Error();
+      translation={...parsed,language:job.language};
+      showTranslation(true);
+    }catch(error){toast('No se pudo sincronizar la traducción. Conservamos la letra original.');}
+  }
   function render(){
     current=-2;follow=true;
     el('[data-ly="follow"]').hidden=true;
     el('.ly-bar').hidden=!lines.length;
     el('.ly-empty').hidden=!!lines.length;
     el('.ly-edit').hidden=!editing;
-    el('[data-ly="edit"]').hidden=timed || editing;
-    el('.ly-mode span').textContent=editing?'Marcar versos':timed?(enhanced?'Por palabras':'Sincronizada'):'Solo texto';
+    el('[data-ly="edit"]').hidden=timed || editing || translatedView;
+    el('.ly-mode span').textContent=translatedView?languages[translation.language]:editing?'Marcar versos':timed?(enhanced?'Por palabras':'Sincronizada'):'Solo texto';
+    updateTranslateButton();
     el('[data-ly="timing"]').disabled=!timed;
     el('[data-ly="size"]').disabled=!lines.length;
     editControls();
@@ -320,6 +392,7 @@ window.LyricView = (() => {
     el('.ly-readout').textContent='';
     view.style.setProperty('--ly-size',size+'px');
     let list=el('.ly-lines');
+    list.lang=translatedView?translation.language:'';
     list.classList.toggle('ly-timed',timed||editing);
     list.classList.toggle('ly-marking',editing);
     list.innerHTML=lines.map((c,i)=>{
@@ -505,12 +578,26 @@ window.LyricView = (() => {
     case 'options':
       title='Opciones de letra';
       content=`${lines.length?'<p>'+source+'</p>':''}
+        ${lines.length&&!offlineTrip()&&!translationJob?action('language','lyrics',translation?'Cambiar idioma de traducción':'Traducir letra'):''}
         ${timed?action('timing','clock','Ajustar sincronización'):''}
         ${lines.length?action('size','','Tamaño de letra'):''}
         ${action('import','folder','Abrir un archivo LRC o TXT')}
         ${action('online','search','Buscar en internet')}
         ${payload.custom||payload.online?action('forget','x','Quitar letra guardada','ly-danger'):''}`;
       break;
+    case 'language':{
+      title='Traducir letra';
+      const writer=Collection24.writerInfo();
+      content=writer.ready
+        ?`<label class="ly-language" data-provider="${writer.name}">Idioma
+            <select>${Object.keys(languages).map(code=>'<option value="'+code+'"'+(code===language?' selected':'')+'>'+esc(languages[code])+'</option>').join('')}</select>
+          </label>
+          <p>Al confirmar, Ondia enviará el texto de esta letra a ${writer.name}, tu modelo de guion. El uso de su API puede tener coste.</p>
+          <p>Podrás volver al original en cualquier momento.${enhanced?' El resaltado por palabras será aproximado.':''}</p>
+          ${action('confirmLanguage','','Traducir','ly-primary')}`
+        :`<p>${esc(writer.detail)}</p>${action('configureWriter',writer.name?'key':'mic',writer.button,'ly-primary')}`;
+      break;
+    }
     case 'online':
       title='Buscar la letra';
       content=`<p>${esc(LyricsSync.privacy)}</p>
@@ -568,6 +655,14 @@ window.LyricView = (() => {
         if(credit&&!offlineTrip())send('unison',{url:'https://unison.betterlyrics.org/'+key+'/'+credit[key==='song'?1:2]});
         break;
       case 'dismiss':dismissPanel();break;
+      case 'translate':
+        if(translationJob)cancelTranslation();
+        else if(translation)showTranslation(!translatedView);
+        else panel('language');
+        break;
+      case 'language':panel('language');break;
+      case 'configureWriter':close();Collection24.configureWriter();break;
+      case 'confirmLanguage':requestTranslation();break;
       case 'options':case 'size':case 'timing':case 'online':case 'forget':panel(key);break;
       case 'prev':if(editing)seek(0);else send('prev');break;
       case 'toggle':case 'next':send(key);break;
@@ -579,7 +674,9 @@ window.LyricView = (() => {
         resume();break;
       }
       case 'follow':resume();break;
-      case 'edit':editing=true;marks=[];render();break;
+      case 'edit':
+        if(!translatedView){cancelTranslation();editing=true;marks=[];render();}
+        break;
       case 'mark':mark();break;
       case 'cancel':cancelEdit();break;
       case 'confirmDiscard':endEdit();break;
@@ -599,7 +696,7 @@ window.LyricView = (() => {
       case 'confirmForget':hidePanel();tell('forgetLyrics');break;
     }
   }
-  return {open,back,sync,receive,updateEmpty};
+  return {open,back,sync,receive,updateEmpty,translated};
 })();
 
 /* El dispositivo conserva la cola de descargas. La vista solo refleja el estado de

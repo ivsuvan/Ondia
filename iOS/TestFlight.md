@@ -1,8 +1,8 @@
-# Ondia · Pruebas de la beta 2.3.0
+# Ondia 2.4.0 beta 1 · Pruebas de TestFlight
 
-**Compilación 1 · iOS y iPadOS 17 o posterior · Xcode 26.2 o posterior**
+**Compilación 3 · iOS y iPadOS 17 o posterior · Xcode 26.2 o posterior**
 
-El [código fuente de la beta](https://github.com/ivsuvan/Ondia/releases/tag/v2.3.0-beta.1) está preparado para la [validación en Mac](README.md#abrir-en-el-mac). Quedan pendientes la compilación con el SDK de Apple, la firma y el envío a TestFlight. Los textos siguientes son una propuesta para la ficha de pruebas.
+Consulta la [validación en Mac](README.md#abrir-en-el-mac) y la [guía de propinas](Propinas.md). Los textos siguientes son una propuesta para la ficha de pruebas.
 
 ## Descripción para TestFlight
 
@@ -10,23 +10,35 @@ Ondia convierte tu colección de música en una radio personal. Puedes escuchar 
 
 ## Qué probar
 
+- Busca una emisión HTTPS, guárdala y vuelve a tu cola. Comprueba los controles de la pantalla bloqueada, el modo avión y el cambio de salida de audio.
+- Escucha varias pistas, adelanta una, pausa y comprueba el historial en Biblioteca. Recorre las cinco pantallas de Wrapped y comparte una imagen. Comprueba la salida al finalizar.
+- Guarda y busca una etiqueta. Prueba la rueda de iPod Classic y comprueba que la aguja de Surco se detiene antes de la etiqueta.
+- Si usas un guionista autorizado, pídele una lista por ambiente y comprueba que todos los temas estén en tu biblioteca. En una letra sincronizada, cambia el idioma y vuelve al original. Estas dos funciones pueden generar cargos del proveedor.
+
 1. Pulsa **Probar la radio** y escucha el paso del primer tema al segundo. Fíjate en cuándo entra el DJ y si la música recupera su volumen al terminar la voz.
 2. Abre **Ajustes → Personalizar** mientras suena una canción. Prueba dos diseños y vuelve al reproductor desde la barra inferior. Comprueba que la carátula y el título cambian al saltar de tema.
 3. En **Biblioteca**, busca un álbum o artista, mantén pulsado un tema y elige **Reproducir después**. Abre la cola y cambia el orden. Bloquea el dispositivo y prueba los mandos de los auriculares.
 4. Si tienes suficiente música, prepara un viaje de una hora. En **Revisar la sesión**, cambia dos intervenciones. Cuando termine la descarga, escucha la sesión en modo avión.
 5. Si tienes una copia de Ondia, comprueba cómo recupera tus listas al volver a importar las canciones.
+6. En **Biblioteca → Temas**, borra la búsqueda y elige **Todas las fuentes**. Con una canción o más, abre la sugerencia del café. Activa el modo avión y toca **Quitar el banner gratis**. Vuelve a abrir la app y comprueba que la sugerencia sigue oculta.
+7. Con conexión, ve a **Ajustes → Apoyar a Ondia**. Comprueba los precios de los dos cafés, cancela una compra y prueba a completar otra. En TestFlight las compras se simulan sin cargos reales.
 
 Si algo falla, indica el modelo de dispositivo, la versión del sistema, el origen de la pista y el instante en que ocurrió. No envíes claves, contraseñas ni copias de seguridad junto con tus comentarios.
 
-## Notas para la revisión
+## Notas para App Review
 
-No se requiere iniciar sesión. Abrir la app y pulsar **Probar la radio** para reproducir tres pistas instrumentales originales con locuciones sintéticas. La configuración inicial utiliza la voz del sistema y el guionista local. Los servicios externos y los servidores de música personales son opcionales. La reproducción de audio continúa cuando se bloquea el dispositivo. Para comprobar los controles, mantener la música en marcha y bloquear la pantalla.
+Ondia permite probar la radio sin iniciar sesión. En una instalación nueva, pulse **En el aire → Probar la radio** para escuchar tres maquetas instrumentales originales. El guionista local y la voz del sistema funcionan sin claves de API. Bloquee la pantalla para comprobar la reproducción en segundo plano y los controles.
+
+Abra **Ajustes → Apoyar a Ondia** para revisar **Un café para Ondia** (`es.ivsu.ondia.tip.one`) y **Dos cafés para Ondia** (`es.ivsu.ondia.tip.two`). Son propinas voluntarias de tipo consumible. Se pueden repetir y no desbloquean funciones ni generan suscripciones.
+
+Tras añadir las maquetas, **Biblioteca → Temas** muestra un banner propio de Ondia si la búsqueda está vacía y no hay filtros. El banner abre la misma pantalla de propinas. Puede ocultarlo gratis con la **×** o con **Quitar el banner gratis**, incluso sin conexión. Una compra verificada también lo oculta. La pantalla de propinas sigue accesible desde Ajustes.
 
 ## Comprobaciones antes de enviar
 
-- [ ] En Xcode 26.2 o posterior, compilar **Ondia** y **Ondia CarPlay** para simulador. Archivar **Ondia** para dispositivo. Comprobar el equipo, la versión 2.3.0, el número de compilación, los recursos, la firma y la validación de Organizer.
+- [ ] En Xcode 26.2 o posterior, compilar **Ondia** y **Ondia CarPlay** para simulador. Archivar **Ondia** para dispositivo. Comprobar el equipo, la versión 2.4.0, la compilación 3, los recursos, la firma y la validación de Organizer.
+- [ ] Probar los dos consumibles en **Ondia Propinas**. Verificar por separado el cierre con **×**, la retirada gratuita sin conexión y la ocultación tras una compra verificada. Confirmar que **Ondia** y **Ondia CarPlay** tienen desactivada la configuración local de StoreKit.
 - [ ] Probar la navegación en iOS 17, la barra lateral en iPadOS 18 o posterior, los menús Liquid Glass en iOS 26 y el minirreproductor integrado a partir de iOS 26.1. Comprobar que solo aparece un minirreproductor y que los gestos cambian de canción o abren el reproductor.
-- [ ] Verificar iPhone pequeño y grande, iPad en multitarea, horizontal, letras grandes, VoiceOver, Reducir movimiento, Reducir transparencia y Aumentar contraste. Probar los diez diseños en claro y oscuro con portadas reales y ausentes. Revisar títulos largos, transiciones y controles de Surco.
+- [ ] Verificar iPhone pequeño y grande, iPad en multitarea, horizontal, letras grandes, VoiceOver, Reducir movimiento, Reducir transparencia y Aumentar contraste. Probar los once diseños en claro y oscuro con portadas reales y ausentes. Revisar títulos largos, transiciones y controles de Surco.
 - [ ] Buscar por varias palabras sin tildes, alternar entre portadas y lista, filtrar por servidor y abrir dos álbumes homónimos de artistas distintos. Comprobar que la cola conserva la selección al marcar favoritos o renombrar listas.
 - [ ] Cambiar el guionista y la voz por separado. Guardar, probar y cancelar una locución. Probar los perfiles del ecualizador y devolver una banda a cero con un doble toque. Comprobar la nivelación y el volumen independiente del DJ.
 - [ ] Probar con una instalación limpia, voces no descargadas, denegación de red local y falta de espacio. Comprobar arranque y reproducción en modo avión.

@@ -84,7 +84,7 @@
 :root[data-skin=classic] .tripPage .tripLength b{font-size:54px;color:var(--accent);line-height:1.25}
 
 /* Surco. Tipos de imprenta, vinilos en miniatura y libreto de letras. */
-:root[data-skin=surco] #nav{padding:0;gap:0;grid-template-columns:1fr 1.17fr .8fr .95fr}
+:root[data-skin=surco] #nav{padding:0;gap:0;grid-template-columns:var(--nav-columns)}
 :root[data-skin=surco] #nav button{font:400 clamp(14px,3.6vw,17px)/1.25 var(--editorial);letter-spacing:-.04em;gap:3px}
 :root[data-skin=surco] #nav button+button{border-left:1px solid #28130778}
 :root[data-skin=surco] #nav button>span{height:22px}
@@ -128,8 +128,8 @@
 :root[data-skin=surco] .tripPage .tripSaved h3{font-weight:400}
 
 /* Pulso. Un índice de sala tipográfico en lugar de cuatro baldosas. */
-:root[data-skin=pulso] #nav{padding:0;grid-template-columns:1.05fr 1.18fr .76fr .94fr;gap:0;border-block:1px solid var(--line)}
-:root[data-skin=pulso] #nav button{box-shadow:none;font:700 clamp(16px,4.7vw,23px)/1 var(--condensed);letter-spacing:-.025em}
+:root[data-skin=pulso] #nav{padding:0;grid-template-columns:var(--nav-columns);gap:0;border-block:1px solid var(--line)}
+:root[data-skin=pulso] #nav button{box-shadow:none;font:700 clamp(14px,4.4vw,23px)/1 var(--condensed);letter-spacing:-.025em}
 :root[data-skin=pulso] #nav button>span{display:none}
 :root[data-skin=pulso] #nav button+button{border-left:1px solid var(--line)}
 :root[data-skin=pulso] #nav button.active{box-shadow:none}
@@ -175,8 +175,8 @@
 :root[data-skin=pulso] .tripSaved .tripTape svg{color:inherit}
 
 /* Prisma. El fondo de la letra procede de la portada de la canción. */
-:root[data-skin=prisma] #nav{grid-template-columns:1fr 1.07fr 1fr 1fr;margin:0;padding:0 6px 3px;gap:2px}
-:root[data-skin=prisma] #nav button{font:400 clamp(13px,3.45vw,15px)/1.2 var(--cinema);gap:3px}
+:root[data-skin=prisma] #nav{grid-template-columns:var(--nav-columns);margin:0;padding:0 6px 3px;gap:2px}
+:root[data-skin=prisma] #nav button{font:400 clamp(12px,3.45vw,15px)/1.2 var(--cinema);gap:3px}
 :root[data-skin=prisma] #nav button.active{background:none;box-shadow:none;border-radius:0;font-weight:700}
 :root[data-skin=prisma] #nav button.active>span{position:relative;isolation:isolate}
 :root[data-skin=prisma] #nav button.active>span:before{
@@ -220,8 +220,8 @@
 :root[data-skin=prisma] .tripSaved .tripTape{border-radius:50%;background:var(--glass)}
 
 /* Cinta. El contador y las marcas de cada verso usan el tiempo real. */
-:root[data-skin=cinta] #nav{padding:5px 6px 6px;gap:3px;grid-template-columns:1fr 1.2fr .81fr .94fr}
-:root[data-skin=cinta] #nav button{font:600 12px/1.1 DM,sans-serif;letter-spacing:0;gap:2px}
+:root[data-skin=cinta] #nav{padding:5px 6px 6px;gap:3px;grid-template-columns:var(--nav-columns)}
+:root[data-skin=cinta] #nav button{font:600 clamp(11px,3.4vw,12px)/1.1 DM,sans-serif;letter-spacing:0;gap:2px}
 :root[data-skin=cinta] #nav button>span{height:21px}
 :root[data-skin=cinta] #nav button svg{height:19px;width:19px}
 :root[data-skin=cinta] #mini{margin:0 0 2px;border-radius:0;border:0;border-block:2px solid #0c1210}
@@ -323,7 +323,7 @@
 
 /* El título, el artista y el área de arrastre se mantienen juntos,
    también al pasar del reproductor a la vista mínima. */
-:root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) #nav{grid-template-columns:1fr 1.22fr .79fr .99fr}
+:root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) #nav{grid-template-columns:var(--nav-columns)}
 :root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) #nav .active:focus-visible{outline-color:currentColor}
 :root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) #mini{margin:0;border-radius:0;border:0;box-shadow:none;background:var(--panel)}
 :root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) #mini .miniContent>.icon[data-a=queue]{color:var(--text)}
@@ -373,13 +373,13 @@
 :root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) .tripPage .tripCadence button{font-size:14px}
 :root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) #tripBar button{min-height:44px}
 
-/* Cyberpunk. El índice de las cuatro secciones da paso al número
+/* Cyberpunk. El índice de las cinco secciones da paso al número
    de pista en la cola. La hora es el dato principal del cartel. */
 :root[data-skin=cyber] #nav{padding:0;gap:0;border-block-start:1px solid var(--text);counter-reset:section}
 :root[data-skin=cyber] #nav button{
  counter-increment:section;align-items:flex-start;flex-direction:column;gap:4px;
- padding-inline:clamp(9px,3.4vw,20px) 3px;
- font:400 clamp(18px,5.5vw,24px)/1 Volt,var(--condensed);letter-spacing:.01em;color:var(--text)
+ padding-inline:clamp(4px,1.45vw,16px) 2px;
+ font:400 clamp(15px,4.6vw,24px)/1 Volt,var(--condensed);letter-spacing:.01em;color:var(--text)
 }
 :root[data-skin=cyber] #nav button+button{border-left:1px solid var(--line)}
 :root[data-skin=cyber] #nav button>span{display:flex;align-items:center;gap:5px;width:auto;height:15px;font:400 12px/1 var(--instrument);color:var(--muted)}
@@ -497,10 +497,10 @@
  --nav-well:inset 0 2px 2px #0004,inset 0 0 0 1px #0003;
  --nav-plastic:color-mix(in srgb,var(--card),var(--bg) 34%)
 }
-:root[data-skin=pixel] #nav{padding:5px 9px 9px;gap:6px;border-top:1px solid var(--line);background:var(--bg)}
+:root[data-skin=pixel] #nav{padding:5px 6px 9px;gap:4px;border-top:1px solid var(--line);background:var(--bg)}
 :root[data-skin=pixel] #nav button{
  position:relative;gap:2px;background:var(--nav-plastic);color:var(--text);box-shadow:var(--nav-key);
- border-radius:6px;font:700 clamp(12px,3.4vw,14px)/1.18 DM,sans-serif
+ border-radius:6px;font:700 clamp(11px,3.4vw,14px)/1.18 DM,sans-serif
 }
 :root[data-skin=pixel] #nav button>span{width:21px;height:21px}
 :root[data-skin=pixel] #nav button svg{width:19px;height:19px;stroke-width:2;stroke-linecap:square;stroke-linejoin:miter}
@@ -551,7 +551,7 @@
    y la duración elegida para el viaje. */
 :root[data-skin=linde]{--nav-gilt:color-mix(in srgb,var(--leaf) 55%,var(--line))}
 :root[data-skin=linde] #nav{background:var(--bg);padding:0 5px;gap:0;border-top:1px solid var(--line)}
-:root[data-skin=linde] #nav button{font:700 clamp(16px,4.3vw,19px)/1.1 var(--display);letter-spacing:0;gap:3px}
+:root[data-skin=linde] #nav button{font:700 clamp(14px,4.3vw,19px)/1.1 var(--display);letter-spacing:0;gap:3px}
 :root[data-skin=linde] #nav button>span{width:30px;height:30px;border-radius:50%}
 :root[data-skin=linde] #nav button svg{width:19px;height:19px;stroke-width:1.65}
 :root[data-skin=linde] #nav button.active>span{background:var(--accent);color:var(--on-accent);outline:1px solid var(--nav-gilt);outline-offset:2px}

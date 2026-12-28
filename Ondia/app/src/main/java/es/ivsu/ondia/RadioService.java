@@ -65,6 +65,7 @@ public final class RadioService extends Service implements RadioDJ.Listener {
 
     void control(String cmd,int value){
         if(!ready||dead)return;
+        if(station!=null&&("like".equals(cmd)||"shuffle".equals(cmd)))return;
         if("like".equals(cmd)){love();return;}
         try{
             JSONObject o=new JSONObject().put("action",cmd);
@@ -76,7 +77,7 @@ public final class RadioService extends Service implements RadioDJ.Listener {
     void panel(PanelActivity panel,boolean attach){
         if(attach){
             playerPanel=panel;
-            if(ready && art==null && player==null && current()!=null)getArt(current());
+            if(ready && station==null && art==null && player==null && current()!=null)getArt(current());
         }
         else if(playerPanel==panel)playerPanel=null;
         refreshPanel();
@@ -100,6 +101,141 @@ public final class RadioService extends Service implements RadioDJ.Listener {
     private boolean warnedPlaybackPermission;
     private Piper piper;
     private LyricDesk lyrics;
+    private ListeningLog listening;
+    private StoryAudio stories;
+    private JSONObject storyReturn;
+    private String storyRequest;
+    private AudioFocusRequest storyFocus;
+    private void storyResult(String key,String status,String id){
+        JSONObject reply=new JSONObject();
+        put(reply,"request",key);put(reply,"status",status);put(reply,"id",id);
+        emit("storyAudio",reply);
+    }
+    private void setupStories(){
+        stories=new StoryAudio(this,attrs,new StoryAudio.Host(){
+            public MediaDataSource stream(JSONObject t)throws java.io.IOException{
+                if(trip!=null)throw new java.io.IOException();
+                return cache.preview(t,sub,store.address,store.token);
+            }
+            public float volume(JSONObject t){
+                float db=trip!=null?(float)t.optDouble("gainDb",0):energy.gainDb(t.optString("id"));
+                return Math.min(.95f,.72f*RadioMix.linear(RadioMix.music(db)));
+            }
+            public boolean audible(){
+                return !dead&&view!=null&&view.active()&&storyFocus!=null&&!wantsPlay&&!casting()&&!universalForeground;
+            }
+            public void result(String key,String status,String id){
+                if(!key.equals(storyRequest))return;
+                if("interrupted".equals(status)){interruptStory();return;}
+                storyResult(key,status,id);
+            }
+        });
+    }
+    private void pauseStory(){
+        storyRequest=null;
+        if(stories!=null)stories.stop();
+        if(storyFocus!=null){
+            AudioFocusRequest old=storyFocus;storyFocus=null;
+            manager.abandonAudioFocusRequest(old);
+        }
+    }
+    // Una orden de los auriculares, un temporizador o una llamada anulan la
+    // reanudación. Solo el cierre normal puede devolver el control a la cola.
+    private void interruptStory(){
+        if(storyRequest==null&&storyFocus==null&&storyReturn==null)return;
+        if(storyRequest!=null)storyResult(storyRequest,"interrupted","");
+        storyReturn=null;pauseStory();
+    }
+    private boolean requestStoryFocus(){
+        if(storyFocus!=null)return true;
+        class Request implements AudioManager.OnAudioFocusChangeListener {
+            final AudioFocusRequest focus=new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                .setAudioAttributes(attrs).setWillPauseWhenDucked(true).setOnAudioFocusChangeListener(this,ui).build();
+            public void onAudioFocusChange(int change){
+                if(change<0&&focus==storyFocus)interruptStory();
+            }
+        }
+        AudioFocusRequest focus=new Request().focus;
+        if(manager.requestAudioFocus(focus)!=AudioManager.AUDIOFOCUS_REQUEST_GRANTED)return false;
+        storyFocus=focus;
+        return true;
+    }
+    void storyCommand(MainActivity owner,JSONObject cmd){
+        if(dead||!ready||view!=owner)return;
+        String op=cmd.optString("op");
+        if("close".equals(op)){
+            pauseStory();
+            JSONObject previous=storyReturn;storyReturn=null;
+            if(previous!=null&&previous==current()&&!wantsPlay&&!casting()&&!universalForeground&&owner.active())play();
+            return;
+        }
+        if("pause".equals(op)){pauseStory();return;}
+        if(!"play".equals(op))return;
+        String key=cmd.optString("request");
+        if(!owner.active()){interruptStory();storyResult(key,"interrupted","");return;}
+        if(casting()||universalForeground||shouldResume||previewFocus||dj.previewPending()){
+            interruptStory();storyResult(key,"busy","");return;
+        }
+        if(wantsPlay){
+            pause(false);
+            storyReturn=current();
+        }
+        storyRequest=key;
+        if(!requestStoryFocus()){interruptStory();return;}
+        ArrayList<JSONObject> picks=new ArrayList<>();
+        JSONArray ids=cmd.optJSONArray("ids");
+        Map<String,JSONObject> tracks=playbackTracks();
+        for(int i=0;ids!=null&&i<Math.min(8,ids.length());i++){
+            JSONObject row=tracks.get(ids.optString(i));
+            if(row!=null&&!picks.contains(row))picks.add(row);
+        }
+        stories.play(key,picks,cmd.optInt("part"),cmd.optInt("elapsed"),cmd.optInt("duration",8000));
+    }
+    private JSONObject station;
+    private final ExecutorService stationIO=new ThreadPoolExecutor(0,1,30L,TimeUnit.SECONDS,new LinkedBlockingQueue<Runnable>());
+    private Future<?> stationSearch;
+    private void startStation(JSONObject cmd){
+        if(trip!=null||universalForeground||casting()){msg("Sal de la sesión o de Cast para escuchar una emisora.");return;}
+        String link=cmd.optString("url"),name=cmd.optString("name").trim();
+        if(!WebStations.valid(link)){msg("Usa el enlace HTTPS de la emisión.");return;}
+        pause(false);releasePlayer();dj.discardAhead();music.clear();gate++;planVersion++;art=null;coverGeneration++;
+        station=new JSONObject();put(station,"title",name.isEmpty()?"Radio en directo":name);
+        put(station,"info",cmd.optString("info"));
+        put(station,"artist","En directo");put(station,"src","station");put(station,"id","station");put(station,"url",link);
+        meta();play();status();
+    }
+    private void stopStation(){
+        if(station==null)return;
+        pause(false);releasePlayer();getArt(current());meta();status();
+    }
+    private void failedStation(MediaPlayer mp){
+        if(mp!=player||station==null)return;
+        stopStation();msg("Se interrumpió la emisión. Comprueba el enlace o el formato de la emisora.");
+    }
+    private void openStation(){
+        if(player!=null)return;
+        MediaPlayer mp=player=new MediaPlayer();
+        mp.setOnErrorListener((m,what,extra)->{failedStation(m);return true;});
+        mp.setOnCompletionListener(this::failedStation);
+        mp.setOnPreparedListener(m->{
+            if(player!=m||station==null||!wantsPlay)return;
+            try{m.start();prepared=started=true;meta();status();}catch(RuntimeException e){failedStation(m);}
+        });
+        try{
+            mp.setWakeMode(this,PowerManager.PARTIAL_WAKE_LOCK);
+            mp.setAudioAttributes(attrs);
+            mp.setDataSource(station.getString("url"));mp.prepareAsync();status();
+            ui.postDelayed(()->{if(player==mp&&!prepared)failedStation(mp);},25000);
+        }catch(Exception e){failedStation(mp);}
+    }
+    private void meter(){
+        boolean audible=ready&&!dead&&wantsPlay&&station==null&&outputReady()&&!waitingForVoice()&&castVoice==null&&!vinyl.held();
+        if(audible&&!directCast())try{audible=player!=null&&player.isPlaying();}catch(RuntimeException e){audible=false;}
+        if(!audible){listening.pause();return;}
+        JSONObject song=current();
+        if(song!=null)listening.sample(song,position,overrides.get(song.optString("id")));
+    }
+    private final WriterDesk writerDesk=new WriterDesk(this::privateNote);
     private boolean readingLyrics;
     private PulseIndex energy;
     private Sound sound=new Sound();
@@ -218,6 +354,10 @@ public final class RadioService extends Service implements RadioDJ.Listener {
     }
     private void updateVolume(){
         if(player==null || !prepared)return;
+        if(station!=null){
+            try{float v=duck?.24f:1f;player.setVolume(v,v);}catch(IllegalStateException ignored){}
+            return;
+        }
         if(!level.set(player,gainDb+amp.gain(),volume*cross.outgoing,amp.left,amp.right) && !levelWarning){
             levelWarning=true;
             msg("Esta salida solo permite bajar el volumen de las canciones más fuertes.");
@@ -227,6 +367,7 @@ public final class RadioService extends Service implements RadioDJ.Listener {
      * al nivel elegido. El fundido de entrada y la envolvente del DJ siguen
      * teniendo su propio reloj. */
     private void adjustGain(){
+        if(station!=null)return;
         if(!prepared || player==null)return;
         float target=desiredGain();
         if(target==targetDb)return;
@@ -353,6 +494,7 @@ public final class RadioService extends Service implements RadioDJ.Listener {
         }
     }
     private void applySound(){
+        if(station!=null)return;
         if(!prepared || player==null)return;
         equalize(player,sound);
         if(!wantsPlay || !started || waitingForVoice() || cross.returning || !player.isPlaying())return;
@@ -768,7 +910,7 @@ public final class RadioService extends Service implements RadioDJ.Listener {
     public final class Local extends Binder {RadioService service(){return RadioService.this;}}
     @Override public IBinder onBind(Intent intent){return new Local();}
     @Override public void onCreate(){
-        super.onCreate();
+        super.onCreate();listening=new ListeningLog(this);
         store=new CollectionStore(this);readLikes();
         amp=AmpSettings.read(store.options);
         // La opción retirada solo se migra si ya se concedieron las notificaciones.
@@ -810,7 +952,7 @@ public final class RadioService extends Service implements RadioDJ.Listener {
         setupTrips();
         chip=new LivePlay(this);refreshLook();
         catalog=new Catalog(this);dj=new RadioDJ(this,this,piper);configureDJ();
-        manager=getSystemService(AudioManager.class);
+        manager=getSystemService(AudioManager.class);setupStories();
         universal=new UniversalDJ(this,piper,new UniversalDJ.Host(){
             public boolean begin(String name){return beginUniversal(name);}
             public void end(){
@@ -1007,8 +1149,18 @@ public final class RadioService extends Service implements RadioDJ.Listener {
         if(!ready || dead || view!=a || universal==null)return;
         universal.command(op,id);
     }
-    void hidden(MainActivity a){if(view==a && universal!=null)universal.hidden();}
-    void detach(MainActivity a){if(view==a){hidden(a);universal.command("close","");view=null;ampVisible=false;spectrum.clear();vinyl.finish(0,0);vinyl.clear();readingLyrics=false;lyrics.cancelRead();}}
+    void hidden(MainActivity a){
+        if(view!=a)return;
+        interruptStory();
+        if(listening!=null)listening.checkpoint();
+        if(universal!=null)universal.hidden();
+    }
+    @Override public void onTaskRemoved(Intent rootIntent){
+        interruptStory();
+        if(listening!=null)listening.checkpoint();
+        super.onTaskRemoved(rootIntent);
+    }
+    void detach(MainActivity a){if(view==a){writerDesk.cancelAll();hidden(a);universal.command("close","");view=null;ampVisible=false;spectrum.clear();vinyl.finish(0,0);vinyl.clear();readingLyrics=false;lyrics.cancelRead();}}
     private void emit(String event,Object val){if(view!=null)view.emit(event,val);}
     private void msg(String text){emit("msg",text);}
     private void hello(){
@@ -1088,6 +1240,7 @@ public final class RadioService extends Service implements RadioDJ.Listener {
     }
     /** Solo metadatos de la cola efectiva. El planificador produce una única voz. */
     private void planDJ(){
+        if(station!=null)return;
         if(directCast()&&!cast.dj()){priority();warmCache();return;}
         JSONArray path=new JSONArray();
         if(!queue.isEmpty() && stopAfter!=1){
@@ -1103,6 +1256,7 @@ public final class RadioService extends Service implements RadioDJ.Listener {
         warmMusic();
     }
     private void warmCache(){
+        if(station!=null)return;
         cache.plan(trip!=null?0:store.options.optInt("streamCache",4),wantsPlay,queue,index,
             repeat,stopAfter,blocks,store.tracks,sub,store.address,store.token);
     }
@@ -1118,6 +1272,7 @@ public final class RadioService extends Service implements RadioDJ.Listener {
         return i<0?null:playbackTracks().get(queue.get(i));
     }
     private void warmMusic(){
+        if(station!=null)return;
         warmCache();
         if(directCast())return;
         cross.arm(wantsPlay?followingTrack():null);
@@ -1126,7 +1281,11 @@ public final class RadioService extends Service implements RadioDJ.Listener {
         if(!ready || dead)return;
         lyrics.priority(queue,index);
         JSONObject s=new JSONObject();put(s,"index",index);put(s,"id",queue.get(index));put(s,"playing",wantsPlay);
-        put(s,"djTrack",castVoice!=null);
+        if(station!=null){
+            put(s,"stationUrl",station.optString("url"));
+            put(s,"stationInfo",station.optString("info"));
+        }
+        put(s,"station",station==null?"":station.optString("title"));put(s,"djTrack",castVoice!=null);
         put(s,"djTitle",castVoice==null?"":castVoice.title);
         put(s,"djArtist",castVoice==null?"":castVoice.artist);
         put(s,"loading",wantsPlay && !outputReady());put(s,"position",displayPosition());put(s,"duration",displayDuration());put(s,"speech",speech);put(s,"studio",dj.studio());put(s,"preview",dj.previewPending());put(s,"lara",dj.laraSample());
@@ -1139,7 +1298,7 @@ public final class RadioService extends Service implements RadioDJ.Listener {
         refreshPanel();put(s,"stopAfter",stopAfter);put(s,"live",live);put(s,"sleep",sleepAt==0?0:Math.max(0,sleepAt-SystemClock.elapsedRealtime()));emit("state",s);
     }
     private boolean showingSpectrum(){
-        return ampVisible && amp!=AmpSettings.BYPASS && !dead && ready && view!=null && view.active()
+        return station==null && ampVisible && amp!=AmpSettings.BYPASS && !dead && ready && view!=null && view.active()
                 && wantsPlay && prepared && started && !waitingForVoice() && !casting();
     }
     private void refreshSpectrum(){
@@ -1151,7 +1310,7 @@ public final class RadioService extends Service implements RadioDJ.Listener {
     final Runnable tick=new Runnable(){
         public void run(){
             if(dead || universalForeground)return;
-            if(wantsPlay && (cast.radio()?prepared:outputReady()) && !waitingForVoice() && !vinyl.held()){
+            if(station==null && wantsPlay && (cast.radio()?prepared:outputReady()) && !waitingForVoice() && !vinyl.held()){
                 if(directCast())castPosition(cast.position());
                 else{
                     try{position=player.getCurrentPosition();}catch(Exception ignored){}
@@ -1165,7 +1324,8 @@ public final class RadioService extends Service implements RadioDJ.Listener {
                 if(now-lastSave>10000){lastSave=now;savePosition(position);}
                 if(view!=null && view.active())emit("tick",displayPosition());
             }
-            if(!casting() && (vinyl.held() || wantsPlay && prepared && vinyl.enabled()))vinyl.refresh();
+            meter();
+            if(station==null && !casting() && (vinyl.held() || wantsPlay && prepared && vinyl.enabled()))vinyl.refresh();
             if(ampVisible)refreshSpectrum();
             if(sleepAt>0 && SystemClock.elapsedRealtime()>=sleepAt){sleepAt=0;pause(false);msg("Temporizador finalizado.");}
             if(wantsPlay && (chip.unified() || store.options.optBoolean("chip")))updateChip(false);
@@ -1228,7 +1388,7 @@ public final class RadioService extends Service implements RadioDJ.Listener {
             float oldGain=volume,oldDb=gainDb;
             player=null;stream=null;level=new SessionGain();sound=new Sound();
             releasePlayer();
-            player=incoming.player;stream=incoming.stream;
+            listening.end();player=incoming.player;stream=incoming.stream;
             index=i;position=0;duration=readDuration(player);
             prepared=true;started=false;errors=0;art=null;repeating=false;planVersion++;
             gainDb=targetDb=desiredGain();updateVolume();
@@ -1339,6 +1499,7 @@ public final class RadioService extends Service implements RadioDJ.Listener {
         return wait<200;
     }
     @Override public void onHold(boolean value,String label){
+        if(station!=null)return;
         final int request=++gate;
         final boolean mixed=overlap;
         cancelIntro();
@@ -1404,7 +1565,8 @@ public final class RadioService extends Service implements RadioDJ.Listener {
             .setActiveQueueItemId(sourceBrowser==null?-1:sourceBrowser.active())
             .addCustomAction("like",liked()?"Quitar de favoritas":"Añadir a favoritas",liked()?R.drawable.panel_liked:R.drawable.panel_like)
             .addCustomAction("shuffle",shuffle?"Desactivar mezcla":"Mezclar",R.drawable.panel_shuffle);
-        if(carCanSpeak())controls.addCustomAction("ondia.speak","Habla ahora",R.drawable.wave);
+        if(station!=null)controls=new PlaybackState.Builder().setActions(PlaybackState.ACTION_PLAY|PlaybackState.ACTION_PAUSE|PlaybackState.ACTION_PLAY_PAUSE|PlaybackState.ACTION_STOP);
+        if(station==null&&carCanSpeak())controls.addCustomAction("ondia.speak","Habla ahora",R.drawable.wave);
         session.setPlaybackState(controls.setState(state,displayPosition(),wantsPlay && outputReady() && !waitingForVoice()?(directCast()?1f:sound.speed()):0f).build());
         if(foreground)publishNotification();
         state();updateChip(true);
@@ -1413,7 +1575,7 @@ public final class RadioService extends Service implements RadioDJ.Listener {
         return PendingIntent.getService(this,0,new Intent(this,RadioService.class).setAction(s),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
     }
     private Notification notification(){
-        if(chip.standalone())try{
+        if(station==null&&chip.standalone())try{
             Notification card=chip.player(wantsPlay,dj.holding(),!outputReady(),displayTrack(),block(),
                     displayPosition(),displayDuration(),directCast()?1f:sound.speed(),art,playerIntent());
             if(card!=null)return card;
@@ -1437,8 +1599,10 @@ public final class RadioService extends Service implements RadioDJ.Listener {
         PendingIntent open=playerIntent();
         Notification.Builder b=new Notification.Builder(this,CHANNEL).setSmallIcon(chip.symbol()).setColor(chip.tint()).setLargeIcon(art).setContentTitle(t==null?"Ondia":t.optString("title"))
             .setContentText(castVoice!=null?castVoice.artist:dj.holding()?"Ondia  ·  DJ":t==null?"":t.optString("artist")).setContentIntent(open).setCategory(Notification.CATEGORY_TRANSPORT)
-            .setOngoing(wantsPlay).setOnlyAlertOnce(true).setShowWhen(false)
-            .addAction(liked()?R.drawable.panel_liked:R.drawable.panel_like,liked()?"Quitar de favoritas":"Añadir a favoritas",action("like"))
+            .setOngoing(wantsPlay).setOnlyAlertOnce(true).setShowWhen(false);
+        if(station!=null)b.addAction(wantsPlay?android.R.drawable.ic_media_pause:android.R.drawable.ic_media_play,wantsPlay?"Pausa":"Sintonizar",action("toggle"))
+            .setStyle(new Notification.MediaStyle().setMediaSession(session.getSessionToken()).setShowActionsInCompactView(0));
+        else b.addAction(liked()?R.drawable.panel_liked:R.drawable.panel_like,liked()?"Quitar de favoritas":"Añadir a favoritas",action("like"))
             .addAction(android.R.drawable.ic_media_previous,"Anterior",action("prev"))
             .addAction(wantsPlay?android.R.drawable.ic_media_pause:android.R.drawable.ic_media_play,wantsPlay?"Pausa":"Reproducir",action("toggle"))
             .addAction(android.R.drawable.ic_media_next,"Siguiente",action("next"))
@@ -1451,7 +1615,7 @@ public final class RadioService extends Service implements RadioDJ.Listener {
     private void meta(){
         JSONObject t=displayTrack();if(t==null)return;
         MediaMetadata.Builder b=new MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_MEDIA_ID,
-            sourceBrowser==null?t.optString("id"):sourceBrowser.currentKey())
+            station!=null||sourceBrowser==null?t.optString("id"):sourceBrowser.currentKey())
             .putString(MediaMetadata.METADATA_KEY_TITLE,t.optString("title"))
             .putString(MediaMetadata.METADATA_KEY_ARTIST,t.optString("artist")).putString(MediaMetadata.METADATA_KEY_ALBUM,t.optString("album"))
             .putString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE,t.optString("title"))
@@ -1537,6 +1701,8 @@ public final class RadioService extends Service implements RadioDJ.Listener {
         else{refreshPanel();refreshArtworkNotice();}
     }
     private void releasePlayer(){
+        interruptStory();
+        listening.pause();station=null;
         if(directCast()){
             if(cast.dj()){
                 if(dj.holding())dj.stop();
@@ -1572,7 +1738,7 @@ public final class RadioService extends Service implements RadioDJ.Listener {
         long launch;
         final Runnable timeout=()->finish(0,0);
         final Runnable easing=this::ease;
-        boolean enabled(){return "surco".equals(store.options.optString("skinId"));}
+        boolean enabled(){return station==null && "surco".equals(store.options.optString("skinId"));}
         boolean showing(){return enabled()&&view!=null&&view.active();}
         boolean held(){return captured!=null;}
         void warm(boolean direct){
@@ -1672,7 +1838,7 @@ public final class RadioService extends Service implements RadioDJ.Listener {
 
     private void watch(MediaPlayer mp){
         mp.setWakeMode(this,PowerManager.PARTIAL_WAKE_LOCK);
-        mp.setOnCompletionListener(p->{if(player==p && wantsPlay)advance(true);});
+        mp.setOnCompletionListener(p->{if(player==p && wantsPlay){listening.tail(duration);advance(true);}});
         mp.setOnErrorListener((p,what,extra)->{if(p==player)failed();return true;});
         mp.setOnPreparedListener(this::trackReady);
     }
@@ -1715,7 +1881,7 @@ public final class RadioService extends Service implements RadioDJ.Listener {
         private final Runnable fader=this::blend;
         private final Runnable restore=this::relax;
 
-        boolean enabled(){return !directCast()&&store.options.optBoolean("beatMix",false);}
+        boolean enabled(){return station==null&&!directCast()&&store.options.optBoolean("beatMix",false);}
         private int seconds(){return BeatMix.seconds(store.options.optInt("mixSeconds",8));}
         private boolean wide(){return store.options.optBoolean("wideMix",true);}
         private int limit(){return BeatMix.percent(store.options.optInt("mixLimit",8));}
@@ -1898,7 +2064,7 @@ public final class RadioService extends Service implements RadioDJ.Listener {
             fx=null;gain=null;
             float base=normal;
             releasePlayer();
-            player=incoming;stream=next.stream;sound=nextFx;level=nextGain;
+            listening.end();player=incoming;stream=next.stream;sound=nextFx;level=nextGain;
             index=i;position=pos;duration=ms;prepared=started=true;
             errors=0;art=null;repeating=false;planVersion++;
             gainDb=targetDb=desiredGain();volume=envelope();updateVolume();
@@ -2025,6 +2191,7 @@ public final class RadioService extends Service implements RadioDJ.Listener {
     private final class CastHost implements CastPlayback.Host {
         public void changed(JSONObject data){if(!dead){syncCastControls(data);emit("cast",data);}}
         public void connected(){
+            interruptStory();
             if(dead||!ready||current()==null){cast.stop();return;}
             if(cast.radio() && air!=null){startRadioStream();return;}
             // Al restablecer la red seguimos en el mismo segmento. Conservar
@@ -2077,7 +2244,9 @@ public final class RadioService extends Service implements RadioDJ.Listener {
             }
         }
         public void voiceUnavailable(){
-            if(!dead)msg("El receptor no admite esta voz. Continúa la canción.");
+            if(dead||!cast.dj()||castVoice==null)return;
+            msg("Cast no ha podido reproducir la voz. Se omite esta intervención.");
+            endCastVoice(false);
         }
         public void finished(){
             if(dead||!directCast())return;
@@ -2127,9 +2296,9 @@ public final class RadioService extends Service implements RadioDJ.Listener {
     }
     private CastVoice castVoice;
     private boolean directDJ,castMusicRunning;
-    private JSONObject displayTrack(){return castVoice==null?current():castVoice.display;}
-    private int displayPosition(){return castVoice==null?position:castVoice.cursor;}
-    private int displayDuration(){return castVoice==null?duration:castVoice.length;}
+    private JSONObject displayTrack(){if(station!=null)return station;return castVoice==null?current():castVoice.display;}
+    private int displayPosition(){if(station!=null)return 0;return castVoice==null?position:castVoice.cursor;}
+    private int displayDuration(){if(station!=null)return 0;return castVoice==null?duration:castVoice.length;}
     private void castPosition(int ms){
         if(castVoice==null)position=ms;
         else castVoice.cursor=ms;
@@ -2171,6 +2340,7 @@ public final class RadioService extends Service implements RadioDJ.Listener {
                 JSONObject item=djItem(index,repeating);repeating=false;
                 dj.onTrack(lastTrack,item,next(),lastTrack==null,position);
                 lastTrack=item;planDJ();
+                if(cast.hasTrack()){status();return;}
             }else if(wantsPlay&&!dj.holding())dj.resume();
             // onTrack puede haber entregado una voz de inmediato o iniciado
             // la lectura breve de un clip almacenado en el viaje.
@@ -2197,7 +2367,7 @@ public final class RadioService extends Service implements RadioDJ.Listener {
         try{
             int fadeMs=position==0?Math.min(5,Math.max(0,store.options.optInt("fadeIn",0)))*1000:0;
             ++fadeVersion;volume=fadeMs>0?0:envelope();
-            updateVolume();player.start();errors=0;
+            updateVolume();player.start();errors=0;meter();
             applySound();
             if(fadeMs>0)fade(fadeMs);
             dj.musicStarted(position);warmMusic();status();
@@ -2235,6 +2405,7 @@ public final class RadioService extends Service implements RadioDJ.Listener {
     };
     private void play(){
         if(!ready || dead)return;
+        interruptStory();
         if(universalForeground)universal.localPlayback();
         vinyl.reset();
         ui.removeCallbacks(demote);shouldResume=false;
@@ -2268,9 +2439,12 @@ public final class RadioService extends Service implements RadioDJ.Listener {
             return;
         }
         if(manager.requestAudioFocus(focus)!=AudioManager.AUDIOFOCUS_REQUEST_GRANTED){pause(false);msg("Otra aplicación está usando el audio.");return;}
+        if(station!=null){openStation();return;}
         if(player==null)prepare();else if(prepared)startAudio();else status();
     }
     private void pause(boolean transientLoss){
+        interruptStory();
+        if(station!=null&&player!=null){MediaPlayer old=player;player=null;prepared=started=false;old.release();}
         vinyl.clear();
         if(!ready)return;
         if(air!=null)air.running(false);
@@ -2278,6 +2452,7 @@ public final class RadioService extends Service implements RadioDJ.Listener {
         castMusicRunning=false;
         wantsPlay=false;warmCache();shouldResume=transientLoss;duck=false;previewFocus=false;planVersion++;
         if(player!=null && prepared)try{if(player.isPlaying())player.pause();position=player.getCurrentPosition();}catch(Exception ignored){}
+        listening.tail(position);listening.pause();
         cross.cancel();
         if(!(cast.dj() && dj.holding()))dj.stop();
         dj.duck(false);music.clear();bed.stop();fade();savePosition(position);
@@ -2298,7 +2473,7 @@ public final class RadioService extends Service implements RadioDJ.Listener {
     private void switchTo(int i){switchTo(i,false);}
     private void switchTo(int i,boolean loop){
         if(i<0 || i>=queue.size())return;
-        planVersion++;repeating=loop;dj.stop();gate++;bed.stop();releasePlayer();index=i;position=0;duration=current().optInt("duration");art=null;
+        listening.end();planVersion++;repeating=loop;dj.stop();gate++;bed.stop();releasePlayer();index=i;position=0;duration=current().optInt("duration");art=null;
         if(!loop)extendSession();
         savePosition(0);saveQueue();play();
     }
@@ -2319,6 +2494,9 @@ public final class RadioService extends Service implements RadioDJ.Listener {
         if(!cross.adopt())switchTo((index+1)%queue.size());
     }
     private void seek(int ms){
+        interruptStory();
+        if(station!=null)return;
+        listening.pause();
         if(!ready)return;
         if(vinyl.held())vinyl.finish(0,0);
         vinyl.reset();
@@ -2354,7 +2532,7 @@ public final class RadioService extends Service implements RadioDJ.Listener {
                 case "prev":previous();break;
                 case "next":advance(false);break;
                 case "toggle":if(wantsPlay)pause(false);else play();break;
-                case "pause":if(wantsPlay)pause(false);break;
+                case "pause":if(wantsPlay)pause(false);else interruptStory();break;
                 case "play":if(!wantsPlay)play();break;
                 case "like":case "shuffle":control(intent.getAction(),0);break;
                 case "close":if(!wantsPlay)stopRadio();break;
@@ -2363,6 +2541,8 @@ public final class RadioService extends Service implements RadioDJ.Listener {
         return START_NOT_STICKY;
     }
     @Override public void onDestroy(){
+        pauseStory();if(stories!=null)stories.release();storyReturn=null;
+        writerDesk.close();listening.finish();
         if(universal!=null)universal.release();
         if(directCast()&&cast.hasTrack())castPosition(cast.position());
         if(air!=null)air.close();
@@ -2371,7 +2551,7 @@ public final class RadioService extends Service implements RadioDJ.Listener {
         dead=true;spectrum.close();vinyl.audio.close();if(trips!=null)trips.release();if(testing!=null && !subSaving)testing.cancel();if(sub!=null)sub.cancel();
         studio=null;OmniVoice.close();cancelElevenCatalog();apiKeys.clear();keysIO.shutdown();voicesIO.shutdownNow();elevenIO.shutdownNow();ui.removeCallbacksAndMessages(null);if(!restoring)savePosition(position);
         unregisterReceiver(unplug);dj.release();piper.close();lyrics.close();energy.close();beats.close();cache.close();chip.close();playerPanel=null;bed.release();music.close();releasePlayer();manager.abandonAudioFocusRequest(focus);
-        voiceSearch.shutdownNow();session.release();storageIO.shutdownNow();io.shutdownNow();artwork.shutdownNow();view=null;super.onDestroy();
+        voiceSearch.shutdownNow();stationIO.shutdownNow();session.release();storageIO.shutdownNow();io.shutdownNow();artwork.shutdownNow();view=null;super.onDestroy();
     }
     void cancelLara(){if(dj!=null && !dead)dj.cancelLara();}
     void refreshVoices(){if(dj!=null)dj.refreshVoices();}
@@ -2524,6 +2704,30 @@ public final class RadioService extends Service implements RadioDJ.Listener {
     void handle(JSONObject cmd) throws Exception {
         if(!ready)return;
         String action=cmd.getString("action"),id=cmd.optString("id");
+        if("listeningStats".equals(action)){meter();listening.query(cmd,data->emit("listeningStats",data));return;}
+        if("stationCountries".equals(action)){
+            stationIO.submit(()->{
+                JSONObject names=WebStations.countries();
+                ui.post(()->{if(!dead)emit("stationCountries",names);});
+            });return;
+        }
+        if("stationSearch".equals(action)){
+            if(stationSearch!=null)stationSearch.cancel(true);
+            stationSearch=stationIO.submit(()->{
+                JSONObject data=WebStations.search(cmd);
+                if(Thread.currentThread().isInterrupted())return;
+                ui.post(()->{if(!dead)emit("stationResult",data);});
+            });return;
+        }
+        if("stationPlay".equals(action)){if(cast.waiting()){msg("Espera a que termine la conexión a Cast.");return;}startStation(cmd);return;}
+        if("stationStop".equals(action)){stopStation();return;}
+        if(station!=null){
+            if(action.matches("castConnect|play|jump|next|prev|tripStart|startBlocks"))stopStation();
+            else if(action.matches("seek|skipTime|request|preview|sampleHD|vinyl|measureTempo|shuffle|repeat")){msg("Vuelve a tu música para usar esta opción.");return;}
+        }
+        if("djList".equals(action)||"translateLyrics".equals(action)||"writerCancel".equals(action)){
+            writerDesk.request(cmd,djSettings(),store.tracks,overrides,store.shelves.optJSONObject("tags"),current(),lyrics,data->emit("writerResult",data));return;
+        }
         if("storage".equals(action)||"clearStreams".equals(action)){
             measureStorage("clearStreams".equals(action));return;
         }
@@ -2793,7 +2997,7 @@ public final class RadioService extends Service implements RadioDJ.Listener {
                 if(mixChanged||trip!=null){adjustGain();state();}
                 if(soundChanged){
                     speedWarning=toneWarning=false;applySound();
-                    if(prepared && wantsPlay && !waitingForVoice()){try{position=player.getCurrentPosition();}catch(Exception ignored){}dj.syncPosition(position);}
+                    if(station==null && prepared && wantsPlay && !waitingForVoice()){try{position=player.getCurrentPosition();}catch(Exception ignored){}dj.syncPosition(position);}
                     status();
                 }
                 if(bedChanged)fade();break;
@@ -2941,7 +3145,7 @@ public final class RadioService extends Service implements RadioDJ.Listener {
         if(!all.containsKey(active)){
             pause(false);releasePlayer();position=0;art=null;lastTrack=null;savePosition(0);
         }
-        store.tracks=all;invalidateCar();
+        writerDesk.cancelAll();store.tracks=all;invalidateCar();
         int previous=queue.size();
         index=order.retain(queue,index,all.keySet());
         if(queue.size()!=previous)clearBlocks();
@@ -2965,9 +3169,9 @@ public final class RadioService extends Service implements RadioDJ.Listener {
         if("device".equals(replace)||"append".equals(replace)){
             try{
                 if(!BackupPlan.relink(this,store,all).isEmpty()){
-                    readLikes();overrides.clear();readPresets();
+                    writerDesk.cancelAll();readLikes();overrides.clear();readPresets();
                     if(!wantsPlay&&player==null){
-                        store.tracks=all;queue.clear();original.clear();order.clear();
+                        writerDesk.cancelAll();store.tracks=all;queue.clear();original.clear();order.clear();
                         blocks=new JSONObject();playlist="";loadQueue(all);
                         art=null;lastTrack=null;meta();status();
                     }
@@ -3061,13 +3265,20 @@ public final class RadioService extends Service implements RadioDJ.Listener {
             throw new BackupPlan.Failure("Espera a que termine la instalación del modelo de voz.");
         if(restore && casting())throw new BackupPlan.Failure("Desconecta Cast antes de restaurar la copia.");
     }
-    byte[] exportBackup(char[] password) throws Exception {
+    byte[] exportBackup(char[] password,boolean includeHistory) throws Exception {
         BackupPlan.Snapshot snapshot=backupMain(()->{
             checkBackup(false);saveAmp.run();
+            if(includeHistory)listening.checkpoint();
             if(trip==null){store.saveQueue(queueSnapshot());store.savePosition(position);}
             else savePosition(position);
             return new BackupPlan.Snapshot(store);
         });
+        if(includeHistory){
+            try{snapshot.listening=listening.snapshot();}
+            catch(Exception unavailable){
+                throw new BackupPlan.Failure("No se pudo copiar todo el historial. Reintenta o desmarca Incluir historial de escucha.");
+            }
+        }
         return BackupPlan.export(getApplicationContext(),snapshot,password);
     }
     BackupPlan inspectBackup(byte[] encrypted,char[] password) throws Exception {
@@ -3095,6 +3306,12 @@ public final class RadioService extends Service implements RadioDJ.Listener {
             });
             throw e;
         }
+        // El historial se combina únicamente tras confirmar la copia y guardar el catálogo.
+        boolean historyFailed=false;
+        if(plan.listening.length()>0){
+            try{listening.merge(plan.listening);}
+            catch(Exception e){historyFailed=true;}
+        }
         backupMain(()->{
             if(dead)return null;
             if(sub!=null)sub.cancel();
@@ -3102,7 +3319,7 @@ public final class RadioService extends Service implements RadioDJ.Listener {
             studio=result.studio;studioFailed=false;studioNote="";studioRows=new JSONArray();
             sub=result.sub;subError=false;subMessage="";subCount=0;
             if(sub!=null)for(JSONObject t:store.tracks.values())if(sub.matches(t))subCount++;
-            readLikes();overrides.clear();readPresets();retention(store.options);
+            writerDesk.cancelAll();readLikes();overrides.clear();readPresets();retention(store.options);
             if(!result.mode.isEmpty())chip.mode(result.mode);
             JSONObject sync=new JSONObject();put(sync,"mode",result.sync);
             lyrics.configure(sync);lyrics.library(store.tracks,store.address,store.token);
@@ -3124,5 +3341,6 @@ public final class RadioService extends Service implements RadioDJ.Listener {
             if(playerPanel!=null&&current()!=null)getArt(current());ui.post(tick);
             return null;
         });
+        if(historyFailed)throw new BackupPlan.Failure("Se restauraron los ajustes y la biblioteca, pero no se pudo añadir el historial de la copia. El historial local se conserva. Puedes repetir la importación.");
     }
 }

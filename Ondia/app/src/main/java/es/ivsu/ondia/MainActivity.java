@@ -9,6 +9,7 @@ import android.os.*;
 import android.view.*;
 import android.webkit.*;
 import android.widget.EditText;
+import android.widget.CheckBox;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -127,8 +128,8 @@ public final class MainActivity extends Activity implements ServiceConnection {
                             RadioService srv=service;
                             byte[] data=srv==null?null:srv.cover(key.substring(5));
                             if(data!=null) return new WebResourceResponse("image/jpeg",null,new ByteArrayInputStream(data));
-                        } else if(key.matches("/(wide\\.js|wide(-player|-library|-dialog)?\\.css|tempo\\.js|amp\\.css|amp-shell\\.css|amp-pill\\.css|amp\\.js|index\\.html|app\\.js|styles\\.css|lyrics\\.css|lyrics\\.js|personal\\.css|layout\\.css|skins\\.css|scenes\\.css|scenes\\.js|gestures\\.css|gestures\\.js|world\\.css|Elder\\.ttf|Volt\\.ttf|Sora\\.ttf|Chip\\.ttf|Cloud\\.ttf|editions\\.css|press\\.js|wings\\.js|sleeves\\.js|sleeves\\.css|Billb\\.ttf|Billr\\.ttf|Cinemab\\.ttf|Cinemar\\.ttf|Foliob\\.ttf|Folioi\\.ttf|Folior\\.ttf|Panelr\\.ttf|Stationb\\.ttf|air\\.css|air\\.js|collections\\.css|desk\\.css|fitting\\.css|frame\\.css|identity\\.css|vinyl\\.js|vinyl\\.css|roller\\.css|roller\\.js|titles\\.css|titles\\.js|dm\\.ttf|demo/covers\\.png)")) {
-                            String type=key.endsWith("css")?"text/css":key.endsWith("js")?"application/javascript":key.endsWith("ttf")?"font/ttf":key.endsWith("webp")?"image/webp":key.endsWith("png")?"image/png":"text/html";
+                        } else if(key.matches("/((ediciones24|classicwheel|collection24|listening24)\\.(js|css)|booth/groove\\.mp3|wide\\.js|wide(-player|-library|-dialog)?\\.css|tempo\\.js|amp\\.css|amp-shell\\.css|amp-pill\\.css|amp\\.js|index\\.html|app\\.js|styles\\.css|lyrics\\.css|lyrics\\.js|personal\\.css|layout\\.css|skins\\.css|scenes\\.css|scenes\\.js|gestures\\.css|gestures\\.js|world\\.css|Elder\\.ttf|Volt\\.ttf|Sora\\.ttf|Chip\\.ttf|Cloud\\.ttf|editions\\.css|press\\.js|wings\\.js|sleeves\\.js|sleeves\\.css|Billb\\.ttf|Billr\\.ttf|Cinemab\\.ttf|Cinemar\\.ttf|Foliob\\.ttf|Folioi\\.ttf|Folior\\.ttf|Panelr\\.ttf|Stationb\\.ttf|air\\.css|air\\.js|collections\\.css|desk\\.css|fitting\\.css|frame\\.css|identity\\.css|vinyl\\.js|vinyl\\.css|roller\\.css|roller\\.js|titles\\.css|titles\\.js|dm\\.ttf|demo/covers\\.png)")) {
+                            String type=key.endsWith("mp3")?"audio/mpeg":key.endsWith("css")?"text/css":key.endsWith("js")?"application/javascript":key.endsWith("ttf")?"font/ttf":key.endsWith("webp")?"image/webp":key.endsWith("png")?"image/png":"text/html";
                             return new WebResourceResponse(type,type.startsWith("text") || key.endsWith("js")?"UTF-8":null,getAssets().open(key.substring(1)));
                         }
                     }
@@ -158,7 +159,7 @@ public final class MainActivity extends Activity implements ServiceConnection {
         checkPair(getIntent());
     }
     private void about(){
-        new AlertDialog.Builder(dialogContext()).setTitle("Ondia 2.1.1")
+        new AlertDialog.Builder(dialogContext()).setTitle("Ondia 2.4.3")
             .setMessage("Emisora personal para Android · es.ivsu.ondia\nMotor de audio · "+(OndiaEngine.available()?"Rust 2.0":"Compatibilidad")+"\n\nEl reproductor combina tu música local con servidores Subsonic y Ondia. Los guiones y las voces sintéticas pueden generarse en el móvil o con los servicios de IA que elijas.\n\nLetras de tu servidor Subsonic, LRCLIB, Unison y lyrics.ovh. Puedes gestionar las descargas en Ajustes → Letras sin conexión.\n\nVoces de Kokoro y Piper con sherpa-onnx. OmniVoice local opcional y Estudio de voces para conectar con el Mac o VoiceStudio. Tipografía DM Sans. Emisión MP3 con Jump3r (LAME, LGPL 2.1 o posterior).")
             .setPositiveButton("Cerrar",null).show();
     }
@@ -193,6 +194,8 @@ public final class MainActivity extends Activity implements ServiceConnection {
                 if(service==null || !ready || isDestroyed())return;
                 try{
                     JSONObject in=new JSONObject(raw);String action=in.getString("action");
+                    if("storyAudio".equals(action)){service.storyCommand(MainActivity.this,in);return;}
+                    if("shareStory".equals(action)){if(active())StoryProvider.share(MainActivity.this,in.optString("png"));return;}
                     if("universal".equals(action)){
                         String op=in.optString("op");
                         if(!active() && !"close".equals(op))return;
@@ -458,7 +461,14 @@ public final class MainActivity extends Activity implements ServiceConnection {
             EditText first=field(c,"Contraseña",exporting);
             EditText second=exporting?field(c,"Repite la contraseña",false):null;
             panel.addView(first);
-            if(second!=null)panel.addView(second);
+            CheckBox history=exporting?new CheckBox(c):null;
+            if(exporting){
+                panel.addView(second);
+                history.setText("Incluir historial de escucha y estadísticas");
+                history.setSaveEnabled(false);
+                history.setFilterTouchesWhenObscured(true);
+                panel.addView(history);
+            }
             AlertDialog d=new AlertDialog.Builder(c).setTitle(exporting?"Exportar copia":"Importar copia")
                 .setView(scroll).setNegativeButton("Cancelar",null)
                 .setPositiveButton(exporting?"Continuar":"Revisar",null).create();
@@ -478,13 +488,14 @@ public final class MainActivity extends Activity implements ServiceConnection {
                 if(owner==null){first.setError("Espera a que se conecte el reproductor.");return;}
                 char[] pw=new char[n];
                 first.getText().getChars(0,n,pw,0);
+                boolean includeHistory=exporting&&history.isChecked();
                 d.dismiss();
                 work(exporting?"Cifrando la copia…":"Abriendo la copia…",
                     exporting?"No se pudo crear la copia.":"No se pudo abrir el archivo. Elige una copia .ondia de hasta 32 MB.",()->{
                         byte[] bytes=null;
                         try{
                             if(exporting){
-                                byte[] file=owner.exportBackup(pw);
+                                byte[] file=owner.exportBackup(pw,includeHistory);
                                 return ()->{encrypted=file;choose(EXPORT);};
                             }
                             bytes=read(source);
@@ -583,7 +594,9 @@ public final class MainActivity extends Activity implements ServiceConnection {
         String js="window.receive("+JSONObject.quote(event)+","+value+")";
         web.evaluateJavascript(js.replace("\u2028","\\u2028").replace("\u2029","\\u2029"),null);
         if("state".equals(event) && !painted){
-            web.evaluateJavascript("!!document.querySelector('.radio,.page,.amp')",shown->{
+            // La vista de una emisión también es una primera pantalla válida.
+            // Solo la portada de arranque debe mantener el logo nativo.
+            web.evaluateJavascript("!!document.querySelector('#main > :not(.opening)')",shown->{
                 if(web!=null && !isDestroyed() && "true".equals(shown)){painted=true;splash.setVisibility(View.GONE);}
             });
         }

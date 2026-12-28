@@ -163,3 +163,16 @@ html[data-theme=light] #lyricView{background:radial-gradient(100% 58% at -5% 21%
   .ls-status .wait,.ly-badge .wait{animation:none}
 }
 
+
+/* El botón permanece junto a los controles de la letra en vertical y a dos columnas. */
+#lyricView .ly-bar .ly-mode{min-width:0;flex-shrink:1}
+#lyricView .ly-bar .ly-mode span,#lyricView .ly-readout{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lyricView .ly-bar [data-ly="translate"]{display:inline-flex;align-items:center;gap:6px;flex-shrink:0;min-height:44px;padding-inline:5px}
+#lyricView .ly-bar [data-ly="translate"] svg{width:20px;height:20px}
+#lyricView .ly-bar [data-ly="translate"]:focus-visible{outline:2px solid currentColor}
+#lyricView .ly-language{display:flex;align-items:center;justify-content:space-between;gap:1em;font-size:15px;font-weight:600;margin-bottom:16px}
+#lyricView .ly-language select{color:var(--text);background:var(--subtle);min-height:44px;max-width:65%;font:inherit;padding:8px 12px;border:1px solid var(--line);border-radius:8px}
+@media(max-width:370px){
+ #lyricView .ly-bar .ly-mode svg{display:none}
+ #lyricView .ly-bar [data-ly="translate"]{font-size:13px;gap:4px}
+}

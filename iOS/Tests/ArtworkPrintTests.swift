@@ -4,7 +4,9 @@ import Foundation
 
 @main
 struct ArtworkPrintTests {
-    private static let lcd: Set<Int> = [0x112f2a,0x245149,0x44735a,0x70985e,0x9fbd74,0xc3db95]
+    private static let lcd: Set<Int> = [0x151333,0x282057,0x474191,0x6666bc,0xc6b6ff,0xfef5dc,0x9e91b4,
+        0x7d2c68,0xbf3866,0xf6596b,0xff85a8,0xffc7b1,0x904537,0xe37542,0xffad48,
+        0xffdd66,0x12507b,0x248aba,0x66daf6,0x205d60,0x1ba287,0x71edc6,0x89ae54,0xc4e676]
 
     static func main() {
         let filters = ["8 bits","Brisa","Cyberpunk","Linde"]
@@ -33,7 +35,7 @@ struct ArtworkPrintTests {
                         colors.insert(color)
                     }
                 }
-                if skin == "8 bits" { precondition(colors == lcd) }
+                if skin == "8 bits" { precondition(colors.isSubset(of:lcd) && colors.count >= 12) }
             }
         }
         for skin in filters {
@@ -49,6 +51,6 @@ struct ArtworkPrintTests {
                 precondition(pixel.count == 4 && pixel.last == 241)
             }
         }
-        print("OK · Impresión de portadas y miniaturas, seis tintas, transparencia y entradas dañadas")
+        print("OK · Impresión de portadas y miniaturas, 24 tintas, transparencia y entradas dañadas")
     }
 }

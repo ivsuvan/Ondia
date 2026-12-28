@@ -4,7 +4,7 @@ import Foundation
 
 @main struct SkinFixtures {
     static func main() throws {
-        let themes = ["Ondia","Surco","Pulso","Prisma","Cinta","Cyberpunk","Brisa","8 bits","Linde","Winamp"]
+        let themes = ["Ondia","Surco","Pulso","Prisma","Cinta","Cyberpunk","Brisa","8 bits","Linde","Winamp","iPod Classic"]
         let args = CommandLine.arguments
         guard args.count == 3, ["Oscuro","Claro"].contains(args[2]) else {
             throw Notice("Indica la carpeta temporal y el aspecto.")

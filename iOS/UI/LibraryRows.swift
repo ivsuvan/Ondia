@@ -57,6 +57,7 @@ struct SongActions: View {
         Button(saved ? "Quitar de favoritos" : "Añadir a favoritos",systemImage:saved ? "heart.slash" : "heart") {
             r.favorite(song)
         }
+        Button("Editar etiquetas",systemImage:"tag") { r.tagging = song }
         if r.trip == nil && r.current != nil {
             Button("Reproducir después",systemImage:"text.insert") { r.playNext(song) }
             Button("Al final de la cola",systemImage:"text.append") {
@@ -129,7 +130,7 @@ struct SongRow: View {
             .accessibilityValue(r.current?.id == t.id ? "Tema actual" : t.duration.clock)
             .accessibilityHint("Reproducir")
             if editing?.wrappedValue.isEditing != true {
-                SongOptions(song:t,browse:browse).foregroundStyle(skin.name == "Winamp" ? Color(ink:0xd9dcec) : skin.muted)
+                SongOptions(song:t,browse:browse).foregroundStyle(skin.name == "Winamp" || (skin.name == "iPod Classic" && r.current?.id == t.id) ? Color(ink:0xd9dcec) : skin.muted)
             }
         }
         .listRowBackground(rowBackground)
@@ -142,6 +143,10 @@ struct SongRow: View {
         if skin.name == "Winamp" {
             return r.current?.id == t.id ? Color(ink:0x263e85) : Color(ink:0x101217)
         }
+        if skin.name == "iPod Classic" {
+            return r.current?.id == t.id ? Color(ink:0x0757bb) : skin.panel
+        }
+        if skin.name == "Cyberpunk" && r.current?.id == t.id { return skin.panel }
         if skin.name == "8 bits" && r.current?.id == t.id { return skin.accent.opacity(0.10) }
         return .clear
     }
@@ -159,10 +164,11 @@ struct LibraryTrackLabel: View {
 
     private var small: Bool { type.isAccessibilitySize || editing?.wrappedValue.isEditing == true }
     private var primary: Color {
+        if skin.name == "iPod Classic" && active { return .white }
         if skin.name == "Winamp" { return active ? .white : Color(ink:0xabf874) }
         return active ? skin.accent : skin.ink
     }
-    private var secondary: Color { skin.name == "Winamp" ? Color(ink:0xd9dcec) : skin.muted }
+    private var secondary: Color { (skin.name == "iPod Classic" && active) ? .white : skin.name == "Winamp" ? Color(ink:0xd9dcec) : skin.muted }
 
     var body: some View {
         HStack(spacing:skin.compactType ? 7 : 11) {

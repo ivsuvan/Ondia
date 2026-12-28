@@ -69,6 +69,8 @@ struct DJBoard: View {
                         Text(headline).font(.subheadline).foregroundStyle(skin.muted).lineLimit(3)
                     }.padding(.vertical, 4)
                 }
+                NavigationLink { AskPlaylist() } label: { Label("Pedir una lista al DJ",systemImage:"music.note.list") }
+                    .disabled(edits)
                 testButton
                 if let message = r.djIssue {
                     Text(message).font(.footnote).foregroundStyle(skin.muted)

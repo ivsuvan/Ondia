@@ -66,3 +66,16 @@ struct TransitionPlan {
         return max(-1,min(1,translation.width/width))
     }
 }
+
+enum Tonearm {
+    /// Coordenadas del brazo en el plano 400 × 400 de GroovedRecord.
+    /// La punta está a 21 puntos del centro de la cápsula girada 41 grados.
+    static func rotation(_ progress: Double) -> Double {
+        let phi = 41.0 * Double.pi / 180
+        let dx = -39.0 - 21.0 * sin(phi), dy = 227.0 + 21.0 * cos(phi)
+        let a = hypot(160.0,158.0), b = hypot(dx,dy)
+        let radius = 179.0 - min(1,max(0,progress)) * (179.0 - 85.0)
+        let sweep = acos(min(1,max(-1,(a*a+b*b-radius*radius)/(2*a*b))))
+        return atan2(158.0,-160.0) - sweep - atan2(dy,dx)
+    }
+}

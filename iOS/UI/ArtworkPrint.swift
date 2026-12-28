@@ -4,7 +4,9 @@ import Foundation
 /// La imprenta de Android (press.js) adaptada a un búfer RGBA cuadrado.
 /// Nunca se modifica el archivo de la biblioteca ni el canal alfa.
 enum ArtworkPrint {
-    private static let screen = [0x112f2a, 0x245149, 0x44735a, 0x70985e, 0x9fbd74, 0xc3db95]
+    private static let screen = [0x151333,0x282057,0x474191,0x6666bc,0xc6b6ff,0xfef5dc,0x9e91b4,
+        0x7d2c68,0xbf3866,0xf6596b,0xff85a8,0xffc7b1,0x904537,0xe37542,0xffad48,
+        0xffdd66,0x12507b,0x248aba,0x66daf6,0x205d60,0x1ba287,0x71edc6,0x89ae54,0xc4e676]
     private static let threshold = [0,8,2,10, 12,4,14,6, 3,11,1,9, 15,7,13,5]
 
     static func resolution(for name: String, thumbnail: Bool) -> Int {
@@ -41,19 +43,18 @@ enum ArtworkPrint {
         return (floor, 1 / (255 - Double(255-high) * 0.71 - floor))
     }
 
-    private static func lcd(_ p: inout [UInt8], _ n: Int) {
-        let v = gray(p, n)
-        let (floor, scale) = levels(v)
+    private static func arcade(_ p: inout [UInt8], _ n: Int) {
         for y in 0..<n {
             for x in 0..<n {
-                let i = y*n+x, k = i*4
-                let h = v[x == 0 ? i : i-1] + v[x+1 == n ? i : i+1]
-                let w = v[y == 0 ? i : i-n] + v[y+1 == n ? i : i+n]
-                let edge = Double(4*v[i] - h - w) * 0.115
-                let value = (Double(v[i]) + edge - floor) * scale
-                let offset = Double(threshold[(x & 3) + 4*(y & 3)]) - 7.5
-                let tone = Int((5*value + offset*0.044).rounded())
-                let color = screen[min(5, max(0, tone))]
+                let k = 4*(y*n+x)
+                let offset = threshold[(x & 3) + 4*(y & 3)]*2 - 15
+                let r = Int(p[k])+offset, g = Int(p[k+1])+offset, b = Int(p[k+2])+offset
+                var score = Int.max, color = 0
+                for c in screen {
+                    let a = r-(c >> 16), d = g-((c >> 8) & 255), z = b-(c & 255)
+                    let v = a*a*2+d*d*3+z*z
+                    if v < score { score = v; color = c }
+                }
                 p[k] = UInt8(color >> 16)
                 p[k+1] = UInt8((color >> 8) & 255)
                 p[k+2] = UInt8(color & 255)
@@ -61,36 +62,32 @@ enum ArtworkPrint {
         }
     }
 
-    // Desregistro de la tinta roja y trama oblicua en la impresión grande.
-    private static func poster(_ p: inout [UInt8], _ n: Int) {
-        let v = gray(p, n)
-        let (floor, scale) = levels(v)
-        let dx = max(1, n/130), period = max(8, n/38)
-        let wave = (0..<period).map { cos(2 * Double.pi * Double($0) / Double(period)) }
+    private static func engrave(_ p: inout [UInt8], _ n: Int, cyber: Bool) {
+        let v = gray(p,n)
+        let (floor,scale) = levels(v)
+        let dx = max(1,n/128)
         for y in 0..<n {
-            if Task.isCancelled { return }
             for x in 0..<n {
-                let i = y*n+x, k = i*4, raw = Double(v[i])
-                let light = min(1, max(0, raw*0.52/255 + (raw-floor)*scale*0.48))
-                let shifted = Double(v[min(n-1,y+1)*n + max(0,x-dx)]) - raw
-                let red = min(1, max(0,(shifted-9)/129))
-                let shadow = min(1, max(0,(-shifted-12)/148))
-                var screen = 0.0
-                if n >= 160 {
-                    let dot = (wave[(x*2+y)%period] + wave[(2*n+x-2*y)%period])*0.5
-                    screen = (min(1,max(0, 0.5+(light-0.5+dot*0.47)*5))-light)*60
+                let i = y*n+x, k = 4*i
+                let l = min(1.0,max(0.0,(Double(v[i])-floor)*scale))
+                if cyber {
+                    let edge = Double(max(0,v[x >= dx ? i-dx : i]-v[i]))
+                    let shade = n>144 && y%5 == 0 ? 0.73 : 1.0
+                    p[k] = byte((9+l*l*l*217+edge*0.94)*shade)
+                    p[k+1] = byte((14+l*270)*shade)
+                    p[k+2] = byte((16+l*323-l*l*l*174)*shade)
+                } else {
+                    let edge = abs(v[x>0 ? i-1 : i]-v[i])+abs(v[y>0 ? i-n : i]-v[i])
+                    let ink = n>144 && ((x+y)%7 == 0 || (l<0.47 && (n+x-y)%6 == 1)) ? 0.16 : 0
+                    let tone = max(0,l-ink*(1-l*l)-min(1,max(0,Double(edge-22)/220)))
+                    p[k] = byte(10+241*tone+Double(Int(p[k])-v[i])*0.27)
+                    p[k+1] = byte(35+195*tone+Double(Int(p[k+1])-v[i])*0.27)
+                    p[k+2] = byte(35+117*tone+Double(Int(p[k+2])-v[i])*0.27)
                 }
-                let ink = light*(1-light)*(2*light-1)*167
-                let base = 8 + light*232 + ink + screen - shadow*35
-                let chroma = 0.75 + 0.17*light
-                p[k] = byte(base*1.024 + (Double(p[k])-raw)*chroma + 89*red + 3)
-                p[k+1] = byte(base + (Double(p[k+1])-raw)*chroma - 14*red)
-                p[k+2] = byte(base*0.965 + (Double(p[k+2])-raw)*chroma - 14*red + 1)
             }
         }
     }
 
-    // El pincel alisa superficies del mismo color sin borrar sus contornos.
     private static func brush(_ input: [UInt8], _ output: inout [UInt8], _ n: Int,
                               step: Int, vertical: Bool) {
         for y in 0..<n {
@@ -152,50 +149,13 @@ enum ArtworkPrint {
     }
 
     // Las facetas de la vidriera se concentran en el perímetro para respetar los rostros.
-    private static func panes(_ p: inout [UInt8], _ n: Int) {
-        let v = gray(p, n)
-        let extent = Double(n)
-        let bend = (0..<n).map { i -> Double in
-            let t = Double(i)/extent
-            return sin(t*17)*0.126 + sin(t*31)*0.04
-        }
-        for y in 0..<n {
-            if Task.isCancelled { return }
-            for x in 0..<n {
-                let i = y*n+x, k = i*4
-                let h = v[x == 0 ? i : i-1] - v[x+1 == n ? i : i+1]
-                let w = v[y == 0 ? i : i-n] - v[y+1 == n ? i : i+n]
-                let edge = min(1,max(0,Double(abs(h)+abs(w)-26)/155))
-                let raw = Double(v[i]), l = raw/255
-                let xx = Double(x)/extent - 0.5, yy = Double(y)/extent - 0.5
-                let rim = min(1,(xx*xx + yy*yy)*4.7)
-                let u = 6.3*xx + 5.4*yy + bend[y], t = 5.8*xx - 6.5*yy + bend[x]
-                let a = u - floor(u), b = t - floor(t)
-                let seam = min(a, b, 1-a, 1-b)*extent
-                let lead = n > 144 ? max(0,1-seam/8.6) : 0
-                let glint = n > 144 ? max(0,1-abs(seam-14)/8) : 0
-                let ink = 1 - edge*0.38 - rim*(lead*0.43+0.1)
-                let gold = glint*rim*22 + 0.27*Double(max(0,h+w-75))*l
-                let tone = 16 + l*218 + l*(1-l)*(2*l-1)*83 + (a+b-1)*rim*18
-                let chroma = 0.86 + l*(1-l)*0.7
-                let low = (1-l)*(1-l), high = l*l*l
-                let red = tone + (Double(p[k])-raw)*chroma + 22*low + 23*high + gold
-                let green = tone + (Double(p[k+1])-raw)*chroma + 3*low + 7*high + gold*0.77
-                let blue = tone + (Double(p[k+2])-raw)*chroma + 25*low - 13*high + gold*0.25
-                p[k] = byte(red*ink+27*(1-ink))
-                p[k+1] = byte(green*ink+12*(1-ink))
-                p[k+2] = byte(blue*ink+39*(1-ink))
-            }
-        }
-    }
-
     static func render(_ p: inout [UInt8], side n: Int, skin: String) {
         guard n > 0, n <= 1024, p.count == n*n*4 else { return }
         switch skin {
-        case "8 bits": lcd(&p,n)
-        case "Cyberpunk": poster(&p,n)
+        case "8 bits": arcade(&p,n)
+        case "Cyberpunk": engrave(&p,n,cyber:true)
         case "Brisa": painted(&p,n)
-        case "Linde": panes(&p,n)
+        case "Linde": engrave(&p,n,cyber:false)
         default: break
         }
     }

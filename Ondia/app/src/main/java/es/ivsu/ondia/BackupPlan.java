@@ -33,6 +33,7 @@ final class BackupPlan {
     private final Map<String,Map<String,Object>> changes=new LinkedHashMap<>();
     private final boolean android,ios;
     private final String summary;
+    final JSONArray listening;
     private boolean used;
 
     // Valores independientes del reproductor activo, capturados en el hilo principal.
@@ -41,6 +42,7 @@ final class BackupPlan {
         final String address,token,options,shelves,queue;
         final boolean ai;
         final int position;
+        JSONArray listening;
         Snapshot(CollectionStore store){
             tracks=store.tracks;address=store.address;token=store.token;ai=store.ai;
             options=store.options.toString();shelves=store.shelves.toString();
@@ -141,6 +143,7 @@ final class BackupPlan {
             keys.put("remote",new JSONObject().put("url",snap.address).put("token",snap.token).put("ai",snap.ai));
         JSONObject options=androidOptions(new JSONObject(snap.options));
         JSONObject nativeData=nativeSettings(context,snap,options);
+        if(snap.listening!=null)nativeData.put("listeningV1",snap.listening);
         JSONObject shelves=new JSONObject(snap.shelves);
         if(!shelves.has("fav"))shelves.put("fav",new JSONArray());
         if(!shelves.has("lists"))shelves.put("lists",new JSONArray());
@@ -211,7 +214,7 @@ final class BackupPlan {
         if(out.has("soul"))out.put("soul",Soul.clean(out.getString("soul")));
         require(out.optString("persona","complice").matches("complice|canalla|sereno|melomano"));
         require(out.optString("engine","android").matches("android|direct|openai|magnific|eleven|studio|piper|kokoro|omni"));
-        require(out.optString("skinId","classic").matches("classic|surco|pulso|prisma|cinta|cyber|brisa|pixel|linde|winamp"));
+        require(out.optString("skinId","classic").matches("classic|surco|pulso|prisma|cinta|cyber|brisa|pixel|linde|winamp|ipod"));
         require(out.optString("mode","smart").matches("smart|fixed|random"));
         if(out.has("castMode")){
             String mode=out.getString("castMode");
@@ -406,7 +409,24 @@ final class BackupPlan {
                     .put("id",item.has("id")?id(item.opt("id")):"list-"+i)
                     .put("ids",refs(item.getJSONArray("ids"))));
         }
-        return new JSONObject().put("lists",out).put("fav",refs(source.getJSONArray("fav")));
+        JSONObject tags=new JSONObject(),raw=source.optJSONObject("tags");
+        if(raw!=null)for(Iterator<String> it=raw.keys();it.hasNext();){
+            String key=it.next();JSONArray labels=raw.getJSONArray(key),clean=new JSONArray();
+            require(labels.length()<=64);
+            for(int i=0;i<labels.length();i++)clean.put(text(labels.opt(i),80));
+            tags.put(mapped(key),clean);
+        }
+        JSONArray stations=source.optJSONArray("stations"),cleanStations=new JSONArray();
+        if(stations!=null)for(int i=0;i<stations.length();i++){
+            JSONObject row=stations.getJSONObject(i);
+            String link=text(row.opt("url"),2048);
+            URI uri=new URI(link);
+            require("https".equalsIgnoreCase(uri.getScheme())&&uri.getHost()!=null&&uri.getUserInfo()==null);
+            JSONObject station=fields(row,"country tags codec info",512);
+            if(!row.isNull("bitrate"))station.put("bitrate",number(row.opt("bitrate"),0,Integer.MAX_VALUE));
+            cleanStations.put(station.put("url",link).put("name",text(row.opt("name"),400)));
+        }
+        return new JSONObject().put("lists",out).put("fav",refs(source.getJSONArray("fav"))).put("tags",tags).put("stations",cleanStations);
     }
     private JSONObject queue(JSONObject q,JSONObject nativeData) throws Exception {
         JSONArray ids=refs(q.getJSONArray("ids"));
@@ -495,6 +515,28 @@ final class BackupPlan {
             if(TripVault.valid(key)&&trips.optLong(key,-1)>=0)change("viajes",key,trips.getLong(key));
         }
     }
+    private static long whole(Object value,long min,long max) throws Failure {
+        require(value instanceof Integer||value instanceof Long);
+        long number=((Number)value).longValue();
+        require(number>=min && number<=max);
+        return number;
+    }
+    private JSONArray readListening(JSONObject data) throws Exception {
+        if(!android||!data.has("listeningV1"))return new JSONArray();
+        JSONArray visits=data.getJSONArray("listeningV1");
+        require(visits.length()<=LIMIT);
+        for(int i=0;i<visits.length();i++){
+            JSONObject row=visits.getJSONObject(i);
+            String key=text(row.opt("visit"),36);
+            require(UUID.fromString(key).toString().equals(key));
+            // También se conservan escuchas de canciones que ya no están en la biblioteca.
+            row.put("id",mapped(row.opt("id")));
+            for(String col:new String[]{"title","artist","genre"})text(row.opt(col),8192);
+            whole(row.opt("at"),1,253402300799999L);
+            whole(row.opt("ms"),1000,31557600000L);
+        }
+        return visits;
+    }
     private BackupPlan(RadioService service,Map<String,JSONObject> current,JSONObject root) throws Exception {
         owner=service;before=current;
         require("ondia".equals(root.opt("format")));
@@ -542,6 +584,7 @@ final class BackupPlan {
             sources.append("\nEstudio · ").append(new URI(studio.base).getRawAuthority());
         }
         readTracks(root.getJSONArray("tracks"),sub,remote);
+        listening=readListening(data);
         JSONObject options=root.getJSONObject("options");
         JSONObject restored=android?androidOptions(data.getJSONObject("options")):fromPortable(options);
         boolean adjusted=ios&&fitIOS(restored);
@@ -561,6 +604,7 @@ final class BackupPlan {
         summary="Copia de "+(android?"Android":ios?"iOS":"Mac")+" · "+count+" claves de API\n"+
                 shelves.getJSONArray("fav").length()+" favoritos · "+shelves.getJSONArray("lists").length()+" listas · "+
                 queue.getJSONArray("ids").length()+" temas en cola"+sources+
+                (listening.length()>0?"\n\nHistorial · "+listening.length()+" escuchas. Se añadirán al historial de este dispositivo sin duplicar visitas.":"\n\nSe conservará el historial de este dispositivo.")+
                 "\n\nSe sustituirán los ajustes compatibles, los favoritos, las listas y la cola. Se conservan las claves y fuentes que no aparecen en la copia."+
                 (adjusted?"\n\nLa precarga y el fundido se adaptarán a los valores disponibles en Android.":"")+
                 (pending.length()>0?"\n\nFaltan "+pending.length()+" temas locales. Vuelve a añadir sus carpetas para enlazarlos.":"")+
@@ -654,6 +698,10 @@ final class BackupPlan {
         if(resolved.isEmpty())return resolved;
         JSONObject shelves=new JSONObject(store.shelves.toString());
         remap(shelves.optJSONArray("fav"),resolved);
+        JSONObject labels=shelves.optJSONObject("tags");
+        if(labels!=null)for(Map.Entry<String,String> entry:resolved.entrySet()){
+            if(labels.has(entry.getKey()))labels.put(entry.getValue(),labels.remove(entry.getKey()));
+        }
         JSONArray lists=shelves.optJSONArray("lists");
         if(lists!=null)for(int i=0;i<lists.length();i++)remap(lists.getJSONObject(i).optJSONArray("ids"),resolved);
         JSONObject queue=store.queue();

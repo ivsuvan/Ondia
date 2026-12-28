@@ -10,11 +10,12 @@ import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parents[1]
 PROJECT = ROOT / "Ondia.xcodeproj"
 CONFIGS = ("Debug", "Release", "CarDebug", "CarRelease")
+TIPS_CONFIGURATION = "Tests/Propinas.storekit"
 TYPES = {
     ".swift": "sourcecode.swift", ".h": "sourcecode.c.h",
     ".xcassets": "folder.assetcatalog", ".plist": "text.plist.xml",
     ".xcprivacy": "text.xml", ".entitlements": "text.plist.entitlements",
-    ".jpg": "image.jpeg", ".png": "image.png", ".json": "text.json",
+    ".jpg": "image.jpeg", ".png": "image.png", ".json": "text.json", ".storekit": "text",
     ".mp3": "audio.mp3", ".ttf": "file", ".txt": "text", ".md": "net.daringfireball.markdown",
 }
 
@@ -71,13 +72,13 @@ def target_settings(name):
     result = {
         "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
         "CODE_SIGN_STYLE": "Automatic",
-        "CURRENT_PROJECT_VERSION": "1",
+        "CURRENT_PROJECT_VERSION": "3",
         "GENERATE_INFOPLIST_FILE": "NO",
         "HEADER_SEARCH_PATHS": ["$(inherited)", "$(SRCROOT)/Bridge"],
         "INFOPLIST_FILE": "Apple/Info-CarPlay.plist" if car else "Apple/Info.plist",
         "LD_RUNPATH_SEARCH_PATHS": ["$(inherited)", "@executable_path/Frameworks"],
         "LIBRARY_SEARCH_PATHS": ["$(inherited)", "$(SRCROOT)/Bridge/Libs/$(PLATFORM_NAME)"],
-        "MARKETING_VERSION": "2.3.0",
+        "MARKETING_VERSION": "2.4.0",
         "OTHER_LDFLAGS": ["$(inherited)", "-londia_ios", "-lc++"],
         "PRODUCT_BUNDLE_IDENTIFIER": "es.ivsu.ondia",
         "PRODUCT_NAME": "$(TARGET_NAME)",
@@ -137,6 +138,8 @@ def generate():
                                                        "CarPlay.entitlements", "Ondia.h")]
           + [reference("Apple/PrivacyInfo.xcprivacy", resources)])
     group("Bridge", [reference("Bridge/Ondia.h")])
+    # Solo en el navegador de Xcode. La tienda de pruebas no se copia en Ondia.app.
+    group("Tests", [reference(TIPS_CONFIGURATION)])
     product = add("PBXFileReference", "product", explicitFileType="wrapper.application",
                   includeInIndex=0, path="Ondia.app", sourceTree="BUILT_PRODUCTS_DIR")
     group("Products", [product])
@@ -155,7 +158,10 @@ def generate():
         "BuildIndependentTargetsInParallel": "YES", "LastSwiftUpdateCheck": "2600",
         "LastUpgradeCheck": "2600", "TargetAttributes": {target: {
             "CreatedOnToolsVersion": "26.0", "ProvisioningStyle": "Automatic",
-            "SystemCapabilities": {"com.apple.BackgroundModes": {"enabled": 1}},
+            "SystemCapabilities": {
+                "com.apple.BackgroundModes": {"enabled": 1},
+                "com.apple.InAppPurchase": {"enabled": 1},
+            },
         }},
     }
     project = add(
@@ -169,10 +175,11 @@ def generate():
     (PROJECT / "project.pbxproj").write_text("// !$*UTF8*$!\n" + plist(contents) + "\n", encoding="utf-8")
     scheme(target, "Ondia", "Debug", "Release")
     scheme(target, "Ondia CarPlay", "CarDebug", "CarRelease")
-    print(f"{PROJECT.name} · {len(sources)} fuentes · {len(resources)} recursos · 2 esquemas")
+    scheme(target, "Ondia Propinas", "Debug", "Release", storekit=TIPS_CONFIGURATION)
+    print(f"{PROJECT.name} · {len(sources)} fuentes · {len(resources)} recursos · 3 esquemas")
 
 
-def scheme(target, name, debug, release):
+def scheme(target, name, debug, release, *, storekit=None):
     def reference(parent):
         ET.SubElement(parent, "BuildableReference", BuildableIdentifier="primary",
                       BlueprintIdentifier=target, BuildableName="Ondia.app",
@@ -196,6 +203,9 @@ def scheme(target, name, debug, release):
                             debugDocumentVersioning="YES")
     for action in (launch, profile):
         reference(ET.SubElement(action, "BuildableProductRunnable", runnableDebuggingMode="0"))
+    if storekit:
+        # La referencia de StoreKit parte de Ondia.xcodeproj/xcshareddata.
+        ET.SubElement(launch, "StoreKitConfigurationFileReference", identifier="../../" + storekit)
     ET.SubElement(xml, "AnalyzeAction", buildConfiguration=debug)
     ET.SubElement(xml, "ArchiveAction", buildConfiguration=release, revealArchiveInOrganizer="YES")
     folder = PROJECT / "xcshareddata" / "xcschemes"

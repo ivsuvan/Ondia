@@ -98,6 +98,11 @@ struct Lyrics: View {
     @Environment(\.accessibilityReduceMotion) private var reduce
     @ObservedObject var clock: ClockReadout
     @State private var follow = true
+    @State private var translation = [Int:String]()
+    @State private var original = true
+    @State private var translate = false
+    @State private var job: Task<Void,Never>?
+    @State private var failure: String?
     private var index: Int? { r.lines.last(where:{ ($0.time ?? .infinity) <= clock.second })?.id }
     var body: some View {
         let active = index
@@ -109,7 +114,7 @@ struct Lyrics: View {
                         Button {
                             if let t = line.time { r.seek(t); follow = true }
                         } label: {
-                            Text(line.text)
+                            Text(original ? line.text : translation[line.id] ?? line.text)
                                 .font(skin.heading(skin.name == "8 bits" ? 16 : 26))
                                 .multilineTextAlignment(.leading)
                                 .foregroundStyle(current ? skin.accent : line.time == nil ? skin.ink : skin.muted)
@@ -123,7 +128,32 @@ struct Lyrics: View {
             .simultaneousGesture(DragGesture(minimumDistance:20).onChanged { _ in
                 if active != nil { follow = false }
             })
-            .onChange(of:r.current?.id) { _,_ in follow = true }
+            .onChange(of:r.current?.id) { _,_ in follow = true; reset() }
+            .onChange(of:r.lines) { _,_ in reset() }
+            .onDisappear { job?.cancel(); job = nil }
+            .safeAreaInset(edge:.top) {
+                if !r.lines.isEmpty {
+                    VStack {
+                        if job != nil {
+                            Button("Cancelar traducción") { reset() }
+                        } else {
+                            HStack {
+                                if !translation.isEmpty {
+                                    Button(original ? "Ver traducción" : "Ver original") { original.toggle() }
+                                }
+                                Button("Traducir",systemImage:"character.bubble") { translate = true }
+                                    .confirmationDialog("Se enviará la letra al guionista configurado",isPresented:$translate,titleVisibility:.visible) {
+                                        ForEach(["Español","Inglés","Francés","Italiano","Alemán","Portugués","Catalán"],id:\.self) { target in
+                                            Button(target) { begin(target) }
+                                        }
+                                        Button("Cancelar",role:.cancel) {}
+                                    }
+                            }
+                        }
+                        if let failure { Text(failure).font(.footnote).foregroundStyle(skin.muted) }
+                    }.frame(maxWidth:.infinity).padding(10).background(.regularMaterial)
+                }
+            }
             .onChange(of:active,initial:true) { _,value in
                 if let value, follow {
                     withAnimation(reduce ? nil : .easeInOut(duration:0.35)) { proxy.scrollTo(value,anchor:.center) }
@@ -142,6 +172,27 @@ struct Lyrics: View {
                     ContentUnavailableView("Sin letra",systemImage:"text.quote",description:Text(r.current?.source == "demo" ? "La maqueta es instrumental." : "Importa un LRC junto al audio o activa las letras en Conexión."))
                 }
             }
+        }
+    }
+
+    private func reset() {
+        job?.cancel()
+        job = nil
+        failure = nil
+        translation = [:]
+        original = true
+    }
+    private func begin(_ language: String) {
+        reset()
+        let rows = r.lines
+        job = Task {
+            defer { if !Task.isCancelled { job = nil } }
+            do {
+                let translated = try await r.host.translate(rows.map(\.text),language:language,settings:r.activeHost,keys:r.keys)
+                guard !Task.isCancelled, rows == r.lines else { return }
+                translation = Dictionary(uniqueKeysWithValues:zip(rows.map(\.id),translated))
+                original = false
+            } catch { if !Task.isCancelled { failure = error.localizedDescription } }
         }
     }
 }

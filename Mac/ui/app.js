@@ -19,10 +19,10 @@ function navRow(id,icon,name,quantity){
  return `<button ${act('nav',id)} title="${name}" aria-label="${name}" class="navlink ${sel?'active':''}" aria-current="${sel?'page':'false'}">${I(icon,19)}<span class="ell">${name}</span>${quantity?`<span class="counter">${quantity}</span>`:''}</button>`
 }
 function rail(){
- $('#links').innerHTML=`<div class="group">Emisora</div>${navRow('radio','radio','En el aire')}${navRow('library','library','Biblioteca')}${navRow('dj','mic','Mi DJ')}
- <div class="group">Tu música</div>${navRow('favs','heart','Favoritas',p.valid(p.favs).length)}${navRow('lyrics','captions','Letras')}${navRow('sources','hard-drive','Fuentes')}`;
+ $('#links').innerHTML=`<div class="group">Emisora</div>${navRow('radio','radio','En el aire')}${navRow('stations24','audio-lines','Emisoras')}${navRow('library','library','Biblioteca')}${navRow('dj','mic','Mi DJ')}
+ <div class="group">Tu música</div>${navRow('favs','heart','Favoritas',p.valid(p.favs).length)}${navRow('lyrics','captions','Letras')}${navRow('stats24','chart-no-axes-column','Estadísticas')}${navRow('sources','hard-drive','Fuentes')}`;
  $('#lists').innerHTML=`<button type="button" class="listShelf navlink ${page==='list'?'active':''}" aria-haspopup="dialog" aria-label="Mis listas">${I('list-music',19)}<span>Listas</span></button><div class="listIndex"><div class="group between">Mis listas${btn('create','plus','Nueva lista')}</div>`+(p.lists.map(l=>`<button class="navlink ${page==='list'&&key===l.id?'active':''}" title="${esc(l.name)}" ${act('list',l.id)}>${I('list-music')}<span class="ell">${esc(l.name)}</span></button>`).join('')||`<button class="navlink newlist" ${act('create')}>${I('list-plus')}Crear una lista</button>`)+'</div>';
- $('.listShelf').onclick=()=>popup('Mis listas',p.lists.map(l=>rowAction('list','list-music',l.name,l.id)).join('')+rowAction('create','list-plus','Crear una lista'));
+ $('.listShelf').onclick=()=>popup('Mis listas',rowAction('writerList','mic','Pedir una lista al DJ')+p.lists.map(l=>rowAction('list','list-music',l.name,l.id)).join('')+rowAction('create','list-plus','Crear una lista'));
  $('#railbottom').innerHTML=navRow('settings','settings','Ajustes');
  $('#navbuttons').innerHTML=btn('undo','chevron-left','Volver')+btn('redo','chevron-right','Adelante');
  $('[data-act=undo]').disabled=!navHistory.length;$('[data-act=redo]').disabled=!forward.length;
@@ -41,6 +41,8 @@ function locationState(){
  return {page,key,offset:stage.scrollTop,settingsQuery,limit,groupBy,source,query:$('#query').value}
 }
 function navigate(id,k='',restore=null){
+ if(id==='stats24')return Listening24.show();
+ if(id==='stations24')return Listening24.radio();
  clearTimeout(searchTimer);
  if(id==='search'){$('#query').focus();$('#query').select();return}
  if(id==='home')id='radio';
@@ -92,6 +94,7 @@ function transport(){
  paintRange($('#volume'));tick()
 }
 function tick(){
+ if(page==='radio'&&o().skinId==='ipod')ClassicWheel.sync();
  if(ampRadio())window.Amp.sync();
  Scenes.time(p.ms,p.duration);
  if(o().skinId==='cinta')Air.time(p.ms);
@@ -118,11 +121,12 @@ function strip(){
 }
 function ampRadio(){return page==='radio'&&o().skinId==='winamp'&&!!window.Amp}
 function radio(){
+ if(o().skinId==='ipod')return ClassicWheel.html();
  if(ampRadio())return window.Amp.html();
  const t=p.track;
  return `<div class="hero"><div class="wash">${cover(t)}</div>
  <div class="heroTop"><button class="editionSwitch" type="button" title="Personalizar Ondia" aria-label="Personalizar Ondia" data-act="setting" data-id="look">${Scenes.name(o().skinId)}${I('chevron-down',15)}</button><span class="eyebrow"><span class="dot"></span>${p.voice?'EN EL AIRE':p.current?'SONANDO AHORA':'EN PAUSA'}</span><span class="sessionMood" hidden></span><span class="ell">${esc(p.details(p.index)?.label||style(t))}</span></div>
- <div class="mainart" role="button" aria-label="Ver letra de ${esc(t.title)}" title="${o().skinId==='surco'?'Mantén pulsado para frenar · Gira para hacer scratch · Clic para ver la letra':'Ver letra · Doble clic en los lados para avanzar o retroceder'}" tabindex="0" ${act('artwork')}>${Air.art(t,o().skinId)}</div>
+ <div class="mainart" role="button" aria-label="Ver letra de ${esc(t.title)}" title="${o().skinId==='surco'?'Mantén pulsado para frenar · Gira para hacer scratch · Clic para ver la letra':'Ver letra · Doble clic en los lados para avanzar o retroceder'}" tabindex="0" ${act('artwork')}>${Ediciones24.art(t,o().skinId)??Air.art(t,o().skinId)}</div>
  ${Air.entry(t,o().skinId)}
  <div class="row htitle"><div class="grow"><h1 class="ell" title="${esc(t.title)}">${esc(t.title)}</h1>
  <div class="credits"><button class="artist ell" ${act('artist',t.artist)}>${esc(t.artist||'Artista desconocido')}</button>
@@ -141,7 +145,8 @@ function items(){
  if(page==='library'){
   if(source!=='all')a=a.filter(t=>t.src===source);
   const words=fold($('#query').value.trim()).split(/\s+/);
-  if(words[0])a=a.filter(t=>{const s=fold([t.title,t.artist,t.album,style(t)].join(' '));return words.every(w=>s.includes(w))});
+  if(words[0]?.startsWith('#'))a=a.filter(t=>WriterPanel.tags(t.id).some(tag=>fold(tag)===fold($('#query').value.trim().slice(1))));
+  else if(words[0])a=a.filter(t=>{const s=fold([t.title,t.artist,t.album,style(t),...WriterPanel.tags(t.id)].join(' '));return words.every(w=>s.includes(w))});
  }
  return a
 }
@@ -161,12 +166,16 @@ function library(){
  const data=count(filtered.length)+(isLib&&p.library[0]?.src==='demo'?' de muestra':'')+(span?' · '+span:'');
  let html=heading(title,data, (has?btn('mixSelection','shuffle','Reproducir en orden aleatorio','ghost')+chip('playAll','play','Reproducir','primary'):'')+(isLib?btn('nav','hard-drive','Gestionar fuentes','ghost','sources')+btn('import','plus','Añadir música','ghost'):list?btn('listOptions','ellipsis','Editar lista','ghost'):''));
  if(isLib){
-    html+=`<div class="between tabs"><div class="row">${Object.entries({all:'Canciones',album:'Álbumes',artist:'Artistas',genre:'Estilos'}).map(([v,n])=>`<button class="tab ${groupBy===v?'active':''}" aria-pressed="${groupBy===v}" ${act('group',v)}>${n}</button>`).join('')}</div><select id="source" aria-label="Fuente">${sourceOpts.map(s=>`<option value="${s}" ${s===source?'selected':''}>${sources[s]||'Todo'}</option>`).join('')}</select></div>`;
+    html+=`<div class="between tabs"><div class="row">${Object.entries({all:'Canciones',album:'Álbumes',artist:'Artistas',genre:'Estilos',writerTag:'Etiquetas'}).map(([v,n])=>`<button class="tab ${groupBy===v?'active':''}" aria-pressed="${groupBy===v}" ${act('group',v)}>${n}</button>`).join('')}</div><select id="source" aria-label="Fuente">${sourceOpts.map(s=>`<option value="${s}" ${s===source?'selected':''}>${sources[s]||'Todo'}</option>`).join('')}</select></div>`;
  }
  if(!has)html+=empty(page==='favs'?'heart':'music-2',page==='favs'?'Tus favoritas aparecerán aquí':list?'Esta lista está vacía':'Sin resultados',page==='favs'?'Pulsa el corazón de una canción para guardarla.':list?'En el menú de una canción, elige «Añadir a lista».':'Prueba con otro título, artista o estilo.',chip('nav','library','Ir a la biblioteca','', 'library'));
  else if(isLib&&groupBy!=='all'){
     const groups=new Map();
-    for(const t of filtered){const text=groupBy==='genre'?style(t):t[groupBy];if(!groups.has(text))groups.set(text,[]);groups.get(text).push(t)}
+    for(const t of filtered){
+      const labels=groupBy==='writerTag'?WriterPanel.tags(t.id):[groupBy==='genre'?style(t):t[groupBy]];
+      for(const text of labels){if(!groups.has(text))groups.set(text,[]);groups.get(text).push(t)}
+    }
+    if(!groups.size&&groupBy==='writerTag')html+=empty('list-music','Sin etiquetas','Abre el menú de una canción y elige «Etiquetas» para crear la primera.',chip('group','music-2','Ver canciones','','all'));
     html+=`<div class="albums">${[...groups].slice(0,limit).map(([name,songs])=>`<button class="album ${groupBy}" ${act(groupBy,name)}>${cover(songs[0])}${info(name||'Sin título',groupBy==='album'?songs[0].artist:count(songs.length))}</button>`).join('')}</div>`;
     if(groups.size>limit)html+=chip('more','plus','Ver más')
  }else{
@@ -177,7 +186,7 @@ function library(){
 }
 function screenPage(keep=false){
  const y=keep?stage.scrollTop:0;
- stage.dataset.page=page;
+ stage.dataset.page=page;stage.classList.toggle('ed24',page==='radio'&&Ediciones24.has(o().skinId));
  if(!p.ready)return;
  Lyrics.unmount();
  if(!ampRadio())window.Amp?.leave?.();
@@ -196,7 +205,7 @@ function draw(){
 }
 function redraw(ev){
  if(ev==='tick'){tick();return}
- if(ev==='track')drag=false;
+ if(ev==='track'){Collection24.advance();drag=false;}
  if(ev==='options'&&page==='radio'&&window.Amp&&ampRadio()!==(document.documentElement.dataset.skin==='winamp')){
    draw();return
  }
@@ -221,7 +230,7 @@ function popup(title,body,wide=false){
  modal.className=wide?'big':'';modal.innerHTML=`<div class="between title"><h2 class="ell">${esc(title)}</h2>${btn('close','x','Cerrar')}</div><div class="modalBody">${body}</div>`;
  if(!modal.open)modal.showModal();modal.scrollTop=0;$$('dialog input[type=range]').forEach(paintRange)
 }
-function dismiss(){modal.close();modal.replaceChildren()}
+function dismiss(){window.WriterPanel?.cancel();modal.close();modal.replaceChildren()}
 modal.addEventListener('cancel',dismiss);
 modal.addEventListener('click',e=>{if(e.target===modal){const b=modal.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)dismiss()}});
 const rowAction=(action,icon,label,id='',cls='',slot=null)=>`<button class="menurow ${cls}" ${act(action,id)}${slot==null?'':' data-slot="'+esc(slot)+'"'}>${I(icon,17)}${esc(label)}</button>`;
@@ -229,6 +238,7 @@ function songMenu(id,pos){
  const t=p.tracks.get(id);if(!t)return;
  const bpm=p.tempoFor?.(t)||0;
  popup('Canción',`<div class="row modalSong">${cover(t)}${info(t.title,t.artist)}</div><p class="meta">${esc([t.album,style(t),t.year>0?t.year:'',bpm>0?bpm+' BPM':'',sources[t.src]].filter(Boolean).join(' · '))}</p>`+
+ rowAction('writerTags','list-music','Etiquetas'+(WriterPanel.tags(id).length?' · '+WriterPanel.tags(id).join(', '):''),id)+
  rowAction('measureTempo','audio-waveform','Medir BPM',id,'',pos)+
  rowAction('like','heart',p.favs.includes(id)?'Quitar de favoritas':'Añadir a favoritas',id)+rowAction('addNext','list-start','Reproducir a continuación',id)+rowAction('addLast','list-end','Añadir al final de la cola',id)+rowAction('toList','list-plus','Añadir a lista',id)+rowAction('genreEdit','sliders-horizontal','Corregir estilo',id)+rowAction('artist','user-round','Ver artista',t.artist)+(t.album?rowAction('album','disc-3','Ver álbum',t.album):'')+
  (pos!==undefined&&Number(pos)!==p.index?rowAction('dequeue','list-x','Quitar de la cola',pos):'')+

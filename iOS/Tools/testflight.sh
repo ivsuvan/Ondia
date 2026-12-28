@@ -28,6 +28,7 @@ field() {
 }
 check_app() {
     local app="$1" item
+    [[ -z "$(find "$app" -name '*.storekit' -print -quit)" ]] || die "El catálogo de pruebas no debe incluirse en la app."
     for item in Ondia Assets.car Info.plist PrivacyInfo.xcprivacy vocal.bin 1.mp3 2.mp3 3.mp3 stories.json demo1.jpg demo2.jpg demo3.jpg Resources/*.ttf; do
         item="${item##*/}"
         [[ -s "$app/$item" ]] || die "Falta $item en la aplicación."
@@ -116,4 +117,3 @@ if ! xcodebuild -exportArchive -archivePath "$archive" -exportPath "$work/Distri
 fi
 echo "Xcode ha completado el envío. Espera al procesamiento de Apple en Ondia → TestFlight."
 echo "El número de compilación puede haber sido ajustado por Xcode."
-open "https://appstoreconnect.apple.com/apps" || true

@@ -38,3 +38,7 @@ Si distribuyes ejecutables, revisa las obligaciones de cada componente incorpora
 ## iPhone y iPad
 
 La edición de iOS incorpora los tres audios de muestra de Ondia sin cambios y sus carátulas en JPEG, las historias con sus referencias, el icono adaptado del cliente Mac y el detector local. Se mantienen los [créditos del detector](iOS/Resources/VOCAL.md). Las bibliotecas estáticas de Rust se generan con [el código compartido](engine/ios/) y la biblioteca estándar de Rust. Rust se distribuye bajo [MIT y Apache 2.0](https://www.rust-lang.org/policies/licenses). Apple proporciona las API de plataforma, incluidas AVFoundation, SwiftUI, CryptoKit, CommonCrypto y CarPlay. Se aplican las condiciones de sus SDK y de los servicios opcionales. La compilación de iOS no integra SDK de publicidad ni analítica.
+
+## Windows x64
+
+La [edición portátil](Windows/README.md#licencias) incluye el entorno de ejecución .NET 8, WPF, System.Speech, TagLibSharp 2.3.0, NAudio 2.2.1 y el motor de Ondia compilado con Rust y MinGW-w64. El paquete incorpora el código de la edición y la carpeta de licencias. Los textos de [TagLibSharp](Windows/Licenses/TagLibSharp-LGPL-2.1.txt) y [NAudio](Windows/Licenses/NAudio-MIT.txt) también están disponibles en este repositorio.

@@ -116,3 +116,7 @@ iOS/**/*.xcuserstate
 !Mac/studio/luna-ref.wav
 /engine/target/
 /Mac/ui/ondia-engine.js
+/engine/ios/target/
+
+/Windows/bin/
+/Windows/obj/

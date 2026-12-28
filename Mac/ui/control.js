@@ -123,7 +123,7 @@ function djPage(){
      scale('bed','Volumen del fondo',0,.6,.01),'headphones');
  }
  stage.innerHTML=`<div class="page deskPage djPage" data-section="${part}">
-   ${heading('Mi DJ',part==='station'?'':a.station,part==='voice'?chip('djSection','text-quote','Guion y personalidad','','soul'):chip('voiceTools','mic',engines[a.engine]||'Voz del DJ'))}
+   ${heading('Mi DJ',part==='station'?'':a.station,chip('writerList','list-music','Pedir lista')+(part==='voice'?chip('djSection','text-quote','Guion y personalidad','','soul'):chip('voiceTools','mic',engines[a.engine]||'Voz del DJ')))}
    <div class="deskLayout">
     <nav class="sectionNav" aria-label="Secciones del DJ">${tabs}</nav>
     <div class="deskBody">${body}</div>

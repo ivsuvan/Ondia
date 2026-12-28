@@ -191,7 +191,7 @@ struct Sleeve: View {
                         Circle().fill(.black).frame(width:d*0.08)
                     }
                 case "Linde":
-                    photo.clipShape(Circle()).overlay(Circle().strokeBorder(skin.accent,lineWidth:max(1,d*0.03)))
+                    photo.clipShape(ChapterArch()).overlay(ChapterArch().stroke(skin.accent,lineWidth:max(1,d*0.03)))
                 case "Cyberpunk":
                     photo.clipShape(PosterEdge()).overlay(alignment:.leading) {
                         Rectangle().fill(Color(ink:0xdaff37)).frame(width:d*0.075)
@@ -207,7 +207,7 @@ struct Sleeve: View {
                         }.frame(height:d*0.18)
                     }
                 case "Brisa":
-                    photo.clipShape(RoundedRectangle(cornerRadius:d*0.18,style:.continuous))
+                    photo.overlay(Rectangle().strokeBorder(Color(ink:0xfffae7),lineWidth:max(2,d*0.06))).scaleEffect(0.92).rotationEffect(.degrees(-5))
                 case "Winamp":
                     photo.overlay(Rectangle().strokeBorder(Color(ink:0x343451),lineWidth:max(1,d*0.04)))
                 default: photo
@@ -283,10 +283,8 @@ private struct PosterEdition: View {
             case "Pulso": pulse
             case "Prisma": prism
             case "Winamp": amp
-            case "Linde": wreath
-            case "8 bits": lcd
-            case "Cyberpunk": poster
-            case "Brisa": sky
+            case "Linde","8 bits","Cyberpunk","Brisa":
+                EditionFace(side:d,progress:progress,cover:cover)
             default: cover
             }
         }.frame(width:d,height:d).dynamicTypeSize(...DynamicTypeSize.large).accessibilityHidden(true)
@@ -362,124 +360,4 @@ private struct PosterEdition: View {
         }
     }
 
-    private var lcd: some View {
-        ZStack {
-            Rectangle().fill(Color(ink:0x262039))
-            Rectangle().strokeBorder(Color(ink:0x716483),lineWidth:d*0.012)
-            Rectangle().strokeBorder(Color(ink:0x0f1221),lineWidth:d*0.01).padding(d*0.012)
-            cover.frame(width:d*0.88,height:d*0.88).clipped()
-                .overlay(alignment:.top) {
-                    Rectangle().fill(Color.black.opacity(0.17)).frame(height:d*0.014)
-                }
-                .overlay(alignment:.leading) {
-                    Rectangle().fill(Color.black.opacity(0.12)).frame(width:d*0.012)
-                }
-            HStack(spacing:d*0.008) {
-                ForEach(0..<24,id:\.self) { i in
-                    Rectangle().fill(Color(ink:Double(i)/24 < progress ? 0xff8aa7 : 0x554760))
-                }
-            }.frame(width:d*0.54,height:d*0.013).position(x:d*0.5,y:d*0.965)
-        }
-    }
-
-    private var poster: some View {
-        let ink = Color(ink:0x11151e), stock = Color(ink:0xe6fc46)
-        return ZStack(alignment:.leading) {
-            cover.frame(width:d*0.89,height:d).clipped().offset(x:d*0.11)
-            Rectangle().fill(stock).frame(width:d*0.115)
-            Text(index).font(skin.heading(d*0.08)).lineLimit(1).minimumScaleFactor(0.45)
-                .frame(width:d*0.106).foregroundStyle(ink)
-                .position(x:d*0.058,y:d*0.14)
-            Text((song.album.isEmpty ? song.artist : song.album).uppercased())
-                .font(.system(size:d*0.037,weight:.heavy,design:.monospaced)).tracking(d*0.002).lineLimit(1)
-                .frame(width:d*0.59).foregroundStyle(ink).rotationEffect(.degrees(-90))
-                .position(x:d*0.058,y:d*0.51)
-            HStack(spacing:d*0.008) {
-                ForEach(0..<3,id:\.self) { _ in
-                    Rectangle().fill(ink).frame(width:d*0.017,height:d*0.05)
-                        .rotationEffect(.degrees(24))
-                }
-            }.position(x:d*0.058,y:d*0.9)
-        }.frame(width:d,height:d).clipShape(PosterEdge())
-    }
-
-    private var sky: some View {
-        ZStack {
-            cover.frame(width:d,height:d).clipped()
-            Canvas { c,s in
-                c.scaleBy(x:s.width/400,y:s.height/400)
-                for i in 0..<2 {
-                    var bank = Path()
-                    let y: CGFloat = i == 0 ? 290 : 315
-                    bank.move(to:CGPoint(x:0,y:y))
-                    bank.addQuadCurve(to:CGPoint(x:49,y:y+27),control:CGPoint(x:26,y:y-3))
-                    bank.addQuadCurve(to:CGPoint(x:105,y:y+51),control:CGPoint(x:89,y:y+19))
-                    bank.addQuadCurve(to:CGPoint(x:148,y:y+65),control:CGPoint(x:126,y:y+51))
-                    bank.addCurve(to:CGPoint(x:302,y:y+44),control1:CGPoint(x:284,y:y+76),control2:CGPoint(x:247,y:y+72))
-                    bank.addQuadCurve(to:CGPoint(x:348,y:y+27),control:CGPoint(x:309,y:y+16))
-                    bank.addQuadCurve(to:CGPoint(x:400,y:y-2),control:CGPoint(x:372,y:y-12))
-                    bank.addLine(to:CGPoint(x:400,y:400))
-                    bank.addLine(to:CGPoint(x:0,y:400))
-                    bank.closeSubpath()
-                    c.fill(bank,with:.color(skin.paper.opacity(i == 0 ? 0.63 : 1)))
-                }
-                for i in 0..<3 {
-                    var bird = Path()
-                    let x = 68 + CGFloat(i)*29, y: CGFloat = i == 1 ? 48 : (i == 0 ? 66 : 59)
-                    bird.move(to:CGPoint(x:x-10,y:y-3))
-                    bird.addQuadCurve(to:CGPoint(x:x,y:y+3),control:CGPoint(x:x-4,y:y-4))
-                    bird.addQuadCurve(to:CGPoint(x:x+9,y:y-5),control:CGPoint(x:x+4,y:y-4))
-                    c.stroke(bird,with:.color(.white.opacity(0.87)),style:StrokeStyle(lineWidth:2,lineCap:.round))
-                }
-            }
-        }.clipShape(RoundedRectangle(cornerRadius:d*0.055,style:.continuous))
-    }
-
-    private var wreath: some View {
-        ZStack {
-            cover.frame(width:d*0.784,height:d*0.784).clipShape(Circle())
-            Canvas { c,s in
-                c.scaleBy(x:s.width/400,y:s.height/400)
-                c.translateBy(x:200,y:200)
-                let ink = GraphicsContext.Shading.color(skin.accent)
-                for r in [CGFloat(158),165,179] {
-                    c.stroke(Path(ellipseIn:CGRect(x:-r,y:-r,width:r*2,height:r*2)),with:ink,lineWidth:r == 158 ? 1.8 : 0.85)
-                }
-                for side in [-1,1] {
-                    var branch = c
-                    branch.scaleBy(x:CGFloat(side),y:1)
-                    for i in 0..<19 {
-                        var leaf = branch
-                        leaf.rotate(by:.degrees(Double(i)*8.4+14))
-                        let scale = 0.84+0.18*cos(Double(i)*0.65)
-                        leaf.translateBy(x:0,y:179)
-                        leaf.scaleBy(x:CGFloat(scale),y:CGFloat(scale))
-                        for direction in [-1,1] {
-                            var ctx = leaf
-                            ctx.scaleBy(x:1,y:CGFloat(direction))
-                            var p = Path()
-                            p.move(to:.zero)
-                            p.addQuadCurve(to:CGPoint(x:-19,y:12),control:CGPoint(x:-15,y:-1))
-                            p.addQuadCurve(to:.zero,control:CGPoint(x:-9,y:14))
-                            ctx.fill(p,with:ink)
-                        }
-                    }
-                }
-                var jewel = Path()
-                for i in 0..<16 {
-                    let r: CGFloat = i.isMultiple(of:4) ? 18 : (i.isMultiple(of:2) ? 10 : 4)
-                    let a = CGFloat(i) * .pi / 8
-                    let point = CGPoint(x:r*sin(a),y:-179+r*cos(a))
-                    if i == 0 { jewel.move(to:point) } else { jewel.addLine(to:point) }
-                }
-                jewel.closeSubpath()
-                c.fill(jewel,with:ink)
-                let a = CGFloat(progress) * 2 * CGFloat.pi
-                let p = CGPoint(x:165*sin(a),y:-165*cos(a))
-                let bead = Path(ellipseIn:CGRect(x:p.x-5,y:p.y-5,width:10,height:10))
-                c.fill(bead,with:ink)
-                c.stroke(bead,with:.color(skin.paper),lineWidth:2)
-            }
-        }
-    }
-}
+ }

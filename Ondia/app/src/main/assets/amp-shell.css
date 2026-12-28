@@ -28,9 +28,9 @@
 :root[data-skin=winamp] :is(.page,#sheet,#lyricView,#mini,#nav,#tripBar) :focus-visible{outline:2px solid #fff;outline-offset:-3px}
 :root[data-skin=winamp] #toast{border-radius:0;box-shadow:var(--ws-inset);outline:2px solid var(--panel);font-weight:500}
 
-/* Los cuatro conmutadores ocupan una sola fila. El testigo encendido coincide con el estado hundido. */
+/* Los cinco conmutadores ocupan una sola fila. El testigo encendido coincide con el estado hundido. */
 :root[data-skin=winamp] #nav{
-  grid-template-columns:1.04fr 1.15fr .83fr .98fr;gap:2px;
+  grid-template-columns:var(--nav-columns);gap:2px;
   height:calc(var(--nav) + env(safe-area-inset-bottom,0px));
   padding:4px 5px calc(5px + env(safe-area-inset-bottom,0px));
   border:0;background:#30304d;box-shadow:var(--ws-bezel)

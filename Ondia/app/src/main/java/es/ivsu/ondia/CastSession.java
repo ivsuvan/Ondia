@@ -3,6 +3,7 @@ package es.ivsu.ondia;
 import java.io.*;
 import java.net.*;
 import java.util.UUID;
+import java.util.ArrayDeque;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicLong;
 import javax.net.ssl.SSLSocket;
@@ -36,7 +37,10 @@ final class CastSession {
     private DataOutputStream out;
     private InetAddress local;
     private String transport="",sessionId="",url="",state="";
-    private int seq,launchId,loadId,lastReply,lastPoll,confirmApp;
+    private int seq,launchId,loadId,lastReply,confirmApp;
+    private static final long VOICE_LOAD_MS=8000;
+    private final ArrayDeque<String> retiredUrls=new ArrayDeque<>();
+    private final ArrayDeque<Integer> mediaPolls=new ArrayDeque<>();
     private boolean connected,appClosed,canAdjust,muted,live,voice;
     private int volume=-1,level=-1;
     private long nextReceiverPoll,readyFallback,missingSince;
@@ -116,9 +120,16 @@ final class CastSession {
     private void tick()throws Exception{
         long t=now();
         if(t-lastPong>15500){finish("El receptor Cast dejó de responder.");return;}
+        if(loadId!=0&&mediaRevision!=revision())return;
         if(deadline>0&&t>=deadline){
-            finish(!connected?"No se pudo abrir el reproductor Cast.":"El receptor no ha podido cargar la canción.");
-            return;
+            if(voice&&loadId!=0){
+                if(lastPong>deadline-VOICE_LOAD_MS&&missingSince==0&&!appClosed){
+                    idle("ERROR");return;
+                }
+            }else{
+                finish(!connected?"No se pudo abrir el reproductor Cast.":"El receptor no ha podido cargar la canción.");
+                return;
+            }
         }
         if(t-lastPing>=5000||lastPing==0){send(DEVICE,HEART,json("type","PING"));lastPing=t;}
         // Entre LAUNCH y la activación real puede haber varios RECEIVER_STATUS.
@@ -140,7 +151,9 @@ final class CastSession {
         if(t>=nextPoll){
             // Un sondeo sin mediaSessionId también identifica cambios de propietario
             // y ofrece el contenido completo cuando el primer estado llegó incompleto.
-            send(transport,MEDIA,request("GET_STATUS"));lastPoll=seq;
+            send(transport,MEDIA,request("GET_STATUS"));
+            if(mediaPolls.size()>=16)mediaPolls.removeFirst();
+            mediaPolls.addLast(seq);
             nextPoll=t+("PAUSED".equals(state)?2000:1000);
         }
     }
@@ -180,13 +193,17 @@ final class CastSession {
         if("MEDIA_STATUS".equals(type)){
             if(id>0&&id<lastReply)return;
             mediaStatus(msg.body.optJSONArray("status"),id);
-        }else if(id==loadId||id==0&&mediaId<0&&previousMediaId<0&&"LOAD_FAILED".equals(type)){
+        }else if(id==loadId||id==0&&mediaId<0&&(previousMediaId<0||voice)&&"LOAD_FAILED".equals(type)){
             if("LOAD_FAILED".equals(type)||"INVALID_REQUEST".equals(type)
                     ||"INVALID_PLAYER_STATE".equals(type)||"ERROR".equals(type)){
                 int code=msg.body.optInt("detailedErrorCode",0);
                 // Una voz puede usar un formato distinto del tema siguiente.
                 // El receptor conserva el canal para recibir su próximo LOAD.
-                if(voice&&(code==102||code==104)){idle("UNSUPPORTED");return;}
+                if(voice){
+                    if(id==0&&previousMediaId>=0&&msg.body.optLong("mediaSessionId",-1)==previousMediaId)return;
+                    idle(code==102||code==104?"UNSUPPORTED":"ERROR");
+                    return;
+                }
                 loadError=code;
                 finish(loadFailure(loadError));
             }else if("LOAD_CANCELLED".equals(type)&&id==loadId)idle("CANCELLED");
@@ -318,14 +335,18 @@ final class CastSession {
                     "streamType",live?"LIVE":"BUFFERED","metadata",info);
             if(!live&&duration>0)media.put("duration",duration/1000.);
             if(mediaId>=0)previousMediaId=mediaId;
+            if(!url.isEmpty()){
+                if(retiredUrls.size()>=4)retiredUrls.removeFirst();
+                retiredUrls.addLast(url);
+            }
             mediaRevision=next;mediaId=pendingMediaId=-1;state="";url=source;lastPosition=Math.max(0,position);
-            pendingSeek=-1;pendingPlay=null;bufferSince=0;lastPoll=0;
+            pendingSeek=-1;pendingPlay=null;bufferSince=0;mediaPolls.clear();
             JSONObject msg=mediaRequest("LOAD").put("media",media)
                     .put("autoplay",autoplay).put("repeatMode","REPEAT_OFF").put("customData",new JSONObject());
             // Una emisora siempre arranca en el directo. El reloj de la
             // canción pertenece a la mesa del móvil, incluso al adelantar.
             if(!live)msg.put("currentTime",lastPosition/1000.);
-            loadId=seq;lastReply=seq;deadline=now()+25000;nextPoll=now()+2000;
+            loadId=seq;lastReply=seq;deadline=now()+(voice?VOICE_LOAD_MS:25000);nextPoll=now()+2000;
             send(transport,MEDIA,msg);
         });
     }
@@ -347,11 +368,17 @@ final class CastSession {
             return a.getPort()==b.getPort()&&a.getRawPath().equals(b.getRawPath());
         }catch(URISyntaxException e){return false;}
     }
+    private boolean retired(String content,String source){
+        for(String old:retiredUrls)
+            if(sameSource(old,content,local)||sameSource(old,source,local))return true;
+        return false;
+    }
     private void mediaStatus(JSONArray rows,int id)throws Exception{
         // Antes de cargar, al hacer seek y durante el búfer puede no haber todavía
         // un reproductor activo. Un estado vacío nunca significa «cancelado».
         if(rows==null||rows.length()==0)return;
-        boolean different=false;
+        boolean polled=mediaPolls.removeFirstOccurrence(id);
+        boolean different=false,matching=false;
         for(int i=0;i<rows.length();i++){
             JSONObject row=rows.optJSONObject(i);
             if(row==null)continue;
@@ -361,24 +388,34 @@ final class CastSession {
             String source=media==null?"":media.optString("contentUrl","");
             boolean ours=sameSource(url,content,local)||sameSource(url,source,local);
             if(!ours&&(!content.isEmpty()||!source.isEmpty())){
-                different=true;continue;
+                if(!retired(content,source))different=true;
+                continue;
             }
             if(sid<0||mediaId>=0&&mediaId!=sid)continue;
             // Un salto puede provocar un IDLE/INTERRUPTED de la sesión anterior.
             // No adoptamos una sesión por un aviso anónimo que no identifica la pista.
+            if(mediaId<0&&!ours&&sid==previousMediaId&&sid!=pendingMediaId)continue;
             if(mediaId<0&&id!=loadId&&!ours&&sid!=pendingMediaId)continue;
+            matching=true;
             String next=row.optString("playerState"),reason=row.optString("idleReason","");
             JSONObject ext=row.optJSONObject("extendedStatus");
-            if("LOADING".equals(next)||"IDLE".equals(next)&&(row.optInt("loadingItemId")>0
+            if("LOADING".equals(next)||"IDLE".equals(next)&&reason.isEmpty()&&(row.optInt("loadingItemId")>0
                     ||ext!=null&&"LOADING".equals(ext.optString("playerState"))))next="BUFFERING";
+            if(!live&&mediaId<0&&"BUFFERING".equals(next)){
+                pendingMediaId=sid;
+                if(!next.equals(state)){
+                    state=next;nextPoll=now()+1000;
+                    events.status(this,mediaRevision,state,lastPosition,"");
+                }
+                continue;
+            }
             if("IDLE".equals(next)){
-                if(mediaId<0&&!ours&&sid==previousMediaId)continue;
                 if(!"FINISHED".equals(reason)&&!"CANCELLED".equals(reason)
                         &&!"INTERRUPTED".equals(reason)&&!"ERROR".equals(reason)){
                     if(mediaId<0&&(ours||id==loadId))pendingMediaId=sid;
                     continue;
                 }
-                if(mediaId<0&&!ours&&!"ERROR".equals(reason))continue;
+                if(mediaId<0&&!ours&&sid!=pendingMediaId&&"FINISHED".equals(reason))continue;
                 if(voice&&"ERROR".equals(reason)){
                     int code=row.optInt("detailedErrorCode",0);
                     if(code==102||code==104)reason="UNSUPPORTED";
@@ -389,17 +426,18 @@ final class CastSession {
             mediaId=sid;if(id<=seq)lastReply=Math.max(lastReply,id);deadline=0;
             if("BUFFERING".equals(next)){if(bufferSince==0)bufferSince=lastStatus;}else bufferSince=0;
             double seconds=row.optDouble("currentTime",-1);
-            if(seconds>=0&&Double.isFinite(seconds))lastPosition=Math.round(seconds*1000);
+            boolean hasTime=seconds>=0&&Double.isFinite(seconds);
+            if(hasTime)lastPosition=Math.round(seconds*1000);
             state=next;
             if("IDLE".equals(state)){idle(reason);return;}
             if(pendingSeek>=0){sendSeek(pendingSeek);pendingSeek=-1;}
             if(pendingPlay!=null){sendPlay(pendingPlay);pendingPlay=null;}
-            events.status(this,mediaRevision,state,lastPosition,"");
+            events.status(this,mediaRevision,state,hasTime?lastPosition:-1,"");
             return;
         }
         // Un GET_STATUS propio puede verificar que otro emisor ha sustituido la
         // canción. Un anuncio espontáneo atrasado no es señal suficiente.
-        if(different&&id==lastPoll&&id>0&&mediaId>=0&&!"BUFFERING".equals(state))idle("INTERRUPTED");
+        if(polled&&different&&!matching&&(voice||mediaId>=0&&!"BUFFERING".equals(state)))idle("INTERRUPTED");
     }
     private void idle(String reason){
         if(mediaId>=0)previousMediaId=mediaId;

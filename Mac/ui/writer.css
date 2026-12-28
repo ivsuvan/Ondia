@@ -1,0 +1,15 @@
+/* El diálogo usa los controles, el color y la tipografía de la edición activa. */
+#writerList textarea{box-sizing:border-box;width:100%;margin-top:8px;resize:vertical;min-height:84px;max-height:28vh;border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--fog);font:inherit;line-height:1.55;color:var(--text)}
+#writerList .writerAmount{display:flex;align-items:center;justify-content:space-between}
+#writerList .writerAmount input{width:85px}
+#writerList [role=status]{color:var(--accent)}
+.writerTracks{display:grid;list-style:none;padding:0;max-height:40vh;overflow:auto;overscroll-behavior:contain}
+.writerTracks li{display:flex;align-items:center;gap:12px;padding:7px 6px;border-bottom:1px solid var(--line)}
+.writerTracks .art{width:36px}
+.writerTracks .info{flex:1;min-width:0}
+.writerTracks small,.writerCounter{color:var(--muted)}
+.writerTags{display:flex;flex-wrap:wrap;gap:6px}
+.writerTags button{overflow-wrap:anywhere;max-width:100%;text-align:left}
+#songTags input{min-width:0;flex:1}
+#songTags .row{gap:8px}
+#stage .collection .tabs>.row{flex-wrap:wrap}

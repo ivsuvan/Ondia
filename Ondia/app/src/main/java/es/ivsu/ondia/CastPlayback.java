@@ -24,7 +24,7 @@ final class CastPlayback implements CastSender.Listener {
         void connected();
         void progress(boolean playing,int position,boolean refresh);
         void finished();
-        default void voiceUnavailable(){}
+        void voiceUnavailable();
         void suspended();
         void closed(boolean stopped,String error);
     }
@@ -46,6 +46,9 @@ final class CastPlayback implements CastSender.Listener {
     private int resumeAfterLoad=-1,level=-1;
     private long attempt,at,seekUntil,intentUntil,renewAt;
     private int anchor,duration;
+    private long rewindAt;
+    private int rewindTo=-1,voiceMark=-1;
+    private boolean rewindPlaying;
 
     CastPlayback(Context context,Handler ui,Host host){
         this.app=context.getApplicationContext();this.ui=ui;this.host=host;
@@ -139,6 +142,25 @@ final class CastPlayback implements CastSender.Listener {
         ui.removeCallbacks(nudge);
         waitingForPlay=false;
     }
+    // Acotar las esperas del clip, sin contar las pausas de usuario.
+    private final Runnable stalledVoice=()->{
+        if(!released&&djTrack&&playing&&(!ready||!confirmed))skipVoice();
+    };
+    private final Runnable voiceEnd=this::finishTimedVoice;
+    private void finishTimedVoice(){
+        if(!released&&djTrack&&playing&&ready){unload();host.finished();}
+    }
+    private void clearVoiceTimers(){
+        ui.removeCallbacks(stalledVoice);
+        ui.removeCallbacks(voiceEnd);
+        voiceMark=-1;
+    }
+    private void watchVoice(int pos){
+        if(!djTrack||!playing||!confirmed||duration<=0||voiceMark==pos)return;
+        voiceMark=pos;
+        ui.removeCallbacks(voiceEnd);
+        ui.postDelayed(voiceEnd,Math.max(0,duration-pos)+2200L);
+    }
     private void stopScan(){
         ui.removeCallbacks(scanLimit);
         if(scanning){scanning=false;if(sender!=null)sender.stopScan();}
@@ -212,7 +234,7 @@ final class CastPlayback implements CastSender.Listener {
     }
     void loadVoice(byte[] audio,String title,String artist,int ms,int length,boolean autoplay){
         if(!dj()||released)return;
-        if(audio==null||audio.length==0){host.voiceUnavailable();host.finished();return;}
+        if(audio==null||audio.length==0){host.voiceUnavailable();return;}
         loadItem(s->s.publishVoice(audio),true,title,artist,ms,length,autoplay);
     }
     private interface Publication {CastServer.Track publish(CastServer server) throws IOException;}
@@ -257,12 +279,11 @@ final class CastPlayback implements CastSender.Listener {
                     });
                 }
             });
-        }catch(IOException|RuntimeException e){fail("No se pudo compartir esta pista con Cast.");}
+        }catch(IOException|RuntimeException e){if(voice)skipVoice();else fail("No se pudo compartir esta pista con Cast.");}
     }
     private void skipVoice(){
         unload();automatic=false;
         host.voiceUnavailable();
-        host.finished();
     }
     private int bound(long ms){
         return (int)Math.max(0,Math.min(duration>0?duration:Integer.MAX_VALUE,ms));
@@ -282,6 +303,12 @@ final class CastPlayback implements CastSender.Listener {
         // confirmación efectiva del altavoz o un Play explícito.
         radioPausePending=radio()&&!value;
         playing=value;intentUntil=at+2200;power(value);
+        rewindTo=-1;
+        clearVoiceTimers();
+        if(djTrack&&playing){
+            if(ready&&confirmed)watchVoice(anchor);
+            else ui.postDelayed(stalledVoice,8000);
+        }
         cancelNudge();
         if(sent){if(value){nudged=true;sender.play();}else sender.pause();}
         report();
@@ -289,16 +316,32 @@ final class CastPlayback implements CastSender.Listener {
     void seek(int ms){
         if(!hasTrack()||radio())return;
         anchor=bound(ms);at=SystemClock.elapsedRealtime();seekUntil=at+2200;
+        rewindTo=-1;
+        if(ready){voiceMark=-1;watchVoice(anchor);}
         if(resumeAfterLoad>=0)resumeAfterLoad=anchor;
         else if(sent)sender.seek(anchor);
+    }
+    // Exigir una segunda lectura coherente si llega un cursor atrasado.
+    private boolean doubtfulRewind(boolean running,long ms,long now){
+        if(dj()&&confirmed&&ms>=0&&ms<anchor-1800&&now>=seekUntil){
+            long delta=now-rewindAt;
+            if(rewindTo<0||running!=rewindPlaying||delta>5000
+                    ||Math.abs(ms-rewindTo-(running?delta:0))>1800){
+                rewindAt=now;rewindTo=(int)ms;rewindPlaying=running;
+                return true;
+            }
+            if(delta<250)return true;
+        }
+        rewindTo=-1;
+        return false;
     }
     @Override public void onStatus(String state,long ms,String reason){
         if(released||!sent||!hasTrack())return;
         if("IDLE".equals(state)){
-            if(djTrack&&"UNSUPPORTED".equals(reason))skipVoice();
+            if(djTrack&&("UNSUPPORTED".equals(reason)||"ERROR".equals(reason))){sent=false;skipVoice();}
             else if("FINISHED".equals(reason)){
                 if(radio())failed("El receptor ha cerrado la emisión de radio.",true);
-                else{unload();host.finished();}
+                else{sent=false;unload();host.finished();}
             }else if("CANCELLED".equals(reason)||"INTERRUPTED".equals(reason)){
                 // Otro mando puede haber detenido la reproducción. Evitar
                 // relanzarla o tomar el control de otro emisor por iniciativa propia.
@@ -314,6 +357,8 @@ final class CastPlayback implements CastSender.Listener {
             cancelNudge();
             if(ready){
                 ready=false;anchor=expected;at=now;
+                clearVoiceTimers();
+                if(djTrack&&playing)ui.postDelayed(stalledVoice,8000);
                 ui.removeCallbacks(limit);ui.postDelayed(limit,30000);
                 host.progress(playing,anchor,true);report();
                 ui.removeCallbacks(loading);ui.postDelayed(loading,1500);
@@ -324,34 +369,48 @@ final class CastPlayback implements CastSender.Listener {
         if(!running&&!"PAUSED".equals(state))return;
         // Algunos receptores responden PAUSED al LOAD con autoplay. Esperar
         // un instante y enviar un solo PLAY, cancelable por una pausa real.
-        if(!running&&playing&&!confirmed&&!nudged){
-            if(!waitingForPlay){waitingForPlay=true;ui.postDelayed(nudge,500);}
-            return;
+        if(!running&&playing&&!confirmed){
+            if(!nudged&&!waitingForPlay){
+                waitingForPlay=true;ui.postDelayed(nudge,500);
+                if(djTrack){
+                    ui.removeCallbacks(stalledVoice);
+                    ui.postDelayed(stalledVoice,6000);
+                }
+            }
+            if(!nudged||djTrack)return;
         }
         if(radioPausePending){
             if(running)return;
             radioPausePending=false;
         }
-        if(running)cancelNudge();
         // Una consulta en vuelo puede responder después de pulsar pausa o
         // arrastrar el cursor. No debe deshacer el último gesto del usuario.
         if(now<intentUntil&&running!=playing)return;
+        if(djTrack&&ms>duration+1800L)return;
         if(resumeAfterLoad>=0){
             int target=resumeAfterLoad;
             resumeAfterLoad=-1;
-            if(Math.abs(ms-target)>1500){
+            if(ms<0||Math.abs(ms-target)>1500){
                 sender.seek(target);
                 seekUntil=now+3000;
                 return;
             }
         }
-        if(now<seekUntil&&Math.abs(ms-expected)>1800)return;
+        if(now<seekUntil&&(ms<0||Math.abs(ms-expected)>1800))return;
+        if(ms<0)ms=expected;
+        if(doubtfulRewind(running,ms,now))return;
+        if(running)cancelNudge();
+        if(djTrack&&confirmed&&playing&&ready&&!running&&ms>=duration-180&&expected>=duration-2000){
+            watchVoice(duration);return;
+        }
+        ui.removeCallbacks(stalledVoice);
         ui.removeCallbacks(limit);ui.removeCallbacks(loading);
         if(running)confirmed=true;
         automatic=false;
         boolean refresh=!ready||playing!=running||Math.abs(ms-expected)>1200;
         intentUntil=seekUntil=0;
-        playing=running;ready=true;anchor=ms<0?expected:bound(ms);at=now;
+        playing=running;ready=true;anchor=bound(ms);at=now;
+        if(!playing)clearVoiceTimers();else watchVoice(anchor);
         power(playing);host.progress(playing,anchor,refresh);
         if(refresh)report();
     }
@@ -374,6 +433,7 @@ final class CastPlayback implements CastSender.Listener {
         }catch(RuntimeException ignored){}
     }
     void unload(){
+        clearVoiceTimers();rewindTo=-1;
         cancelNudge();
         ui.removeCallbacks(loading);
         if(!connecting)ui.removeCallbacks(limit);
@@ -397,6 +457,7 @@ final class CastPlayback implements CastSender.Listener {
     private void failed(String note,boolean transientLoad,int code){
         if(!routed){disconnect(false,note);return;}
         boolean retry=transientLoad&&sent&&playing&&!confirmed&&!automatic;
+        boolean dropVoice=retry&&djTrack;
         // Guardar el cursor antes de revocar la ruta HTTP. Mantener el
         // destino seleccionado tanto al reintentar como si falla la red.
         if(hasTrack())host.progress(playing,position(),false);
@@ -411,6 +472,7 @@ final class CastPlayback implements CastSender.Listener {
         closeChannels();
         if(retry){
             automatic=true;connecting=true;
+            if(dropVoice)host.voiceUnavailable();
             ui.postDelayed(reconnect,750);
         }else{
             automatic=false;error=note;

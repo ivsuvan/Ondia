@@ -348,11 +348,21 @@ final class StreamCache implements Closeable {
             hit=slot!=null&&slot.data!=null?slot.data.open():null;
         }
         if(hit!=null)return retained.wrap(key,hit);
+        return retained.wrap(key,remote(song,server,address,token));
+    }
+
+    // Un fragmento puede leer la caché, pero no inicia la descarga del resto del tema.
+    MediaDataSource preview(JSONObject song,SubsonicClient server,String address,String token)throws IOException {
+        MediaDataSource hit=cached(song,server,address,token);
+        return hit!=null?hit:remote(song,server,address,token);
+    }
+
+    private MediaDataSource remote(JSONObject song,SubsonicClient server,String address,String token)throws IOException {
         if ("subsonic".equals(song.optString("src")) && server != null && server.matches(song))
-            return retained.wrap(key,new SubsonicStream(server, song.optString("subId"), dir));
+            return new SubsonicStream(server, song.optString("subId"), dir);
         if (!"remote".equals(song.optString("src"))) throw new IOException();
-        TripFiles.source(song, address, token, null); // Valida la ruta y la cuenta como en la descarga.
-        return retained.wrap(key,new Net.Stream(address, token, song.optString("stream")));
+        TripFiles.source(song, address, token, null);
+        return new Net.Stream(address,token,song.optString("stream"));
     }
 
     @Override public synchronized void close() {

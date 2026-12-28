@@ -1,0 +1,404 @@
+/* Ediciones de Android. Se reutilizan el transporte, los atajos y las hojas.
+   Cada edición organiza sus propias zonas dentro del espacio realmente libre. */
+:root[data-skin=cyber] {
+ --bg:#0d1010;--panel:#161e20;--card:#233233;--bar:#0e1516;--line:#36484a;
+ --text:#edf9fa;--muted:#a9c1c3;--plan:196,255,71;--signal:#6bf2ec;--flare:#c4ff47;
+}
+:root[data-skin=cyber][data-theme=light] {
+ --bg:#e6eeed;--panel:#f8fffc;--card:#cededa;--bar:#e1eeec;--line:#9cb7b5;
+ --text:#091f21;--muted:#355057;--plan:53,96,0;--signal:#02676d;--flare:#356000;
+}
+:root[data-skin=brisa] {
+ --bg:#10344b;--panel:#17435c;--bar:#12394f;--card:#22536b;--line:#477086;
+ --plan:142,230,243;--text:#fff9e6;--muted:#c0d8e1;--poppy:#ffb48c;--coast:#7fc8e3;
+}
+:root[data-skin=brisa][data-theme=light] {
+ --bg:#fff8e6;--panel:#fffdf5;--bar:#fff4d8;--card:#f6e8c9;--line:#ddcba7;
+ --plan:0,89,116;--text:#203f4e;--muted:#426074;--poppy:#b63c22;
+}
+:root[data-skin=pixel] {
+ --bg:#302969;--panel:#211b4d;--card:#483e90;--bar:#181438;--line:#695ca3;
+ --text:#fff6e3;--muted:#cecbed;--plan:255,210,90;--gem:#90ffe4;--berry:#ff91ad;--case:#5648a2;
+}
+:root[data-skin=pixel][data-theme=light] {
+ --bg:#dfdeff;--panel:#f6f1ff;--card:#c9c4ed;--bar:#e5e2ff;--line:#918bbe;
+ --text:#1e1b4a;--muted:#494173;--plan:117,25,88;--gem:#006355;--berry:#97254d;--case:#ecebff;
+}
+:root[data-skin=linde] {
+ --bg:#0c2928;--panel:#113633;--card:#204541;--bar:#0b2524;--line:#53654d;
+ --text:#fff2cf;--muted:#c5cfb6;--plan:235,203,136;--leaf:#ebcb88;
+}
+:root[data-skin=linde][data-theme=light] {
+ --bg:#f4e9c9;--panel:#fff6de;--card:#ebe0bb;--bar:#eee1b9;--line:#b7aa7a;
+ --text:#19302b;--muted:#486251;--plan:120,73,16;--leaf:#784910;
+}
+#shell #main>.radio.ed24 {
+ --edge:clamp(12px,4.6cqw,42px);
+ --head:clamp(44px,7cqh,72px);--meta:clamp(24px,4.4cqh,56px);
+ --name:clamp(51px,10.5cqh,116px);--seek:clamp(34px,6.1cqh,62px);
+ --keys:clamp(54px,11.4cqh,118px);--tools:clamp(42px,7.3cqh,72px);--dj:clamp(48px,8cqh,88px);
+ --size:clamp(18px,min(7.5cqw,4.7cqh),49px);--by:clamp(13px,min(4.3cqw,2.4cqh),23px);
+ --grid:"head" var(--head) "art" minmax(0,1fr) "meta" var(--meta) "name" var(--name)
+  "rail" var(--seek) "keys" var(--keys) "tools" var(--tools) "dj" var(--dj) / minmax(0,1fr);
+ display:grid;grid-template:var(--grid);gap:0;align-items:center;justify-items:stretch;
+ isolation:isolate;width:100%;height:100%;min-height:0;max-width:none;overflow:hidden;
+ margin:0;padding:0 var(--edge);background:var(--bg);color:var(--text);position:relative;
+}
+#shell #main>.radio.ed24::before,#shell #main>.radio.ed24::after{content:none}
+#shell #main>.ed24>header{
+ grid-area:head;display:flex;align-items:center;justify-content:space-between;
+ min-width:0;height:100%;margin:0;padding:0;gap:3px;inset:auto;position:relative;
+}
+#shell #main>.ed24>header .brand{min-width:0;margin:0;padding:0;font-size:clamp(21px,7.7cqw,36px);color:inherit}
+#shell #main>.ed24>header .flex{margin:0;gap:0}
+#shell #main>.ed24>header .icon{min-width:38px;width:clamp(38px,11cqw,54px);height:44px}
+#shell #main>.ed24>.hero:not(.gCover) {
+ grid-area:art;place-self:center;position:relative;padding:0;margin:0;inset:auto;
+ width:auto;height:100%;max-width:100%;max-height:calc(100cqw - 2 * var(--edge));min-height:0;
+ aspect-ratio:1;overflow:visible;isolation:isolate;container-type:normal;rotate:none;
+}
+#shell #main>.ed24>.hero .heroArt{
+ display:block;position:absolute;inset:0;width:100%;height:100%;border:0;
+ border-radius:0;box-shadow:none;padding:0;margin:0;overflow:hidden;z-index:1;
+}
+#shell #main>.ed24>.hero .heroArt>.imprint{object-fit:cover}
+#shell #main>.ed24>.hero .skinDecor:not(.ed24Frame){display:none}
+.ed24 .ed24Frame{display:block;position:absolute;inset:0;pointer-events:none;z-index:4}
+.ed24 .ed24Frame svg{display:block;position:absolute;inset:0;height:100%;width:100%;overflow:visible}
+#shell #main>.ed24>.info{display:contents}
+#shell #main>.ed24 :where(.airContext,.info>.between,.scrub,.controls,.quickDock,.djstrip){
+ position:relative;display:flex;justify-self:center;align-self:center;align-items:center;
+ z-index:2;width:100%;max-width:680px;min-width:0;min-height:0;height:100%;
+ padding:0;margin:0;gap:0;box-shadow:none;
+}
+#shell #main>.ed24>.airContext{grid-area:meta}
+#shell #main>.ed24 .airMeta{height:100%;min-width:0;margin:0;padding:0}
+#shell #main>.ed24 .airMeta>:is(.arcadeIndex,.folioEntry){
+ display:flex;align-items:center;gap:8px;width:100%;min-width:0;height:auto;margin:0;
+ font-size:clamp(13px,3.8cqw,17px);color:var(--muted);
+}
+#shell #main>.ed24 .recordName{margin:0;min-width:0}
+#shell #main>.ed24 .info>.between{grid-area:name;gap:0}
+#shell #main>.ed24 .info>.between>.grow{flex:1;min-width:0}
+#shell #main>.ed24 .info h1{font-size:var(--size);line-height:1.18;margin:0;padding:0;color:var(--text)}
+#shell #main>.ed24 .info .artist{font-size:var(--by);line-height:1.32;margin:0;padding:0;color:var(--muted)}
+#shell #main>.ed24 .info .icon{width:clamp(38px,11cqw,56px);height:44px}
+#shell #main>.ed24 .scrub{grid-area:rail;flex-direction:column;justify-content:center}
+#shell #main>.ed24 #seek{width:100%;height:clamp(18px,3cqh,34px);margin:0}
+#shell #main>.ed24 .times{width:100%;font-size:clamp(12px,3.4cqw,15px);line-height:1.2;margin:0;color:var(--muted)}
+#shell #main>.ed24 .controls{grid-area:keys;justify-content:space-between;border:0;background:none}
+#shell #main>.ed24 .controls button{height:80%;min-height:42px;width:17%;min-width:38px;flex:none;margin:0;color:var(--text)}
+#shell #main>.ed24 .controls button.active{color:var(--accent)}
+#shell #main>.ed24 .controls .skip{width:19%}
+#shell #main>.ed24 .controls .play{
+ background:var(--accent);color:var(--on-accent);
+ width:min(30%,var(--keys)*.82);height:calc(var(--keys)*.82);min-height:42px;
+}
+#shell #main>.ed24 .controls button svg{width:clamp(20px,6cqw,29px);height:auto}
+#shell #main>.ed24 .controls .skip svg{width:clamp(22px,7.5cqw,34px)}
+#shell #main>.ed24 .controls .play svg{width:clamp(24px,min(9cqw,5.4cqh),43px)}
+#shell #main>.ed24 .quickDock{grid-area:tools;display:grid;grid-template-columns:1fr 1.07fr 1fr}
+#shell #main>.ed24 .quickDock button{
+ flex:none;display:flex;align-items:center;justify-content:center;
+ min-height:0;height:100%;width:100%;gap:6px;min-width:0;border:0;background:none;
+ color:var(--text);margin:0;padding:0;font-size:clamp(13px,3.7cqw,16px);
+}
+#shell #main>.ed24 .quickDock button.on{color:var(--accent)}
+#shell #main>.ed24 .quickDock button svg{flex:none;width:clamp(16px,5.1cqw,24px)}
+#shell #main>.ed24 .djstrip{grid-area:dj;gap:10px;border:0;border-top:1px solid var(--line);border-radius:0;background:none}
+#shell #main>.ed24 .djstrip .voice{height:42px;width:42px;flex:none}
+#shell #main>.ed24 .djstrip .grow{min-width:0}
+#shell #main>.ed24 .djstrip .grow b{font-size:clamp(15px,4.2cqw,19px);line-height:1.18}
+#shell #main>.ed24 .djstrip .grow small{font-size:clamp(12px,3.5cqw,15px);line-height:1.35;margin:0}
+
+/* Cyberpunk. Las dos bandas técnicas quedan a los lados del cartel. La aguja
+   del margen izquierdo recorre la escala al mismo ritmo que la canción. */
+:root[data-skin=cyber] #shell #main>.ed24{
+ --edge:clamp(12px,3.4cqw,34px);--size:clamp(26px,min(12cqw,6.75cqh),74px);
+ --grid:"head" var(--head) "name" var(--name) "art" minmax(0,1fr) "meta" var(--meta)
+  "rail" var(--seek) "keys" var(--keys) "tools" var(--tools) "dj" var(--dj) / minmax(0,1fr);
+}
+:root[data-skin=cyber] #shell #main>.ed24 .brand{color:var(--accent);font-style:italic;letter-spacing:.03em}
+:root[data-skin=cyber] #shell #main>.ed24 .info h1{text-transform:uppercase;line-height:1.02}
+:root[data-skin=cyber] #shell #main>.ed24 .artist{color:var(--signal);font:400 var(--by)/1.22 Panel}
+:root[data-skin=cyber] #shell #main>.ed24>.hero:not(.gCover){width:100%;max-width:700px;max-height:none;aspect-ratio:auto}
+:root[data-skin=cyber] #shell #main>.ed24>.hero>.heroArt{
+ inset:2% 2% 3% 15%;width:83%;height:95%;clip-path:polygon(9% 0,79% 0,86% 7%,100% 7%,100% 95%,76% 95%,72% 100%,8% 100%,0 92%,0 11%);
+}
+:root[data-skin=cyber] .ed24Frame{color:var(--signal)}
+.ed24Head{position:absolute;left:0;top:calc(1% + var(--elapsed,0%)*.95);width:15%;height:clamp(9px,4%,24px);background:var(--accent);clip-path:polygon(0 0,80% 0,100% 50%,80% 100%,0 100%)}
+:root[data-skin=cyber] #shell #main>.ed24 .arcadeIndex{font:400 14px/1 Panel;text-transform:uppercase;color:var(--signal)}
+:root[data-skin=cyber] #shell #main>.ed24 .scrub{flex-direction:row;align-items:center;gap:0}
+:root[data-skin=cyber] #shell #main>.ed24 .times{display:contents}
+:root[data-skin=cyber] #shell #main>.ed24 .times span{font:400 15px/1 Panel;color:var(--text);width:3.3em;flex:none;white-space:nowrap}
+:root[data-skin=cyber] #shell #main>.ed24 #elapsed{order:-1}
+:root[data-skin=cyber] #shell #main>.ed24 #seekEnd{text-align:right}
+:root[data-skin=cyber] #shell #main>.ed24 #seek{height:100%;flex:1;min-width:0}
+:root[data-skin=cyber] #shell #main>.ed24 #seek::-webkit-slider-runnable-track{height:13px;background:repeating-linear-gradient(90deg,transparent 0 6px,var(--bg) 6px 9px),linear-gradient(to right,var(--accent) var(--percent),var(--card) var(--percent))}
+:root[data-skin=cyber] #shell #main>.ed24 #seek::-webkit-slider-thumb{height:22px;margin-top:-4px}
+:root[data-skin=cyber] #shell #main>.ed24 .controls{gap:4px}
+:root[data-skin=cyber] #shell #main>.ed24 .controls button{height:88%;background:var(--card);border-radius:0;flex:1;min-width:0}
+:root[data-skin=cyber] #shell #main>.ed24 .controls .active{box-shadow:inset 0 -3px var(--signal);color:var(--signal)}
+:root[data-skin=cyber] #shell #main>.ed24 .controls .skip{flex:1.24;background:var(--panel);border:1px solid var(--line)}
+:root[data-skin=cyber] #shell #main>.ed24 .controls .play{flex:2.5;background:var(--accent);clip-path:polygon(0 0,100% 0,100% 75%,86% 100%,0 100%)}
+:root[data-skin=cyber] #shell #main>.ed24 .quickDock button{height:75%;border-radius:0;border-left:2px solid var(--line);font:700 15px/1 Bill}
+:root[data-skin=cyber] #shell #main>.ed24 .quickDock button:first-child{border:0}
+:root[data-skin=cyber] #shell #main>.ed24 .djstrip .voice{background:var(--signal);color:var(--bg)}
+:root[data-skin=cyber] #shell #main>.ed24 .djstrip .grow b{text-transform:uppercase;letter-spacing:.04em}
+
+/* Brisa. La fotografía viaja dentro de una postal con sello de sol. */
+:root[data-skin=brisa] #shell #main>.ed24{
+ --size:clamp(22px,min(8.7cqw,5.25cqh),49px);
+ --grid:"head" var(--head) "art" minmax(0,1fr) "name" var(--name) "meta" var(--meta)
+  "rail" var(--seek) "keys" var(--keys) "tools" var(--tools) "dj" var(--dj) / minmax(0,1fr);
+}
+:root[data-skin=brisa] #shell #main>.ed24>header{
+ color:#133850;--accent:#004974;--icon:#133850;--text:#133850;
+}
+:root[data-skin=brisa] #shell #main>.ed24>header .brand{font-size:clamp(28px,8cqw,42px)}
+:root[data-skin=brisa] .ed24 .ed24Frame{container-type:normal;isolation:auto;z-index:auto}
+.ed24Coast{position:absolute;left:50%;width:100cqw;top:-50cqh;bottom:-10%;transform:translateX(-50%);background:var(--coast);pointer-events:none}
+.ed24Coast svg{inset:auto 0 0!important;height:min(125%,calc(100% - 49cqh))!important}
+.ed24Post{position:absolute;inset:0;z-index:4;transform:rotate(-5deg);filter:drop-shadow(0 1px 0 #fff8)}
+:root[data-skin=brisa] #shell #main>.ed24>.hero>.heroArt{
+ width:73%;height:73%;inset:12% 13%;border:clamp(5px,2.1cqw,13px) solid #fffae7;
+ box-shadow:0 2px 3px #6a453443,0 6px 12px #20334b35,0 0 0 1px #e0dfd2;rotate:-5deg;
+}
+:root[data-skin=brisa] #shell #main>.ed24>.hero:not(.gCover)::before{
+ content:"";display:block;position:absolute;inset:7% auto auto 36%;width:24%;height:8%;
+ z-index:4;rotate:4deg;background:repeating-linear-gradient(45deg,#ffcf8bdd 0 5px,#ffe9a8d1 5px 10px);box-shadow:0 1px #49301523;
+}
+:root[data-skin=brisa] #shell #main>.ed24 .info .grow{text-align:center}
+:root[data-skin=brisa] #shell #main>.ed24 .info>.between>[data-a=fav]{order:-1}
+:root[data-skin=brisa] #shell #main>.ed24 .folioEntry{font:italic 400 clamp(14px,4cqw,20px)/1.2 Folio;gap:12px}
+:root[data-skin=brisa] #shell #main>.ed24 .folioEntry::before{
+ content:"";width:20%;height:4px;background:repeating-linear-gradient(120deg,var(--poppy) 0 7px,transparent 7px 12px,var(--muted) 12px 19px,transparent 19px 24px);
+}
+:root[data-skin=brisa] #shell #main>.ed24 .controls .play{background:var(--poppy);color:var(--bg);border-radius:50%;box-shadow:0 0 0 3px var(--bg),0 0 0 4px var(--poppy)}
+:root[data-skin=brisa] #shell #main>.ed24 .quickDock{border-block:1px dashed var(--line)}
+:root[data-skin=brisa] #shell #main>.ed24 .djstrip{border:0}
+:root[data-skin=brisa] #shell #main>.ed24 .djstrip .voice{background:var(--poppy);color:var(--bg)}
+:root[data-skin=brisa] #shell #main>.ed24 .djstrip .grow b{font:italic 400 clamp(17px,4.7cqw,23px)/1.14 Folio}
+
+/* 8 bits. Pantalla de color indexado, rumbo de la mascota ligado al tiempo
+   real y cruceta de cuatro direcciones al lado del botón de acción. */
+:root[data-skin=pixel] #shell #main>.ed24{
+ --edge:clamp(12px,4cqw,34px);--name:clamp(50px,9cqh,99px);--keys:clamp(100px,17.4cqh,175px);
+ --size:clamp(14px,min(4.3cqw,2.53cqh),28px);--by:clamp(13px,min(4cqw,2.4cqh),22px);
+ --grid:"head" var(--head) "meta" var(--meta) "art" minmax(0,1fr) "name" var(--name)
+  "rail" var(--seek) "tools" var(--tools) "keys" var(--keys) "dj" var(--dj) / minmax(0,1fr);
+ box-shadow:inset 5px 4px 0 var(--case),inset -5px 0 0 #17153665;
+}
+:root[data-skin=pixel] #shell #main>.ed24>header .brand{font-size:clamp(13px,4.6cqw,24px);text-transform:uppercase;text-shadow:2px 2px var(--panel)}
+:root[data-skin=pixel] #shell #main>.ed24 .brand>svg{display:none}
+:root[data-skin=pixel] #shell #main>.ed24 .arcadeIndex{font:400 14px/1 Panel;color:#8effe5;text-transform:uppercase}
+:root[data-skin=pixel] #shell #main>.ed24 .cutNo,:root[data-skin=pixel] #shell #main>.ed24 .cutNo span{color:#ffd25a}
+:root[data-skin=pixel] #shell #main>.ed24>.hero:not(.gCover){
+ width:100%;max-width:680px;background:#141333;height:100%;max-height:none;aspect-ratio:auto;
+ box-shadow:4px 0 #100e27,-4px 0 #100e27;
+}
+:root[data-skin=pixel] #shell #main>.ed24>.hero>.heroArt{inset:1% 10% 10%;width:80%;height:89%;image-rendering:pixelated}
+.ed24Bot{position:absolute;bottom:9%;left:calc(var(--elapsed,0%)*.86);width:14%;aspect-ratio:1}
+:root[data-skin=pixel] #shell #main>.ed24 :where(.airContext,.info>.between,.scrub){
+ background:#141333;padding-inline:3%;border-radius:0;color:#fff4d8;
+ box-shadow:4px 0 #100e27,-4px 0 #100e27;
+}
+:root[data-skin=pixel] #shell #main>.ed24>.airContext{box-shadow:4px 0 #100e27,-4px 0 #100e27,0 -4px #100e27}
+:root[data-skin=pixel] #shell #main>.ed24 .scrub{flex-direction:row;align-items:center;gap:7px;box-shadow:4px 0 #100e27,-4px 0 #100e27,0 4px #100e27,0 7px var(--case)}
+:root[data-skin=pixel] #shell #main>.ed24 .times{display:contents;color:#dedafd}
+:root[data-skin=pixel] #shell #main>.ed24 #elapsed{order:-1}
+:root[data-skin=pixel] #shell #main>.ed24 #seek{min-width:0;flex:1;height:100%}
+:root[data-skin=pixel] #shell #main>.ed24 #seek::-webkit-slider-runnable-track{background:repeating-linear-gradient(to right,transparent 0 8px,#141333 8px 10px),linear-gradient(to right,#ffe05e var(--percent),#494579 var(--percent))}
+:root[data-skin=pixel] #shell #main>.ed24 #seek::-webkit-slider-thumb{background:#ff668a}
+:root[data-skin=pixel] #shell #main>.ed24 .info h1{font-family:Chip,Panel,monospace;color:#fff4d8;line-height:1.28;text-shadow:2px 2px #782e6c}
+:root[data-skin=pixel] #shell #main>.ed24 .info .artist{font:400 var(--by)/1.35 Panel;color:#96f7df}
+:root[data-skin=pixel] #shell #main>.ed24 .info .icon{color:#fff4d8}
+:root[data-skin=pixel] #shell #main>.ed24 .info .icon.active{color:#ff879e}
+:root[data-skin=pixel] #shell #main>.ed24 .controls{
+ --d:clamp(32px,min(13.5cqw,var(--keys)*.31),56px);
+ display:grid;place-items:center;grid-template-columns:repeat(3,var(--d)) minmax(0,1fr) min(33%,155px);
+ grid-template-rows:repeat(3,var(--d));align-content:center;padding:0 6%;gap:0;
+}
+:root[data-skin=pixel] #shell #main>.ed24 .controls::before{
+ content:"";display:block;grid-area:1/1/4/4;position:relative;inset:auto;
+ width:100%;height:100%;background:#14102b;
+ clip-path:polygon(32% 0,68% 0,68% 32%,100% 32%,100% 68%,68% 68%,68% 100%,32% 100%,32% 68%,0 68%,0 32%,32% 32%);
+}
+:root[data-skin=pixel] #shell #main>.ed24 .controls button{
+ position:relative;z-index:2;min-width:0;min-height:0;width:95%;height:95%;border-radius:4px;
+ background:#251f4a;color:#fffade;border:1px solid #0e0b20;box-shadow:inset 2px 3px #534d79,inset -2px -3px #120e27;
+}
+:root[data-skin=pixel] #shell #main>.ed24 .controls button svg{width:53%;height:auto}
+:root[data-skin=pixel] #shell #main>.ed24 .controls .active{color:#ffdb60}
+:root[data-skin=pixel] #shell #main>.ed24 .controls button::after{display:none}
+:root[data-skin=pixel] #shell #main>.ed24 .controls [data-a=prev]{grid-area:2/1}
+:root[data-skin=pixel] #shell #main>.ed24 .controls [data-a=next]{grid-area:2/3}
+:root[data-skin=pixel] #shell #main>.ed24 .controls [data-a=shuffle]{grid-area:1/2}
+:root[data-skin=pixel] #shell #main>.ed24 .controls [data-a=repeat]{grid-area:3/2}
+:root[data-skin=pixel] #shell #main>.ed24 .controls .play{
+ grid-area:1/5/4/6;border-radius:50%;width:min(95%,var(--d)*1.95);height:auto;aspect-ratio:1;
+ color:#fff9da;background:#da235f;box-shadow:inset 3px 4px #ff8092,inset -3px -4px #8e1548,0 3px 0 3px #251438,0 4px 0 8px var(--case);
+}
+:root[data-skin=pixel] #shell #main>.ed24 .controls button:active{translate:0 2px;box-shadow:inset 3px 3px #110c32}
+:root[data-skin=pixel] #shell #main>.ed24 .quickDock{gap:7px;padding-top:7px}
+:root[data-skin=pixel] #shell #main>.ed24 .quickDock button{
+ height:80%;border-radius:4px;background:var(--case);border:1px solid #1c1a45;
+ box-shadow:inset 0 2px #ffffff38,0 2px #100f2b;font:700 14px/1.1 Bill;
+}
+:root[data-skin=pixel] #shell #main>.ed24 .djstrip{background:var(--panel);padding-inline:6px;border:2px solid #100f2b;border-bottom:0}
+:root[data-skin=pixel] #shell #main>.ed24 .djstrip .grow b{font-size:clamp(12px,3.55cqw,16px);color:var(--gem)}
+
+/* Linde. La ojiva se recorta en la propia foto, también al mezclar. */
+:root[data-skin=linde] #shell #main>.ed24{
+ --edge:clamp(16px,5.5cqw,48px);--size:clamp(24px,min(8.7cqw,5.3cqh),56px);
+ --grid:"head" var(--head) "meta" var(--meta) "art" minmax(0,1fr) "name" var(--name)
+  "rail" var(--seek) "keys" var(--keys) "tools" var(--tools) "dj" var(--dj) / minmax(0,1fr);
+ box-shadow:inset 0 0 0 6px var(--bg),inset 0 0 0 7px var(--line);
+}
+:root[data-skin=linde] #shell #main>.ed24>.hero>.heroArt{
+ width:70%;height:80%;inset:7% 15% 13%;
+ clip-path:polygon(50% 0,60% 7%,68% 14%,75% 21%,81% 29%,86% 37%,91% 48%,95% 60%,97% 70%,98% 80%,98% 100%,
+ 2% 100%,2% 80%,3% 70%,5% 60%,9% 48%,14% 37%,19% 29%,25% 21%,32% 14%,40% 7%);
+}
+:root[data-skin=linde] .ed24Frame{color:var(--leaf)}
+:root[data-skin=linde] #shell #main>.ed24 .folioEntry{font:italic 400 clamp(14px,4cqw,19px)/1.15 Folio;border-top:1px solid var(--line);padding-top:2px}
+:root[data-skin=linde] #shell #main>.ed24 .cutNo{font:700 16px/1 Elder;color:var(--leaf)}
+:root[data-skin=linde] #shell #main>.ed24 .info .grow{text-align:center}
+:root[data-skin=linde] #shell #main>.ed24 .info>.between>[data-a=fav]{order:-1}
+:root[data-skin=linde] #shell #main>.ed24 .info h1{line-height:1.1}
+:root[data-skin=linde] #shell #main>.ed24 .artist{color:var(--leaf)}
+:root[data-skin=linde] #shell #main>.ed24 .controls .play{background:transparent;color:var(--accent);border:1px solid var(--accent);outline:1px solid var(--leaf);outline-offset:3px;border-radius:50% 50% 4px 50%;rotate:45deg;width:min(22%,var(--keys)*.69);height:auto;aspect-ratio:1}
+:root[data-skin=linde] #shell #main>.ed24 .controls .play svg{rotate:-45deg;width:52%;height:auto}
+:root[data-skin=linde] #shell #main>.ed24 .controls button:not(.play){background:none}
+:root[data-skin=linde] #shell #main>.ed24 .quickDock button{font:700 clamp(16px,4.7cqw,21px)/1 Elder}
+:root[data-skin=linde] #shell #main>.ed24 .djstrip{border-top:3px double var(--line)}
+:root[data-skin=linde] #shell #main>.ed24 .djstrip .grow b{font-size:clamp(17px,5.2cqw,23px)}
+
+/* Bisagra y horizontal. Mantener el marco unido al área de gesto impide
+   que se pierdan los controles al girar durante una mezcla. */
+@media (min-width:560px) and (min-aspect-ratio:83/100),(max-width:559px) and (orientation:landscape){
+ :root[data-skin] #shell #main>.ed24{
+  --edge:clamp(8px,2.4cqw,42px);--gutter:clamp(12px,4cqw,80px);
+  --left:min(46%,calc(100% - var(--gutter) - 232px));
+  --name:clamp(46px,14cqh,104px);--keys:clamp(50px,16.2cqh,125px);
+  --seek:clamp(30px,8cqh,60px);--tools:clamp(40px,11cqh,66px);--dj:clamp(44px,13cqh,79px);
+  --size:clamp(19px,min(4.5cqw,7.2cqh),49px);--by:clamp(13px,min(2.4cqw,4.2cqh),22px);
+  --grid:"head head" var(--head) "art ." 1fr "art name" var(--name) "art rail" var(--seek)
+   "art keys" var(--keys) "art tools" var(--tools) "art ." 1fr "meta dj" var(--dj) / var(--left) minmax(0,1fr);
+  column-gap:var(--gutter);
+ }
+ :root[data-skin] body[data-layout=book] #shell #main>.ed24{--left:calc(50vw - var(--rail) - var(--edge) - var(--gutter)*.5)}
+ :root[data-skin] #shell #main>.ed24>.hero:not(.gCover){max-height:calc(100cqh - var(--head) - var(--dj));width:100%;height:auto;max-width:calc(100cqh - var(--head) - var(--dj))}
+ :root[data-skin] #shell #main>.ed24>.airContext{height:var(--dj);align-self:start}
+ :root[data-skin] #shell #main>.ed24 .airMeta>:is(.arcadeIndex,.folioEntry){font-size:clamp(13px,2.3cqw,17px)}
+ :root[data-skin] #shell #main>.ed24 .quickDock button{font-size:clamp(13px,2.4cqw,17px)}
+ :root[data-skin] #shell #main>.ed24 .djstrip .grow b{font-size:clamp(15px,3cqw,21px)}
+ :root[data-skin] #shell #main>.ed24 .djstrip .grow small{font-size:clamp(12px,2.1cqw,15px)}
+ :root[data-skin=cyber] #shell #main>.ed24{--size:clamp(24px,min(7.5cqw,8.8cqh),68px)}
+ :root[data-skin=cyber] #shell #main>.ed24>.hero:not(.gCover){height:100%;max-width:none;aspect-ratio:auto}
+ :root[data-skin=brisa] #shell #main>.ed24>header{--accent:rgb(var(--plan));--icon:inherit;--text:inherit;color:inherit}
+ :root[data-skin=brisa] #shell #main>.ed24 .brand{color:#133850;--accent:#004974}
+ .ed24Coast{width:calc(100% + 2 * var(--edge));bottom:0}
+ .ed24Coast svg{height:calc(100% - 50cqh)!important}
+ :root[data-skin=pixel] #shell #main>.ed24{
+  --size:clamp(13px,min(3cqw,4.5cqh),23px);--keys:clamp(99px,27cqh,178px);
+  --grid:"head head" var(--head) "meta ." var(--meta) "art ." 1fr "art tools" var(--tools)
+   "art keys" var(--keys) "name dj" var(--name) "rail ." var(--seek) / var(--left) minmax(0,1fr);
+ }
+ :root[data-skin=pixel] #shell #main>.ed24>.airContext{height:100%}
+ :root[data-skin=pixel] #shell #main>.ed24>.hero:not(.gCover){height:100%;max-width:680px}
+ :root[data-skin=pixel] #shell #main>.ed24 .djstrip{height:var(--dj)}
+ :root[data-skin=pixel] #shell #main>.ed24 .controls{--d:clamp(31px,min(6cqw,var(--keys)*.313),56px)}
+ :root[data-skin=pixel] #shell #main>.ed24 .djstrip .grow b{font-size:clamp(12px,2cqw,16px)}
+ @container station (max-height:298px){
+  :root[data-skin] #shell #main>.ed24{--name:43px;--seek:29px;--keys:44px;--tools:37px;--dj:41px;--size:18px;--by:12px}
+  :root[data-skin=pixel] #shell #main>.ed24{--keys:93px;--size:13px;--meta:18px}
+  :root[data-skin] #shell #main>.ed24 .times{font-size:11px}
+  :root[data-skin] #shell #main>.ed24 .info .icon{width:34px}
+ }
+}
+@container station (max-width:620px){
+ #shell #main>.ed24 .quickDock button{gap:4px}
+}
+@container station (max-width:330px){
+ #shell #main>.ed24 .quickDock button{font-size:13px}
+ #shell #main>.ed24 .quickDock button svg{width:15px}
+ #shell #main>.ed24 .brand>svg{display:none}
+}
+/* Superficies auxiliares y galería. */
+:root[data-skin=cyber] #shell #main .page :is(.catalogHead,.deskTitle,.prefHead),
+:root[data-skin=cyber] #overlay #sheet .sheethead{border-top:0;border-bottom:1px solid var(--signal)}
+:root[data-skin=cyber] #shell #main .page :is(.catalogHead,.deskTitle,.prefHead) h1,
+:root[data-skin=cyber] #overlay #sheet .sheethead h2{color:var(--signal);font-style:italic;letter-spacing:.03em}
+:root[data-skin=cyber] #shell #main .page :is(.cover,.catalogHead .icon),
+:root[data-skin=cyber] #overlay #sheet :is(.primary,.cover),
+:root[data-skin=cyber] #shell #mini .cover {clip-path:polygon(0 0,100% 0,100% 83%,82% 100%,0 100%)}
+:root[data-skin=cyber] #shell #main .page .filters .selected{box-shadow:inset 0 -3px var(--signal)}
+:root[data-skin=cyber] #shell #nav .active{clip-path:polygon(0 0,100% 0,100% 80%,84% 100%,0 100%)}
+:root[data-skin=cyber] #shell #mini{border-block:1px solid var(--signal)}
+:root[data-skin=brisa] #shell #main .page :is(.catalogHead,.deskTitle,.prefHead),:root[data-skin=brisa] #overlay #sheet .sheethead{
+ background:repeating-linear-gradient(120deg,var(--poppy) 0 9px,transparent 9px 16px,var(--muted) 16px 25px,transparent 25px 32px) 0 0/100% 5px no-repeat,var(--sheet);
+ padding:12px var(--p) 8px;min-height:0;
+}
+:root[data-skin=brisa] #shell #main .page :is(.catalogHead,.deskTitle,.prefHead) h1{font-style:italic;color:var(--text);text-shadow:none}
+:root[data-skin=brisa] #shell #main .page .cover,:root[data-skin=brisa] #overlay #sheet .cover,:root[data-skin=brisa] #shell #mini .cover {
+ border-radius:0;border:3px solid #fff9e6;rotate:-3deg;box-shadow:0 2px 6px #142b3929;
+}
+:root[data-skin=brisa] #shell #main .page .track:nth-child(even) .cover{rotate:3deg}
+:root[data-skin=brisa] #shell #main .page .track{border-bottom:1px dashed var(--line)}
+:root[data-skin=brisa] #shell #nav button.active{color:var(--poppy)}
+:root[data-skin=pixel] {--lcd:#8bffe3;--lcd-ink:#191034}
+:root[data-skin=pixel] #shell #main .page :is(.catalogHead,.deskTitle,.prefHead),:root[data-skin=pixel] #overlay #sheet .sheethead {
+ border-radius:0;border:2px solid #141333;box-shadow:0 3px #141333;background:var(--lcd);color:var(--lcd-ink);
+}
+:root[data-skin=pixel] #overlay #sheet .sheethead :is(h2,.icon),:root[data-skin=pixel] #shell #main .page .deskTitle :is(h1,button){color:var(--lcd-ink)}
+:root[data-skin=pixel] #shell #mini .cover,:root[data-skin=pixel] #shell #main .page .cover,:root[data-skin=pixel] #overlay #sheet .cover{border:2px solid #141333;border-radius:0}
+:root[data-skin=pixel] #shell #nav button{border-radius:1px;box-shadow:inset 0 3px #ffffff18,inset -2px -3px #1712384d}
+:root[data-skin=pixel] #shell #nav button.active{background:var(--lcd);color:var(--lcd-ink)}
+:root[data-skin=linde] #shell #main .page :is(.catalogHead,.deskTitle,.prefHead),:root[data-skin=linde] #overlay #sheet .sheethead{
+ border-block:3px double var(--line);color:var(--leaf);
+}
+:root[data-skin=linde] #shell #main .page .cover,:root[data-skin=linde] #overlay #sheet .cover,:root[data-skin=linde] #shell #mini .cover{
+ border:1px solid var(--leaf);border-radius:50% 50% 3px 3px;outline:1px solid var(--line);outline-offset:2px;
+}
+:root[data-skin=linde] #shell #main .page h1,:root[data-skin=linde] #overlay #sheet h2{font-variant:small-caps;color:var(--leaf)}
+:root[data-skin=linde] #shell #nav button.active span{border-radius:50% 50% 4px 4px;box-shadow:0 0 0 1px var(--bg),0 0 0 2px var(--leaf)}
+:root[data-skin=linde] #shell #mini {border-block:3px double var(--line)}
+:root[data-skin=brisa] #shell #main .ed24>header :is(.icon,.sessionMood,.brandCaret){color:#163d51}
+:root[data-skin=pixel] #shell #main .ed24 .info>.between{border:0}
+@media (min-width:560px) and (min-aspect-ratio:83/100),(max-width:559px) and (orientation:landscape){
+ :root[data-skin=brisa] #shell #main .ed24>header :is(.icon,.sessionMood){color:inherit}
+ :root[data-skin=linde] #shell #main>.ed24>.hero:not(.gCover){
+  max-width:min(100%,100cqh - var(--head) - var(--dj) - 2px);max-height:none;align-self:center;
+ }
+}
+.editions [data-design=cyber] .skinPreview{background:#101517}
+.editions [data-design=cyber] .skinPreview .pvPhoto {clip-path:polygon(13% 0,100% 0,100% 80%,80% 100%,0 100%,0 16%)}
+.editions [data-design=cyber] .skinPreview:before{content:"";inset:10% 70% 10% 9%;background:repeating-linear-gradient(#6bf2ec 0 2px,transparent 2px 7px)}
+.editions [data-design=cyber] .skinPreview:after{width:37%;height:13%;bottom:32%;left:5%;background:#c4ff47;clip-path:polygon(0 0,85% 0,100% 50%,85% 100%,0 100%)}
+.editions [data-design=brisa] .skinPreview{background:linear-gradient(#7fc8e3 60%,#2395a4 60% 83%,#fff8e6 83%)}
+.editions [data-design=brisa] .skinPreview .pvPhoto{left:50%;top:50%;width:auto;height:81%;transform:translate(-50%,-50%) rotate(-5deg);border:3px solid ivory}
+.editions [data-design=brisa] .skinPreview:after{inset:auto 12% 9% auto;width:25%;aspect-ratio:1;border:3px double #b33a29;border-radius:50%;clip-path:none;background:none}
+.editions [data-design=pixel] .skinPreview{background:#5648a2}
+.editions [data-design=pixel] .skinPreview .pvPhoto{left:8%;top:13%;height:74%;outline:3px solid #141333;border-radius:0}
+.editions [data-design=pixel] .skinPreview:after{background:radial-gradient(circle at 87% 45%,#da235f 7%,#141333 8%,transparent 9%)}
+.editions [data-design=pixel] .skinPreview:before{content:"";position:absolute;inset:37% 27% 28% 54%;background:#141333;clip-path:polygon(33% 0,67% 0,67% 33%,100% 33%,100% 67%,67% 67%,67% 100%,33% 100%,33% 67%,0 67%,0 33%,33% 33%)}
+.editions [data-design=linde] .skinPreview{background:#0c2928}
+.editions [data-design=linde] .skinPreview .pvPhoto{border-radius:50% 50% 1px 1px}
+
+/* Escritorio. La galería y las fundas procesadas son las mismas que en móvil. */
+:root[data-skin] #stage.ed24 .mainart{position:relative;isolation:isolate}
+:root[data-skin=cyber] #stage.ed24 .mainart>.art{position:absolute;inset:2% 2% 3% 15%;width:83%;height:95%;clip-path:polygon(9% 0,79% 0,86% 7%,100% 7%,100% 95%,76% 95%,72% 100%,8% 100%,0 92%,0 11%)}
+:root[data-skin=brisa] #stage.ed24 .mainart>.art{position:absolute;inset:12% 13%;width:73%;height:73%;border:8px solid #fffae7;rotate:-5deg;z-index:1;box-shadow:0 6px 12px #20334b35}
+:root[data-skin=brisa] #stage.ed24 .ed24Coast{inset:0;width:100%;transform:none}
+:root[data-skin=brisa] #stage.ed24 .ed24Coast svg{inset:0!important;height:100%!important}
+:root[data-skin=pixel] #stage.ed24 .mainart{background:#141333}
+:root[data-skin=pixel] #stage.ed24 .mainart>.art{position:absolute;inset:1% 10% 10%;width:80%;height:89%;image-rendering:pixelated}
+:root[data-skin=linde] #stage.ed24 .mainart>.art{position:absolute;width:70%;height:80%;inset:7% 15% 13%;border-radius:0;clip-path:polygon(50% 0,60% 7%,68% 14%,75% 21%,81% 29%,86% 37%,91% 48%,95% 60%,97% 70%,98% 80%,98% 100%,2% 100%,2% 80%,3% 70%,5% 60%,9% 48%,14% 37%,19% 29%,25% 21%,32% 14%,40% 7%)}
+#shell #main>.ed24 .airContext{transform:none}
+#shell #main>.ed24 .times{pointer-events:none}
+@media(min-width:640px) and (min-aspect-ratio:83/100) and (max-aspect-ratio:119/100){
+ :root[data-skin=cyber] #shell #main>.ed24>.hero:not(.gCover),:root[data-skin=pixel] #shell #main>.ed24>.hero:not(.gCover){
+  max-height:56cqw;
+ }
+}

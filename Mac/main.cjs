@@ -5,6 +5,7 @@ const fs=require('node:fs'), {promisify}=require('node:util');
 const exec=promisify(require('node:child_process').execFile);
 const ui=join(__dirname,'ui');
 const src=require('./sources.cjs'),speech=require('./speech.cjs');
+const writerDesk=require('./writer.cjs').createWriter();
 const studioVoice=require('./voice-studio.cjs');
 const backup=require('./backup.cjs'),backupFiles=require('./backup-files.cjs');
 app.setName('Ondia');
@@ -36,6 +37,7 @@ const cast=require('./cast.cjs').createCast({emit,media:(id,req)=>{
 const studio=require('./studio.cjs')({home,dialog,emit,getWindow:()=>win});
 function active(){return catalog.tracks.length?catalog.tracks:demos}
 function refresh(){
+  writerDesk.cancel();
   map=new Map([...demos,...catalog.tracks].map(t=>[t.id,t]));
   ls.setLibrary([...demos,...catalog.tracks]);
 }
@@ -285,6 +287,8 @@ async function control(action,p){
  if(action.startsWith('lyric'))return ls.handle(action,p);
  if(action.startsWith('model'))return models.handle(action,p);
  switch(action){
+  case 'writer':return writerDesk.run(p,{keys,state,tracks:active(),lyrics:ls});
+  case 'writerCancel':if(typeof p.request==='string')writerDesk.cancel(p.request);return;
   case 'backupExport':case 'backupImport':return transferBackup(action==='backupExport',p.password);
   case 'castSearch':return cast.search();
   case 'castStart':return cast.start(p,snapshot);
@@ -295,6 +299,32 @@ async function control(action,p){
   case 'boot':return {...summary(),state,restored,version:app.getVersion(),models:models.state(),platform:process.platform};
   case 'validateSoul':return speech.validateSoul(p.value,keys);
   case 'ready':loaded=true;flushFiles();break;
+  case 'shareStory':{
+    if(typeof p.png!=='string'||p.png.length>6000000||!p.png.startsWith('iVBORw0KGgo'))throw Error('Imagen no válida.');
+    const folder=await fs.promises.mkdtemp(join(app.getPath('temp'),'ondia-story-'));
+    const path=join(folder,'Ondia-Wrapped.png');
+    await fs.promises.writeFile(path,Buffer.from(p.png,'base64'),{mode:0o600});
+    const {ShareMenu}=require('electron');
+    new ShareMenu({filePaths:[path]}).popup({window:win});
+    setTimeout(()=>fs.promises.rm(folder,{recursive:true,force:true}).catch(()=>{}),3600000).unref();
+    break;
+  }
+  case 'stationSearch':{
+    const query=String(p.query||'').trim().slice(0,120);
+    const filter=query?'name='+encodeURIComponent(query):'countrycode=ES';
+    const valid=raw=>{try{const u=new URL(raw);return raw.length<2048&&u.protocol==='https:'&&!u.username&&!u.password}catch{return false}};
+    for(const host of ['all','de1','fi1']){
+      try{
+        const result=await fetch('https://'+host+'.api.radio-browser.info/json/stations/search?'+filter+'&hidebroken=true&order=clickcount&reverse=true&limit=80',
+           {headers:{'User-Agent':'Ondia/2.4.1 macOS',Accept:'application/json'},signal:AbortSignal.timeout(6000)});
+        if(!result.ok)continue;
+        const stations=await result.json();
+        if(!Array.isArray(stations))continue;
+        return stations.slice(0,80).map(x=>({url:valid(x.url_resolved)?x.url_resolved:x.url,name:String(x.name||'').trim().slice(0,140),info:[x.countrycode,x.codec].filter(Boolean).join(' · ')})).filter(s=>s.name&&valid(s.url));
+      }catch{}
+    }
+    throw Error('No se pudo consultar el directorio.');
+  }
   case 'save':state=p;position={};clearTimeout(stateTimer);stateTimer=setTimeout(persist,450);break;
   case 'clock':position={position:p.ms};if(Date.now()-(playState.saved||0)>8000){persist();playState.saved=Date.now()}break;
   case 'scan':return scan(p.kind,p);
@@ -383,6 +413,7 @@ function menu(){
 if(!primary){app.quit()}
 else{
  app.on('second-instance',showMain);
+ app.on('before-quit',()=>writerDesk.cancel());
  app.on('activate',showMain);
  app.on('window-all-closed',()=>{if(process.platform!=='darwin')app.quit()});
  app.on('before-quit',()=>{closing=true;cast.close();persist();libraryBusy?.abort();for(const c of renders.values())c.abort();ls?.close();models?.close();studio.close();src.close?.()});
@@ -401,6 +432,7 @@ else{
   const bounds=read('window.json',{width:1300,height:850});
   win=new BrowserWindow({title:'Ondia',width:bounds.width,height:bounds.height,minWidth:920,minHeight:654,show:false,titleBarStyle:'hiddenInset',trafficLightPosition:{x:19,y:21},backgroundColor:'#141416',webPreferences:prefs});
   win.webContents.on('render-process-gone',cast.close);
+  win.webContents.on('render-process-gone',()=>writerDesk.cancel());
   win.webContents.on('destroyed',cast.close);
   win.webContents.on('did-start-navigation',(_e,details,inPlace,main)=>{
     if((details?.isMainFrame??main)&&!(details?.isSameDocument??inPlace))cast.close();

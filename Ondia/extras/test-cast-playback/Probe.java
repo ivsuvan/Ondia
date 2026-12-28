@@ -137,6 +137,14 @@ class MediaPlayer {
     void seekTo(int value){ms=value;}
 }
 public final class RadioService extends Context {
+    boolean universalForeground;
+    JSONObject station;
+    final RadioService universal=this,listening=this;
+    void localPlayback(){throw new AssertionError();}
+    void openStation(){throw new AssertionError();}
+    void pause(){}
+    void end(){}
+    void tail(int ms){}
     final Handler ui=new Handler();
     final CastPlayback cast=new CastPlayback(this,ui,new CastHost());
     final PreparedDJ dj=new PreparedDJ(this);

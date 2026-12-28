@@ -13,19 +13,20 @@ mkdir -p .build
 xcrun lipo Bridge/Libs/iphoneos/libondia_ios.a -verify_arch arm64
 xcrun lipo Bridge/Libs/iphonesimulator/libondia_ios.a -verify_arch arm64 x86_64
 plutil -lint Apple/*.plist Apple/CarPlay.entitlements Apple/PrivacyInfo.xcprivacy
-for test in Programming Source LibraryCatalog ArtworkPrint Transition Backup; do
+for test in Programming Source LibraryCatalog ArtworkPrint Transition Backup Collection; do
     case "$test" in
       Programming) files=(Core/Models.swift Core/Programming.swift);;
       Source) files=(Core/Models.swift Core/Source*.swift);;
       LibraryCatalog) files=(Core/Models.swift UI/LibraryCatalog.swift);;
       ArtworkPrint) files=(-O UI/ArtworkPrint.swift);;
       Transition) files=(Core/Models.swift UI/TransitionPlan.swift);;
+      Collection) files=(Core/Models.swift Core/Host.swift Core/BackupPayload.swift UI/LibraryCatalog.swift UI/TransitionPlan.swift);;
       Backup) files=(-import-objc-header Apple/Ondia.h Core/Models.swift Core/Host.swift Core/BackupPayload.swift App/Backup.swift);;
     esac
     xcrun --sdk macosx swiftc -swift-version 5 "${files[@]}" "Tests/$test"Tests.swift -o ".build/test-$test"
     ".build/test-$test"
 done
-for scheme in "Ondia" "Ondia CarPlay"; do
+for scheme in "Ondia" "Ondia Propinas" "Ondia CarPlay"; do
     echo "Comprobando $scheme para el simulador"
     xcodebuild -quiet -project Ondia.xcodeproj -scheme "$scheme" -destination 'generic/platform=iOS Simulator' \
         -derivedDataPath "$PWD/.build/Derived" CODE_SIGNING_ALLOWED=NO build
@@ -37,6 +38,9 @@ app=".build/Derived/Build/Products/Release-iphoneos/Ondia.app"
 for name in Ondia vocal.bin 1.mp3 2.mp3 3.mp3 PrivacyInfo.xcprivacy Assets.car; do
     test -s "$app/$name" || { echo "Falta un recurso de la aplicación: $name"; exit 1; }
 done
+if [[ -n "$(find "$app" -name '*.storekit' -print -quit)" ]]; then
+    echo "La tienda local no debe incluirse en la app de distribución."; exit 1
+fi
 fonts="$(plutil -extract UIAppFonts xml1 -o - "$app/Info.plist")"
 for name in Billb.ttf Chip.ttf Cinemab.ttf Cloud.ttf Elder.ttf Foliob.ttf Folioi.ttf Panelr.ttf Stationb.ttf Volt.ttf; do
     test -s "$app/$name" || { echo "Falta la fuente $name en Ondia.app"; exit 1; }

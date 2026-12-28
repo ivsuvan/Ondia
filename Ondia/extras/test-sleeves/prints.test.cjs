@@ -18,7 +18,12 @@ test('Cada portada depende de la imagen y del diseño, incluso sin Worker',()=>{
    thread.self.postMessage=v=>assert.deepEqual(result,v);
    thread.self.onmessage({data:{skin,n,pixels:a.slice()}});
    const colors=new Set(new Uint32Array(result.buffer));
-   if(skin==='pixel')assert.equal(colors.size,6);
+   if(skin==='pixel'){
+     // 24 tintas de la nueva edición, con tramado. La muestra debe usar 19.
+     const palette=new Set([...src.match(/const palette=\[([^\]]+)/)[1].matchAll(/0x[0-9a-f]{6}/g)].map(m=>Number(m[0])));
+     assert.equal(palette.size,24);assert.equal(colors.size,19);
+     for(let i=0;i<result.length;i+=4)assert.ok(palette.has((result[i]<<16)+(result[i+1]<<8)+result[i+2]));
+   }
    else assert.ok(colors.size>10);
    unique.add(Buffer.from(result).toString('base64'));
  }

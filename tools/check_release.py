@@ -20,7 +20,7 @@ def check():
     uri = re.compile(r'''https?://[^/\s:@'"<>]+:[^/\s@'"<>]+@''')
     fixtures = {
         'https://user:pass@', 'https://yo:contraseña@', 'http://127.0.0.1:42000@',
-        'https://name:password@', 'https://u:abc@'
+        'https://name:password@', 'https://u:abc@', 'https://u:p@'
     }
     reject = re.compile(r'(?i)(?:^|/)(?:\.env(?:$|\.)|\.npmrc$|local\.properties$|token$|node_modules/|\.ondia/|\.venv/|__pycache__/)|\.(?:aab|apk|ondia|aar|so|node|dylib|jks|keystore|p12|pfx|key|pem|idsig|gguf|onnx|safetensors|log|sqlite\d*|db|part|zip|tgz)$')
     audio = re.compile(r'(?i)\.(?:mp3|wav|pcm|aac|ogg|flac|aiff?|opus|mp4|m4[ab]|lrc|m3u8?|wma|alac|webm|oga|mka|mid)$')
@@ -34,9 +34,14 @@ def check():
                 errors.append(f'Audio sin revisar o modificado en {f}')
         elif b'\x00' not in data:
             text = data.decode(errors='replace')
-            sample = f == 'tools/check_release.py' or f.startswith(('Mac/test/', 'Ondia/extras/test-', 'iOS/Tests/')) or f.endswith('/TestOmni.java')
+            sample = f == 'tools/check_release.py' or f.startswith(('Mac/test/', 'Ondia/extras/test-')) or f.endswith('/TestOmni.java')
             urls = set(uri.findall(text))
-            if private.search(text) or urls - (fixtures if sample else set()):
+            allowed = fixtures if sample else set()
+            if f == "iOS/Tests/SourceTests.swift":
+                allowed = {"https://u:abc@"}
+            if f == "iOS/Tests/CollectionTests.swift":
+                allowed = {"https://u:p@"}
+            if private.search(text) or urls - allowed:
                 errors.append(f'Revisar si hay una credencial en {f}')
     errors.extend('Falta el recurso '+f for f in sorted(set(records)-set(files)))
     if errors:

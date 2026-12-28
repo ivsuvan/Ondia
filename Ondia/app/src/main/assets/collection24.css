@@ -1,0 +1,350 @@
+/* Historial, listas y radio comparten las tintas de la edición activa. */
+.c24{min-width:0;color:var(--text);line-height:1.42;overflow-wrap:anywhere;--pad:clamp(10px,2.7vw,18px)}
+.c24 button,.onLive24{font:inherit;cursor:pointer;min-height:42px}
+.c24 button:disabled{opacity:.55}
+.c24 .entry,.c24 .tagSet,.c24 .sum24,.onLive24,.c24 .between{display:flex;align-items:center;gap:10px;margin:12px 0}
+.c24 .tagSet{flex-wrap:wrap;gap:8px}
+.c24 .entry input{flex:1}
+.c24 .entry b{flex:1;font-size:18px}
+.c24 input,.c24 textarea{color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;width:100%;min-width:0;font:inherit;resize:vertical;display:block}
+.c24 input[type=number]{width:5.5em;text-align:center}
+.c24 label{display:block;font-weight:650;margin:10px 0}
+.c24 textarea{margin-top:8px;min-height:90px}
+.c24 button.lab,.c24 .cta,.c24 .alt{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 14px;border:0;border-radius:12px;font-weight:680;max-width:100%;font-size:14px;min-height:42px}
+.c24 button.lab,.c24 .cta{color:var(--on-accent,var(--onaccent));background:var(--accent)}
+.c24 button.lab.opt,.c24 .alt{color:var(--text);background:var(--bg);border:1px solid var(--line)}
+.c24 button.lab svg{width:16px;height:16px}
+.c24 p,.c24 small{font-size:13px;font-weight:450;line-height:1.45;color:var(--muted)}
+.c24 p{margin:14px 0}
+.c24 button:focus-visible,.c24 input:focus,.c24 textarea:focus{outline:2px solid var(--accent)}
+.onLive24{width:100%;text-align:left;padding:13px 0;border-bottom:1px solid var(--line);font-size:16px;font-weight:650}
+.onLive24 svg{color:var(--accent);height:22px;width:22px}
+.onLive24 svg:last-child{margin-left:auto;width:17px}
+.c24 .sum24,.c24 .between{justify-content:space-between}
+.c24 .sum24 strong{display:block;font-weight:760;font-size:clamp(23px,7vw,40px);line-height:1.2;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+.tally24{display:grid;grid-template-columns:repeat(4,1fr);margin:16px 0 12px;color:var(--muted);gap:4px;font-size:clamp(10px,3vw,13px)}
+.tally24 b,.best24 b{display:block;color:var(--text);font-size:clamp(17px,5vw,24px);letter-spacing:-.03em}
+.best24{padding:16px 0 18px;border-top:1px solid var(--line);line-height:1.25;color:var(--muted)}
+.best24 b{margin:.25em 0;line-height:1.08}
+.c24 .tabs24{display:flex;gap:10px;justify-content:space-between;overflow:auto;scrollbar-width:none;border-bottom:1px solid var(--line)}
+.c24 .tabs24 button{flex:none;padding:0 2px;color:var(--muted);font-size:clamp(12px,3.55vw,15px);font-weight:650;border-bottom:2px solid transparent}
+.c24 .tabs24 button[aria-pressed=true],.c24 .tabs24 button:hover{color:var(--accent);border-bottom-color:currentColor}
+.listen24,.station24{display:flex;align-items:center;gap:11px;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}
+.listen24>div:nth-child(2),.station24>button:first-child{flex:1;min-width:0}
+.listen24>div:last-child{font-size:12px;text-align:right;font-variant-numeric:tabular-nums}
+.listen24>small{max-width:4.7em;font-size:11px}
+.listen24 small,.station24 small{display:block}
+.station24>button:first-child{display:flex;align-items:center;gap:13px;text-align:left}
+.station24 b,.listen24 b{font-weight:660;line-height:1.3}
+.c24 .star{font-size:25px;min-width:42px}
+.station24>button span,.c24 .star[aria-pressed=true]{color:var(--accent)}
+#sheet[data-dialog=c24Story]{height:100%;max-height:100%;border-radius:0;padding:10px 14px;overflow:auto}
+#modal:has(.storyDeck){max-width:550px;max-height:98dvh;overflow:auto}
+.storyDeck{display:flex;align-items:center;flex-direction:column}
+.storyDeck .storyMedia,.storyBars{position:relative;width:min(100%,var(--h) * .5625)}
+.storyBars{display:flex;gap:4px}
+.storyBars i{flex:1;height:3px;background:linear-gradient(to right,var(--text) var(--played),var(--line) var(--played));border-radius:2px}
+.storyDeck canvas{display:block;width:100%;height:auto;aspect-ratio:9/16}
+.storyMedia button{position:absolute;inset:0 50% 0 0;background:transparent!important;box-shadow:none!important;border:none!important}
+.storyMedia button:last-child{inset:0 0 0 50%}
+.storyControls{align-items:center}
+.storyDeck .alt{border:none;background:none;padding:4px}
+.storyControls button{font-weight:700}
+/* El crédito se queda en el reproductor. La tarjeta compartida conserva el 9:16. */
+:root[data-skin] #overlay #sheet[data-dialog=c24Story]{
+ display:flex;flex-direction:column;padding:0 12px 6px;max-width:760px;max-height:100%
+}
+:root[data-skin] #overlay #sheet[data-dialog=c24Story]>.sheethead{
+ min-height:50px;flex:none;margin:0;padding:3px 0
+}
+#sheet[data-dialog=c24Story] .sheethead button{width:44px;height:44px}
+#sheet .storyDeck{
+ --h:clamp(170px,100vh - 218px,1010px);
+ --h:clamp(170px,100dvh - 218px - 2 * var(--dialog-inset,0px),1010px);
+ flex:1;justify-content:center;gap:6px;min-width:0
+}
+.storyCredit{display:flex;align-items:center;gap:8px;width:min(100%,430px);min-width:0;height:32px}
+.storyCredit svg{flex:none;width:19px;height:19px}
+#storyTrack{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+#storyCounter{flex:none;font-variant-numeric:tabular-nums}
+#sheet .storyControls{display:flex;flex-wrap:nowrap;gap:4px;width:min(100%,430px);justify-content:space-between}
+#sheet .storyControls button{font-size:14px;min-height:44px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;gap:5px}
+#sheet .storyControls button:not(.cta){color:var(--text);min-width:44px}
+#storyPause svg{width:18px;height:18px}
+#sheet .storyDeck .alt{min-height:44px;color:var(--text);font-size:13px;font-weight:500}
+@media (max-width:374px),(orientation:landscape) and (max-height:620px){
+ #storyPause span{display:none}
+ #sheet .storyControls button{font-size:13px;padding:0 6px}
+}
+@media (orientation:landscape) and (max-height:620px){
+ #sheet .storyDeck{
+  display:grid;grid-template-columns: minmax(0, .85fr) minmax(0,1.15fr);
+  grid-template-rows:3px 1fr auto 1fr;column-gap:14px;justify-items:center;
+  --h:calc(100vh - 100px);--h:calc(100dvh - 78px - 2 * var(--dialog-inset,0px))
+ }
+ .storyDeck .storyMedia{grid-column:1;grid-row:2/5;align-self:start}
+ .storyDeck .storyBars{grid-column:1;grid-row:1}
+ .storyCredit{grid-column:2;grid-row:2;align-self:end}
+ .storyControls{grid-column:2;grid-row:3}
+ .storyDeck .alt{grid-column:2;grid-row:4;align-self:start}
+}
+@media (orientation:landscape) and (max-width:470px){
+ #sheet .storyControls{flex-wrap:wrap;justify-content:center}
+}
+.stationPage24{height:100%;min-height:290px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:16px;text-align:center;padding:24px}
+.stationPage24 .tune24{color:var(--accent);font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.14em}
+.stationPage24 .tune24 svg{width:84px;height:84px;display:block;margin:auto auto 20px}
+.stationPage24 h1{overflow-wrap:anywhere;line-height:1.06;font-size:clamp(28px,6.8vw,52px);max-width:100%}
+.stationPage24 .icon{min-width:72px;height:72px}
+.stationPage24 .icon svg{height:43px;width:43px}
+@media (orientation:landscape) and (max-height:500px){
+ .stationPage24{display:grid;grid-template-columns:auto 1fr;min-height:180px;gap:10px}
+ .stationPage24 .tune24 svg{height:50px;width:50px;margin-bottom:8px}
+}
+
+/* Radio FM conserva las medidas de la biblioteca y el reproductor inferior. */
+.page.fmPage{max-width:1080px;margin-inline:auto;--fm-radius:12px;--fm-field:var(--field,var(--panel));--fm-title:var(--display,inherit);--fm-button:var(--accent);--fm-ink:var(--on-accent)}
+.fmPage .fmHead h1{font-family:var(--fm-title);line-height:1.16;margin:0}
+.fmPage p.fmNotice{display:flex;align-items:center;gap:8px;font-size:14px;line-height:1.3;margin:8px 0 12px;color:var(--text)}
+.fmPage .fmNotice svg{width:20px;height:20px;color:var(--accent);flex:none}
+.fmPage .fmTabs{gap:8px}
+.fmPage .fmTabs button{min-height:44px}
+.fmPage .fmControls,.fmPage .fmResults{min-width:0}
+.fmPage .fmControls .entry{margin:16px 0 12px}
+.fmPage .fmControls .entry input,.fmPage .fmAdd input,.fmPage select{
+ font-size:16px;font-weight:450;background:var(--fm-field);border:1px solid var(--line);border-radius:var(--fm-radius);padding:10px 12px;min-height:46px;color:var(--text)
+}
+.fmPage .fmAdd{max-width:580px}
+.fmPage .fmAdd input{margin-top:5px}
+.fmPage .cta,.fmPage .alt{min-height:46px;border-radius:var(--fm-radius)}
+.fmPage .cta{background:var(--fm-button);color:var(--fm-ink)}
+.fmPage .fmFilters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fmPage .fmFilters label{margin:0;min-width:0}
+.fmPage .fmFilters label>span{display:block;color:var(--muted);font-size:13px;font-weight:600;margin:0 0 4px 2px}
+.fmPage .fmFilters select{padding-inline:9px 5px;text-overflow:ellipsis}
+.fmPage button.fmClear{display:block;margin-left:auto;min-height:44px;font-size:14px;font-weight:600;color:var(--accent)}
+.fmPage button.fmClear[hidden]{display:none}
+.fmPage .fmControls{border-bottom:1px solid var(--line);padding-bottom:10px}
+.fmPage .fmClear:not([hidden]){margin-bottom:-10px}
+.fmPage .station24{padding:9px 0;gap:6px;min-height:64px}
+.fmPage .station24>button:first-child{min-height:48px;gap:12px;justify-content:flex-start}
+.fmPage .station24 b{font-size:16px}
+.fmPage .station24>button>div{min-width:0}
+.fmPage .station24 small{margin-top:2px;line-height:1.34}
+.fmPage .station24 .fmPlay{display:grid;place-items:center;flex:none;width:34px;height:34px;background:var(--panel);border-radius:50%;color:var(--text)}
+.fmPage .fmPlay svg{width:17px;height:17px}
+.fmPage .station24.isTuned :is(b,.fmPlay){color:var(--accent)}
+.fmPage button.star{display:grid;place-items:center;min-height:46px;min-width:44px;color:var(--muted)}
+.fmPage .star svg{width:22px;height:22px}
+.fmPage .fmResults .alt{display:flex;margin:14px auto}
+.fmPage .fmCredit{font-size:12px;line-height:1.4}
+.fmPage .fmDetails{font-size:15px;margin:0;line-height:1.4;color:var(--muted);overflow-wrap:anywhere;max-width:100%}
+@media(min-width:740px),(orientation:landscape) and (min-width:640px){
+ .fmPage .fmDeck{display:grid;grid-template-columns:minmax(232px,35%) minmax(0,1fr);column-gap:clamp(20px,4vw,48px)}
+ .fmPage .fmControls{border:0;align-self:start;position:sticky;top:0;padding-bottom:0}
+ .fmPage .fmResults{padding-top:7px}
+}
+@media(max-height:500px){
+ .page.fmPage{padding-top:10px}
+ .fmPage .fmHead h1{font-size:22px}
+ .fmPage .fmHead{display:flex;align-items:center;justify-content:space-between;gap:12px}
+ .fmPage .fmHead h1{flex:none}
+ .fmPage p.fmNotice{font-size:13px;margin:4px 0 6px}
+ .fmPage .fmControls .entry{margin:10px 0 6px}
+ .fmPage .fmControls{position:static}
+ .fmPage .fmControls .entry{gap:6px}
+ .fmPage .fmControls .entry input{padding-inline:8px;font-size:14px}
+ .fmPage .fmControls .entry .cta{padding-inline:10px}
+}
+
+/* Radio. Los mandos comparten los materiales de cada reproductor. */
+:root:is([data-skin=cinta],[data-skin=prisma],[data-skin=pulso],[data-skin=winamp],[data-skin=ipod]) .fmPage .fmTabs{
+ display:flex;gap:2px;border:0
+}
+:root:is([data-skin=cinta],[data-skin=prisma],[data-skin=pulso],[data-skin=winamp],[data-skin=ipod]) .fmPage .fmTabs button{
+ flex:1 1 0;min-width:0;padding:2px;min-height:44px;border:0;white-space:normal;line-height:1.2
+}
+
+/* El papel de la funda y las letras de las notas del disco. */
+:root[data-skin=surco] .fmPage{--fm-radius:7px;--fm-field:var(--paper);--fm-title:var(--book)}
+:root[data-skin=surco] .fmPage .fmHead h1{font-style:italic;font-weight:500;letter-spacing:-.04em}
+:root[data-skin=surco] .fmPage .fmTabs{border-block:1px solid var(--accent-line)}
+:root[data-skin=surco] .fmPage :is(.fmTabs button,.station24 b){
+ font:600 clamp(15px,4.4vw,18px)/1.25 var(--book);letter-spacing:-.02em
+}
+:root[data-skin=surco] .fmPage .fmTabs [aria-pressed=true]{font-style:italic}
+:root[data-skin=surco] .fmPage :is(input,select){background:var(--paper);box-shadow:var(--rim)}
+:root[data-skin=surco] .fmPage .fmPlay{border:1px solid var(--accent-line);border-radius:50%;background:var(--paper)}
+
+/* Teclas de la pletina y visor retroiluminado. */
+:root[data-skin=cinta] .fmPage{--fm-radius:4px;--fm-title:var(--studio)}
+:root[data-skin=cinta] .fmPage .fmTabs{padding:4px;gap:4px;background:#101316;border-radius:7px}
+:root[data-skin=cinta] .fmPage .fmTabs button{background:var(--key);box-shadow:var(--key-rim);color:var(--text);border-radius:4px}
+:root[data-skin=cinta] .fmPage :is(.fmTabs button[aria-pressed=true],button.cta){
+ background:linear-gradient(#ffffff18,transparent 55%),var(--accent);color:var(--on-accent);box-shadow:inset 0 1px #fffa,0 2px #17171960
+}
+:root[data-skin=cinta] .fmPage .fmControls input{
+ background:var(--panel-display);color:var(--led);border-color:#0a100f;box-shadow:inset 0 2px 6px #0008,0 1px #fff3;
+ font-family:var(--mono);letter-spacing:-.04em;color-scheme:dark
+}
+:root[data-skin=cinta] .fmPage .fmControls input::placeholder{color:var(--lcd)}
+:root[data-skin=cinta] .fmPage :is(.fmFilters label>span,.station24 small){font-family:var(--mono)}
+:root[data-skin=cinta] .fmPage .fmPlay{border-radius:4px;box-shadow:var(--key-rim);background:var(--key)}
+
+/* La cabecera de cartel y el titular condensado de Pulso. */
+:root[data-skin=pulso] .fmPage{--fm-radius:2px;--fm-title:var(--condensed)}
+:root[data-skin=pulso] .fmPage .fmHead h1{font-style:italic;font-weight:700;letter-spacing:-.025em}
+:root[data-skin=pulso] .fmPage .fmTabs{border:1px solid var(--line);gap:1px}
+:root[data-skin=pulso] .fmPage .fmTabs button{font-weight:780}
+:root[data-skin=pulso] .fmPage .fmTabs button[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
+:root[data-skin=pulso] .fmPage .station24 b{font:700 clamp(19px,5.4vw,24px)/1.08 var(--condensed)}
+:root[data-skin=pulso] .fmPage .station24.isTuned{background:linear-gradient(108deg,var(--tint) 70%,transparent 70%)}
+
+:root[data-skin=prisma] .fmPage{--fm-radius:25px;--fm-title:var(--cinema);--fm-field:var(--glass)}
+:root[data-skin=prisma] .fmPage .fmTabs{border-radius:26px;padding:4px;background:var(--dock-glass);box-shadow:var(--glint)}
+:root[data-skin=prisma] .fmPage .fmTabs button{border-radius:23px}
+:root[data-skin=prisma] .fmPage .fmTabs button[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
+:root[data-skin=prisma] .fmPage :is(input,select,.fmPlay){background:var(--glass);box-shadow:var(--glint)}
+:root[data-skin=prisma] .fmPage .fmPlay{border-radius:50%}
+:root[data-skin=prisma] .fmPage .station24 b{font:700 16px/1.26 var(--cinema)}
+
+/* El negro del visor separa los resultados del chasis y de las teclas metálicas. */
+:root[data-skin=winamp] .fmPage{
+ --fm-radius:0px;--fm-field:#000;--fm-button:var(--ws-key);--fm-ink:var(--ws-dark);
+ --fm-title:Chip,monospace
+}
+:root[data-skin=winamp] .fmPage .fmTabs{background:#161628;padding:3px;box-shadow:var(--ws-inset)}
+:root[data-skin=winamp] .fmPage .fmTabs button{background:var(--panel);box-shadow:var(--ws-bezel);color:var(--text)}
+:root[data-skin=winamp] .fmPage .fmTabs button[aria-pressed=true]{
+ background:var(--ws-dark);box-shadow:var(--ws-inset);color:var(--accent)
+}
+:root[data-skin=winamp] .fmPage .cta{background:var(--ws-key);box-shadow:var(--ws-raised);color:var(--ws-dark)}
+:root[data-skin=winamp] .fmPage .cta:active{box-shadow:var(--ws-inset)}
+:root[data-skin=winamp] .fmPage .fmControls input{
+ border:0;background:#000;box-shadow:var(--ws-inset);color:var(--accent);font-family:var(--instrument)
+}
+:root[data-skin=winamp] .fmPage .fmFilters label>span{color:var(--ws-brass)}
+:root[data-skin=winamp] .fmPage .fmResults #radioRows{background:#000;box-shadow:var(--ws-inset);padding:4px}
+:root[data-skin=winamp] .fmPage .station24{padding-inline:6px;border-color:#262638}
+:root[data-skin=winamp] .fmPage .station24 :is(b,.fmPlay){font-weight:500;color:var(--accent)}
+:root[data-skin=winamp] .fmPage .fmPlay{border-radius:0;box-shadow:var(--ws-bezel)}
+:root[data-skin=winamp] .fmPage .station24.isTuned{background:var(--ws-active)}
+:root[data-skin=winamp] .fmPage .station24.isTuned :is(b,small,.fmPlay,.star){color:#fff}
+
+/* En el iPod las pestañas son de aluminio y la selección se pinta sobre el LCD. */
+:root[data-skin=ipod] .fmPage{--fm-radius:5px;--fm-title:var(--cw-font);--fm-field:white}
+:root[data-skin=ipod] .fmPage .fmHead h1{
+ background:var(--cw-gloss);color:#16212f;text-shadow:0 1px white;box-shadow:inset 0 -1px #9ca5b0;
+ margin:0 calc(3px - var(--p)) 10px;padding:10px calc(var(--p) - 3px);text-align:center
+}
+:root[data-skin=ipod] .fmPage .fmTabs{
+ gap:0;background:var(--cw-gloss);border:1px solid #98a4b2;border-radius:5px;box-shadow:var(--cw-chrome)
+}
+:root[data-skin=ipod] .fmPage .fmTabs button{color:#273649;border-radius:0;text-shadow:0 1px white}
+:root[data-skin=ipod] .fmPage .fmTabs button+button{border-left:1px solid #9faab8}
+:root[data-skin=ipod] .fmPage .fmControls input{border:1px solid #aeb8c4;box-shadow:var(--cw-slot)}
+:root[data-skin=ipod] .fmPage .station24{padding-inline:6px;border-color:#d5dce3}
+:root[data-skin=ipod] .fmPage :is(.fmTabs button[aria-pressed=true],button.cta,.station24.isTuned){
+ background:linear-gradient(#093e9845,#0030672b),var(--cw-highlight);color:white;
+ box-shadow:inset 0 1px #93c4fd;text-shadow:0 -1px #00478e
+}
+:root[data-skin=ipod] .fmPage .station24.isTuned :is(b,small,.fmPlay,.star){color:white;background:transparent}
+
+/* El visor técnico de Cyberpunk usa el cian para la información y la tinta de acento para la selección. */
+:root[data-skin=cyber] .fmPage{--fm-radius:0px;--fm-field:var(--panel);--fm-title:var(--display)}
+:root[data-skin=cyber] .fmPage .fmHead h1{font:400 clamp(34px,10vw,49px)/1.04 var(--display);letter-spacing:.01em}
+:root[data-skin=cyber] .fmPage :is(.fmFilters label>span,.station24 small,.fmTabs button){
+ font-family:var(--instrument);letter-spacing:-.02em
+}
+:root[data-skin=cyber] .fmPage :is(.fmFilters label>span,.fmNotice svg){color:var(--signal)}
+:root[data-skin=cyber] .fmPage .fmTabs{border-block:1px solid var(--line)}
+:root[data-skin=cyber] .fmPage .fmTabs button[aria-pressed=true]{box-shadow:0 -2px inset currentColor}
+:root[data-skin=cyber] .fmPage .fmPlay{border-inline:2px solid currentColor;border-radius:0}
+:root[data-skin=cyber] .fmPage .station24{padding-inline:8px}
+:root[data-skin=cyber] .fmPage .station24.isTuned{box-shadow:inset 3px 0 var(--signal);background:var(--tint)}
+
+:root[data-skin=brisa] .fmPage{--fm-radius:14px;--fm-field:var(--panel);--fm-title:var(--editorial)}
+:root[data-skin=brisa] .fmPage .fmHead h1{font:italic 400 clamp(29px,8.5vw,41px)/1.17 var(--editorial);letter-spacing:-.04em}
+:root[data-skin=brisa] .fmPage :is(.fmTabs button,.station24 b,.fmFilters label>span){font-family:var(--friendly);font-weight:730}
+:root[data-skin=brisa] .fmPage :is(.fmNotice svg,.star[aria-pressed=true]){color:var(--poppy)}
+:root[data-skin=brisa] .fmPage .fmPlay{border-radius:50% 50% 45% 45%;background:var(--panel)}
+
+/* Pantalla de consola y pulsadores de recorrido corto. */
+:root[data-skin=pixel] .fmPage{--fm-radius:1px;--fm-title:var(--display);--fm-field:var(--panel)}
+:root[data-skin=pixel] .fmPage .fmHead h1{font:400 clamp(18px,5.8vw,25px)/1.45 var(--display);letter-spacing:0}
+:root[data-skin=pixel] .fmPage .fmTabs{border-bottom:2px solid var(--line)}
+:root[data-skin=pixel] .fmPage .fmTabs button{font-family:var(--instrument);font-weight:700}
+:root[data-skin=pixel] .fmPage :is(.fmControls input,select){border:2px solid var(--line);box-shadow:inset 2px 2px #0002}
+:root[data-skin=pixel] .fmPage .cta{box-shadow:2px 2px var(--berry)}
+:root[data-skin=pixel] .fmPage .fmPlay{background:transparent;color:var(--gem);border-radius:0}
+:root[data-skin=pixel] .fmPage .station24.isTuned{background:var(--panel);box-shadow:inset 3px 0 var(--gem)}
+:root[data-skin=pixel] .fmPage .station24 svg{stroke-linecap:square;stroke-linejoin:miter}
+
+:root[data-skin=linde] .fmPage{--fm-radius:3px;--fm-title:var(--display);--fm-field:var(--panel)}
+:root[data-skin=linde] .fmPage .fmHead h1{font:700 clamp(30px,8.9vw,43px)/1.16 var(--display);letter-spacing:-.03em;text-align:center}
+:root[data-skin=linde] .fmPage .fmNotice{justify-content:center}
+:root[data-skin=linde] .fmPage .fmTabs{border-top:3px double var(--line);border-bottom:1px solid var(--line)}
+:root[data-skin=linde] .fmPage :is(.fmTabs button,.station24 b){font:700 clamp(16px,4.6vw,19px)/1.2 var(--display)}
+:root[data-skin=linde] .fmPage .fmPlay{border:1px solid var(--leaf);border-radius:50%;color:var(--leaf);background:transparent}
+
+/* En el aire. La emisora pasa al mismo soporte que la música. */
+.stationPage24.fmPage{min-height:100%;height:auto;gap:clamp(10px,2.4vh,20px)}
+.stationPage24.fmPage h1{font-family:var(--fm-title,var(--display));text-wrap:balance}
+.stationPage24.fmPage .fmDetails{font-size:15px;line-height:1.28}
+.stationPage24.fmPage .icon{width:72px;flex-shrink:0}
+.stationPage24.fmPage .tiny{min-height:44px}
+.stationPage24.fmPage .secondary{max-width:380px}
+.stationPage24.fmPage .tune24{letter-spacing:.07em;line-height:1.3}
+:root[data-skin=surco] .stationPage24.fmPage h1{font-weight:500;font-style:italic;line-height:1.14}
+:root[data-skin=surco] .stationPage24.fmPage .tune24 svg{
+ box-sizing:border-box;padding:12px;border:11px solid #191715;border-radius:50%;
+ color:var(--on-accent);background:var(--accent);box-shadow:0 0 0 1px var(--line),var(--rim)
+}
+:root[data-skin=cinta] .stationPage24.fmPage h1{
+ background:var(--panel-display);color:var(--led);font:400 clamp(22px,6.2vw,40px)/1.16 var(--instrument);
+ padding:12px 16px;box-shadow:inset 0 2px 6px #0008,0 1px #fff3;border-radius:4px;letter-spacing:-.04em
+}
+:root[data-skin=cinta] .stationPage24.fmPage .icon{background:var(--key);box-shadow:var(--key-rim);border-radius:4px}
+:root[data-skin=pulso] .stationPage24.fmPage h1{font-style:italic;font-weight:700;letter-spacing:-.02em;padding-inline:.1em}
+:root[data-skin=pulso] .stationPage24.fmPage .icon{background:var(--accent);color:var(--on-accent);border-radius:2px}
+:root[data-skin=prisma] .stationPage24.fmPage .icon{background:var(--glass);box-shadow:var(--glint);border-radius:50%}
+:root[data-skin=prisma] .stationPage24.fmPage h1{font-weight:700;letter-spacing:-.045em}
+:root[data-skin=winamp] .stationPage24.fmPage{background:var(--panel);box-shadow:var(--ws-bezel)}
+:root[data-skin=winamp] .stationPage24.fmPage .tune24{font:400 14px/1.35 Chip,monospace;color:var(--ws-brass)}
+:root[data-skin=winamp] .stationPage24.fmPage h1{
+ font:400 clamp(23px,6vw,42px)/1.15 var(--instrument);letter-spacing:-.045em;
+ background:black;color:var(--accent);box-shadow:var(--ws-inset);padding:12px
+}
+:root[data-skin=winamp] .stationPage24.fmPage :is(.icon,.secondary){
+ background:var(--ws-key);color:var(--ws-dark);box-shadow:var(--ws-raised);border-radius:0
+}
+:root[data-skin=winamp] .stationPage24.fmPage :is(.icon,.secondary):active{box-shadow:var(--ws-inset)}
+:root[data-skin=ipod] .stationPage24.fmPage{
+ border:8px solid transparent;border-image:var(--cw-metal) 10;
+ box-shadow:inset 0 0 0 3px #1a1d23;background:var(--cw-lcd)
+}
+:root[data-skin=ipod] .stationPage24.fmPage .secondary{background:var(--cw-gloss);box-shadow:var(--cw-chrome);border-radius:5px}
+:root[data-skin=ipod] .stationPage24.fmPage .icon{background:var(--cw-highlight);border-radius:50%;color:white;box-shadow:var(--cw-chrome)}
+:root[data-skin=cyber] .stationPage24.fmPage h1{font-weight:400;letter-spacing:.01em}
+:root[data-skin=cyber] .stationPage24.fmPage .tune24{color:var(--signal);font-family:var(--instrument)}
+:root[data-skin=cyber] .stationPage24.fmPage .secondary{border-radius:0;background:var(--panel);color:var(--text);border:1px solid var(--signal)}
+:root[data-skin=brisa] .stationPage24.fmPage h1{font-weight:400;font-style:italic;line-height:1.15;letter-spacing:-.035em}
+:root[data-skin=brisa] .stationPage24.fmPage .tune24{color:var(--poppy);font-family:var(--friendly)}
+:root[data-skin=pixel] .stationPage24.fmPage h1{font:400 clamp(18px,4.7vw,32px)/1.4 var(--display);letter-spacing:0}
+:root[data-skin=pixel] .stationPage24.fmPage .tune24{color:var(--gem);font-family:var(--instrument)}
+:root[data-skin=pixel] .stationPage24.fmPage .secondary{border-radius:0;box-shadow:3px 3px var(--berry);background:var(--panel);color:var(--text)}
+:root[data-skin=linde] .stationPage24.fmPage h1{font-weight:700;line-height:1.2;letter-spacing:-.03em}
+:root[data-skin=linde] .stationPage24.fmPage .tune24{color:var(--leaf)}
+:root[data-skin=linde] .stationPage24.fmPage .secondary{background:var(--panel);border:3px double var(--leaf);border-radius:3px;color:var(--text)}
+@media(orientation:landscape) and (max-height:500px){
+ .stationPage24.fmPage{
+  padding:12px;gap:6px 12px;display:grid;align-content:center;justify-items:center;
+  grid-template-columns:minmax(0,1fr) minmax(0,2fr)
+ }
+ .stationPage24.fmPage .tune24{grid-column:1;grid-row:1/3;min-width:0;overflow-wrap:anywhere}
+ .stationPage24.fmPage .icon{grid-column:1;grid-row:3/5}
+ .stationPage24.fmPage :is(h1,.fmDetails,.secondary,.tiny){grid-column:2;min-width:0}
+ .stationPage24.fmPage h1{font-size:clamp(22px,6vh,32px)}
+ :root[data-skin=cinta] .stationPage24.fmPage h1,:root[data-skin=winamp] .stationPage24.fmPage h1{font-size:22px;padding:8px}
+ :root[data-skin=pixel] .stationPage24.fmPage h1{font-size:17px}
+}

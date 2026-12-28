@@ -39,7 +39,7 @@ const booleanOptions='tray resume autoAnalyse ampOn beatMix wideMix djShuffle en
 const choices={
   castMode:'radio dj',
   theme:'dark light system',accent:'auto coral aqua violet rose amber',shape:'round square disc',
-  skinId:'classic surco pulso prisma cinta cyber brisa pixel linde winamp',platterSpeed:'33 45',
+  skinId:'classic surco pulso prisma cinta cyber brisa pixel linde winamp ipod',platterSpeed:'33 45',
   engine:'system studio piper kokoro openai eleven magnific remote',studioMode:'local server',
   writerProvider:'local openai gemini',mode:'auto fixed random',style:'close fun night music',
   bias:'auto stories jokes music',length:'auto short long',blockMode:'mix style energy',
@@ -79,6 +79,28 @@ function trackRow(t){
   if(t.src!=='local'){row.cover=t.cover;row.contentType=t.type}
   return row;
 }
+function radioStations(items){
+  return array(items).map(row=>{
+    const url=string(row.url,2047),u=new URL(url);
+    check(u.protocol==='https:'&&!u.username&&!u.password);
+    return {name:string(row.name,400),url}
+  })
+}
+function songTags(input,remap=id){
+  const entries=Object.entries(record(input||{}));
+  check(entries.length<=300000);
+  const tags={};
+  for(const [key,values] of entries){
+    const song=remap(id(key)),unique=new Map();
+    for(const value of [...(tags[song]||[]),...array(values,64)]){
+      const tag=string(value,80).trim();
+      check(!/[\p{Cc}\p{Cf}\p{Cs}]/u.test(tag));
+      if(tag)unique.set(tag.toLowerCase(),tag);
+    }
+    if(unique.size)tags[song]=[...unique.values()].slice(0,64);
+  }
+  return tags;
+}
 function capture({state:s,catalog,keys,lyrics,windowSize}){
   const safe=credentials(keys);
   for(const name of ['subsonic','remote'])if(safe[name])delete safe[name].scope;
@@ -87,7 +109,7 @@ function capture({state:s,catalog,keys,lyrics,windowSize}){
   if(windowSize)native.window=dimensions(windowSize);
   return {format:'ondia',version:1,platform:'mac',createdAt:Date.now(),keys:safe,
     options:preferences(s.options||{},keys,id),tracks:[...catalog.tracks,...catalog.pending||[]].map(trackRow),
-    shelves:{fav:s.favs||[],lists:(s.lists||[]).map(l=>({id:l.id,name:l.name,ids:l.ids}))},
+    shelves:{fav:s.favs||[],...(s.stations?{stations:radioStations(s.stations)}:{}),...(s.tags?{tags:songTags(s.tags)}:{}),lists:(s.lists||[]).map(l=>({id:l.id,name:l.name,ids:l.ids}))},
     queue:{ids:s.queue||[],index:s.index??0,position:s.position??0,repeat:s.repeat??1,shuffle:!!s.shuffle},native};
 }
 function dimensions(v){return {width:Math.max(920,integer(v.width,32768)),height:Math.max(654,integer(v.height,32768))}}
@@ -241,6 +263,8 @@ function prepare(data,{catalog,state,keys}){
   const extra=android?{original:q.original,pins:q.pins}:native;
   const next={...nativeState(extra,remap),queue,index,position:integer(q.position),repeat:integer(q.repeat,2),
     shuffle:q.shuffle===true,options:mac?options:{...state.options,...options},favs:array(shelves.fav).map(remap),
+    ...(shelves.tags?{tags:songTags(shelves.tags,remap)}:{}),
+    ...(shelves.stations?{stations:radioStations(shelves.stations)}:{}),
     lists:array(shelves.lists,50000).map(l=>({id:id(l.id),name:string(l.name,400),ids:array(l.ids).map(remap)}))};
   check(typeof q.shuffle==='boolean'&&new Set(next.lists.map(l=>l.id)).size===next.lists.length);
   preserveQueue(next,pending);

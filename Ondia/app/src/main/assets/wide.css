@@ -7,12 +7,12 @@ body:is([data-layout=wide],[data-layout=book]){--rail:80px}
 :root[data-skin] body:is([data-layout=wide],[data-layout=book]) #shell{padding-inline-start:var(--rail)}
 :root[data-skin] body:is([data-layout=wide],[data-layout=book]) #nav{
  position:absolute;inset:0 auto 0 0;width:var(--rail);height:100%;
- display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(4,minmax(0,1fr));
+ display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(5,minmax(0,1fr));
  margin:0;padding:0;gap:0;align-items:stretch;
  border:0;border-right:1px solid var(--line);overflow:hidden
 }
 :root[data-skin] body:is([data-layout=wide],[data-layout=book]) #nav button{
- line-height:1.16;font-size:12px;min-height:0;width:100%;min-width:0;padding-inline:0;flex-direction:column;gap:5px;border-left:0
+ line-height:1.16;font-size:12px;min-height:0;width:100%;min-width:0;padding-inline:0;flex-direction:column;align-items:center;gap:5px;border-left:0
 }
 :root[data-skin] body:is([data-layout=wide],[data-layout=book]) #nav button b{font:inherit;letter-spacing:-.25px}
 :root[data-skin] body:is([data-layout=wide],[data-layout=book]) #nav button>span{display:grid;place-items:center;min-width:0}
@@ -39,9 +39,18 @@ body:is([data-layout=wide],[data-layout=book]){--rail:80px}
  :root[data-skin] body[data-layout=wide] #nav button b{display:none}
  :root[data-skin] body[data-layout] #shell:focus-within #mini{display:none}
 }
+/* En pantallas casi cuadradas, el icono encima deja toda la celda para el título. */
+@media(min-width:471px) and (max-width:619px) and (min-height:471px){
+ :root[data-skin] body:is([data-layout=phone],[data-layout=portrait]) #nav button{
+  flex-direction:column;align-items:center;justify-content:center;gap:2px;padding-inline:0
+ }
+ :root[data-skin] body:is([data-layout=phone],[data-layout=portrait]) #nav button>span{height:20px}
+}
 @media(max-height:470px) and (max-width:559px){
- :root[data-skin] body[data-layout=phone] #nav{height:46px;min-height:0;padding-block:0}
- :root[data-skin] body[data-layout=phone] #nav button{min-height:0;font-size:11px;gap:3px;flex-direction:row}
+ :root[data-skin] body[data-layout=phone] #nav{height:48px;min-height:0;padding-block:0}
+ :root[data-skin] body[data-layout=phone] #nav button{min-height:0;font-size:11px;gap:1px;flex-direction:column;align-items:center;padding-inline:0}
+ :root[data-skin] body[data-layout=phone] #nav button>span{height:20px}
+ :root[data-skin] body[data-layout=phone] #nav button svg{max-width:18px;max-height:18px}
 }
 /* Frontal clásico en dos bastidores. La altura de los vúmetros y del
    ecualizador se reparte después de reservar los controles. */

@@ -1,0 +1,77 @@
+/* Pantalla de cristal, rueda concéntrica y carcasa de aluminio */
+:root[data-skin=ipod]{--sidebar:#d5d9de;--bg:#edf1f5;--bar:#d0d5da;--text:#111921;--panel:#fff;--card:#f7f9fa;--muted:#465461;--line:#0002;--faint:#526070;--soft:#0273dd24;--onaccent:white;--accent:#075dab!important;color-scheme:light}
+:root[data-skin=ipod] body{font-family:"Helvetica Neue",Arial,sans-serif}
+:root[data-skin=ipod] :is(#rail,#transport){background:linear-gradient(112deg,#eef0f3,#c4c9cf 65%,#f2f3f4);box-shadow:inset 0 1px #fffa}
+:root[data-skin=ipod] :is(#bar,#upcoming){background:#e3e7ed}
+:root[data-skin=ipod] #rail .navlink{border-radius:4px;font-weight:600}
+:root[data-skin=ipod] #rail .navlink.active{background:linear-gradient(#56a6ff,#006ad2);color:white;box-shadow:0 1px #0555ad}
+:root[data-skin=ipod] #stage{background:linear-gradient(#e9edf3,#fff);container-type:size}
+:root[data-skin=ipod] .srow{border-radius:0;border-bottom:1px solid #8797aa44}
+:root[data-skin=ipod] .srow:nth-child(odd){background:#b6cadd26}
+:root[data-skin=ipod] #modal{background:#f9fbfc}
+.cwDesk{height:100%;min-height:402px;display:grid;place-content:center;justify-items:center;gap:12px;padding:12px}
+.cwDesk button{font-family:inherit}
+.cwMetal{width:min(78cqw,calc(56cqh - 48px),430px);min-width:195px;aspect-ratio:.6;padding:6.3%;border-radius:9% / 5.4%;background:repeating-linear-gradient(90deg,transparent 0 2px,#ffffff0b 2px 3px),linear-gradient(125deg,#fafafb,#b6bbc3 50%,#dedfe3 80%,#abaeb1);box-shadow:inset 1px 2px 3px 1px white,inset -2px -3px 4px #5559,0 1px 0 1px #868b94,0 12px 24px -8px #161f3366;display:flex;flex-direction:column;justify-content:space-between;align-items:center}
+.cwGlass{position:relative;width:100%;aspect-ratio:4/3.05;border:5px solid #101217;box-shadow:0 1px 2px white,inset 0 0 4px #08182755;background:white;border-radius:4%/5%;display:grid;grid-template-rows:16% 66% 18%;container-type:inline-size}
+.cwGlass header{background:linear-gradient(#f5f8fa,#b9c3cf);border-bottom:1px solid #788aa1;display:grid;align-items:center;grid-template-columns:16% 1fr 16%;text-align:center;font:700 6cqw/1 Arial}
+.cwGlass header span{color:#075aba;font-size:4.5cqw}
+.cwGlass header i{height:4cqw;width:10cqw;background:linear-gradient(#7de767,#26ad3e);border:1px solid #63797d;box-shadow:inset 0 0 0 1px white}
+.cwMusic{display:grid;grid-template-columns:44% 1fr;gap:4%;align-items:center;padding:3.5%;overflow:hidden}
+.cwMusic>div{min-width:0;font:700 5cqw/1.26 Arial}
+.cwMusic .ell{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cwMusic span,.cwMusic small{color:#485461;font-size:4.4cqw}
+.cwMusic small{display:block;margin-top:3cqw;font-size:4cqw}
+.cwArt{perspective:160px;width:100%}
+.cwArt .art{display:block;transform:rotateY(12deg);width:100%;border-radius:0;box-shadow:0 2px 5px #0005}
+.cwLine{display:flex;align-items:center;gap:2%;padding:0 3%;font:700 4cqw Arial}
+.cwLine div{flex:1;background:linear-gradient(#8f969f,#e7eaf0);height:4cqw;border:1px solid #687787}
+.cwLine i{height:100%;display:block;background:linear-gradient(#80c4ff,#0867da)}
+.cwScreenMenu:not([hidden]){position:absolute;inset:16% 0 0;display:grid;grid-template-rows:repeat(7,1fr);background:#fff}
+.cwScreenMenu button{font:700 4.5cqw Arial;display:flex;align-items:center;justify-content:space-between;padding:0 4%}
+.cwScreenMenu :is(.selected,button:hover){background:linear-gradient(#59aeff,#0369d2);color:white}
+.cwWheel{width:85%;aspect-ratio:1;border-radius:50%;box-shadow:inset 0 2px 4px #000b,0 1px 2px #fff;background:linear-gradient(120deg,#303033,#141415);position:relative;color:white;container-type:inline-size;touch-action:none;cursor:grab}
+.cwWheel button{position:absolute;display:flex;align-items:center;justify-content:center;transform:translate(-50%,-50%);width:30%;height:28%;padding:0;color:white}
+.cwWheel svg{width:11cqw;height:11cqw}
+.cwWheel button[data-cw=menu]{top:15%;left:50%;font:bold 7cqw Arial}
+.cwWheel button[data-cw=toggle]{top:85%;left:50%}
+.cwWheel button[data-cw=toggle] svg{width:8cqw}
+.cwWheel button[data-cw=back]{top:50%;left:15%}
+.cwWheel button[data-cw=next]{top:50%;left:85%}
+.cwWheel button[data-cw=center]{top:50%;left:50%;width:39%;height:39%;border-radius:50%;background:linear-gradient(145deg,#eee,#a2a7af);box-shadow:0 1px 4px black,inset 1px 2px 3px #fff}
+.cwWheel button:active{opacity:.68}
+.cwActions{display:flex;gap:12px}
+@container (min-aspect-ratio: 23/20) and (min-width:520px){
+ .cwMetal{width:min(90cqw,820px,130cqh);aspect-ratio:1.88;flex-direction:row;padding:5%;border-radius:6%/11%}
+ .cwGlass{width:53%}.cwWheel{width:41%}
+}
+#liveDock{grid-area:dock;z-index:11;background:var(--bar);color:var(--text);border-top:1px solid var(--line);display:flex;align-items:center;gap:20px;padding:0 3%}
+#liveDock small{display:block;color:var(--accent)}
+#liveDock button{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:10px 24px}
+#liveDock #liveOff{background:var(--accent);color:var(--onaccent)}
+.radioLive #transport{visibility:hidden}
+:root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]){--sidebar:var(--panel);--accent:rgb(var(--plan))!important;--soft:rgba(var(--plan),.15)}
+:root:is([data-skin=cyber],[data-skin=brisa],[data-skin=pixel],[data-skin=linde]) #stage .wash{display:none}
+:root[data-skin=cyber] #stage{background:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:45px 45px}
+:root[data-skin=cyber] :is(#bar,#rail,#transport,#upcoming){border-color:var(--signal)}
+:root[data-skin=cyber] #rail .navlink.active{box-shadow:inset 4px 0 var(--accent);border-radius:0}
+:root[data-skin=cyber] :is(#rail .group,#shell h1,#shell h2,#modal h2){text-transform:uppercase;letter-spacing:.04em}
+:root[data-skin=brisa] #rail{background:linear-gradient(150deg,var(--panel),var(--bg));border-right:4px double var(--coast)}
+:root[data-skin=brisa] #stage{background:radial-gradient(ellipse at 60% 100%,var(--panel),transparent 80%),var(--bg)}
+:root[data-skin=brisa] :is(#transport,#upcoming){border-color:var(--coast)}
+:root[data-skin=brisa] :is(.navlink,#links .group,h2){font-family:Georgia,serif;font-style:italic}
+:root[data-skin=linde] :is(#stage,#rail,#transport,#upcoming,#modal){box-shadow:inset 0 0 0 1px var(--line),inset 0 0 0 5px var(--panel),inset 0 0 0 6px var(--line)}
+:root[data-skin=linde] :is(#shell h1,#modal h2,.navlink,#rail .group){font-family:Palatino,Georgia,serif}
+:root[data-skin=linde] #rail .group{letter-spacing:.16em}
+:root[data-skin=pixel] :is(#bar,#rail,#transport,#upcoming){border:2px solid var(--line)}
+:root[data-skin=pixel] :is(.srow,.chip,.navlink,#modal,#transport button){border-radius:0}
+:root[data-skin=pixel] #rail .navlink.active{box-shadow:3px 3px var(--accent)}
+:root[data-skin=pixel] :is(#links,.srow,.hero h1,#modal h2){font-family:"Courier New",monospace;font-weight:700}
+
+:root[data-skin=cyber] #shell #transport{background:#c4ff47}
+:root:is([data-skin=linde],[data-skin=pixel],[data-skin=prisma]) #shell #rail #links{min-width:0;overflow:auto;scrollbar-width:none;flex-shrink:1}
+:root:is([data-skin=linde],[data-skin=pixel],[data-skin=prisma]) #shell #rail .navlink{white-space:nowrap;flex-shrink:0}
+:root[data-skin=linde] #shell #rail .navlink{font-size:clamp(13px,1.32vw,20px);padding-inline:.84vw}
+:root[data-skin=linde] #shell #rail #brand{margin-inline-end:1.1vw}
+@media(max-width:1210px){
+ :root[data-skin=linde] #shell #rail .navlink svg{display:none}
+}

@@ -25,4 +25,4 @@ write('Info-CarPlay.plist',base)
 write('CarPlay.entitlements',{'com.apple.developer.carplay-audio':True})
 write('PrivacyInfo.xcprivacy',dict(NSPrivacyTracking=False,NSPrivacyTrackingDomains=[],NSPrivacyCollectedDataTypes=[],
     NSPrivacyAccessedAPITypes=[dict(NSPrivacyAccessedAPIType='NSPrivacyAccessedAPICategory'+category, NSPrivacyAccessedAPITypeReasons=[reason])
-                              for category,reason in [('SystemBootTime','35F9.1'),('FileTimestamp','C617.1')]]))
+                              for category,reason in [('SystemBootTime','35F9.1'),('FileTimestamp','C617.1'),('UserDefaults','CA92.1')]]))

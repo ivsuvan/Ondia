@@ -4,37 +4,36 @@ Ondia convierte tu colección de música en una emisora de radio. Elige un disco
 
 ## Descargas
 
-| Plataforma | Última versión de la app | Requisitos |
+| Plataforma | Descarga | Requisitos |
 |---|---|---|
-| Android | **[Descargar APK universal 2.1.1](https://github.com/ivsuvan/Ondia/releases/download/v2.1.1/Ondia-2.1.1-universal.apk)** | Android 8 o posterior |
-| Mac | **[Descargar ZIP 2.0.1](https://github.com/ivsuvan/Ondia/releases/download/v2.1.1/Ondia-Mac-2.0.1-arm64.zip)** | Apple Silicon y macOS 13 o posterior |
-| iPhone y iPad | **[Código fuente 2.3.0 beta 1](https://github.com/ivsuvan/Ondia/releases/tag/v2.3.0-beta.1)** | iOS o iPadOS 17 o posterior. Para compilar, Xcode 26.2 o posterior |
+| Android | **[APK universal 2.4.3](https://github.com/ivsuvan/Ondia/releases/download/v2.4.3/Ondia-2.4.3-universal.apk)** | Android 8 o posterior. ARM y x86, 32 y 64 bits. |
+| Windows | **[ZIP portátil 2.4.0](https://github.com/ivsuvan/Ondia/releases/download/v2.4.3/Ondia-2.4.0-Windows-x64.zip)** | Windows x64. Incluye .NET 8. |
+| Mac | **[Aplicación 2.4.1](https://github.com/ivsuvan/Ondia/releases/download/v2.4.3/Ondia-Mac-2.4.1-arm64.zip)** | Apple Silicon y macOS 13 o posterior. |
+| iPhone y iPad | **[Proyecto de Xcode 2.4.0 beta 1](https://github.com/ivsuvan/Ondia/releases/download/v2.4.3/Ondia-iOS-2.4.0-beta.1-Xcode.zip)** | iOS o iPadOS 17 o posterior. Para compilar, Xcode 26.2 o posterior. |
 
-En Android, instala el APK sobre la versión oficial anterior para conservar tus datos. El ZIP de Mac contiene una aplicación con firma ad hoc, sin notarización de Apple. Consulta la [guía de instalación en Mac](Mac/README.md#primera-escucha).
+[Notas de la versión](https://github.com/ivsuvan/Ondia/releases/tag/v2.4.3) · [Sumas SHA-256](https://github.com/ivsuvan/Ondia/releases/download/v2.4.3/SHA256SUMS.txt) · [Versiones anteriores](https://github.com/ivsuvan/Ondia/releases)
 
-[Versión de Android y Mac](https://github.com/ivsuvan/Ondia/releases/tag/v2.1.1) · [Todas las versiones](https://github.com/ivsuvan/Ondia/releases)
+## Qué hay de nuevo
 
-## iPhone y iPad · 2.3.0 beta 1
+En **Android**, abre **Biblioteca → Estadísticas → Wrapped**. Cada una de las cinco historias reproduce ocho segundos de tu música. Verás el título y el artista bajo la tarjeta. Los fragmentos quedan fuera de las estadísticas y puedes compartir la imagen sin el audio. Para conservar tus escuchas, instala el APK sobre la versión anterior. [Guía de Android](Ondia/README.md).
 
-La beta de iOS está disponible como proyecto de Xcode. Quedan pendientes la compilación en Mac, la firma y el envío a TestFlight.
+**Windows** se estrena con un reproductor portátil. Extrae el ZIP en una carpeta y abre `Ondia.exe`. Puedes añadir música local, conectar Subsonic, guardar emisoras, ajustar las mezclas y elegir las voces del DJ. El ejecutable carece de firma Authenticode. Esta primera edición está pendiente de pruebas en un PC con Windows. [Funciones y límites de la edición x64](Windows/README.md).
 
-En **Ajustes → Personalizar** puedes ver cómo queda la canción actual en los diez diseños. Cambian las carátulas, la tipografía, las transiciones y los menús de toda la app. Los controles usan Liquid Glass a partir de iOS 26. Desde iOS 26.1 el minirreproductor se integra en la barra de pestañas.
+En **Mac** puedes guardar emisoras, consultar tu historial, organizar la biblioteca con etiquetas y pedirle una lista al DJ. La 2.4.1 también importa las copias de iOS. Sustituye la aplicación en la carpeta Aplicaciones. El paquete lleva firma ad hoc y carece de notarización de Apple. [Guía de instalación en Mac](Mac/README.md#primera-escucha).
 
-La biblioteca permite explorar por álbum, artista y estilo, filtrar por fuente y alternar entre lista y portadas. Para viajar sin cobertura, elige de 1 a 24 horas y revisa en qué canciones intervendrá el DJ antes de encargar las locuciones.
-
-[Comparar carátulas](docs/portadas-ios.jpg) · [Guía de iOS](iOS/README.md) · [Pruebas de la beta](iOS/TestFlight.md)
+La beta de **iPhone y iPad** incorpora emisoras, estadísticas, etiquetas, traducción de letras y propinas voluntarias. La descarga contiene el proyecto de Xcode con las bibliotecas de Rust para dispositivo y simulador. Requiere compilar y firmar en un Mac. [Guía de iOS](iOS/README.md) · [Pruebas de la beta](iOS/TestFlight.md).
 
 ## Reproducción y mezcla
 
-Android, macOS e iOS comparten un [motor de audio escrito en Rust](engine/README.md). Analiza el ritmo de cada canción, ajusta las transiciones y el volumen y calcula cuánto tiempo tiene el DJ para presentar el siguiente tema. Funciona en el dispositivo.
+Android, Windows, macOS e iOS comparten un [motor de audio escrito en Rust](engine/README.md). Analiza el ritmo de cada canción, ajusta las transiciones y el volumen y calcula cuánto tiempo tiene el DJ para presentar el siguiente tema. Funciona en el dispositivo.
 
 ![Ondia en un móvil horizontal, un plegable y una tablet](docs/pantallas.png)
 
 ## Primera escucha
 
-1. Abre **Biblioteca → Fuentes** en Android o Mac. En iOS empieza por **En el aire**. Elige archivos o una carpeta, conecta tu servidor Subsonic o enlaza el servidor opcional de Ondia. La dirección del servidor se configura en cada dispositivo.
+1. Abre **Biblioteca → Fuentes** en Android o Mac. En iOS empieza por **En el aire**. En Windows ve a **Biblioteca** y arrastra una carpeta de música. Elige archivos o una carpeta, conecta tu servidor Subsonic o enlaza el servidor opcional de Ondia. La dirección del servidor se configura en cada dispositivo.
 2. En **Mi DJ** puedes escoger quién escribe el guion, quién lo lee y cuándo interviene. En **Guion** puedes definir el tono y las expresiones que prefieres evitar.
-3. En **Ajustes → Personalizar** encontrarás diez diseños. Puedes cambiar de estilo sin interrumpir la reproducción.
+3. En **Personalizar** encontrarás los diseños disponibles en tu plataforma. Puedes cambiar de estilo sin interrumpir la reproducción.
 
 La colección es tuya. Las tres maquetas breves y los fondos instrumentales se generaron para el proyecto. El [código de síntesis](Ondia/extras/MUSICA.md) permite recrearlos. No se distribuye un catálogo de artistas ni hay un servidor musical compartido.
 
@@ -74,7 +73,7 @@ Si instalas el APK directamente y Ondia no aparece, consulta las [instrucciones 
 
 ## Copias de seguridad
 
-El código de las tres aplicaciones incluye el [formato común de copia cifrada](docs/copias.md). Para abrir una copia creada en iOS, Android y Mac necesitan el importador actualizado del repositorio. Los instaladores de la tabla son anteriores a ese cambio.
+Android, Mac e iOS comparten un [formato de copia cifrada](docs/copias.md). Android 2.4.3 y Mac 2.4.1 incluyen el importador de copias de iOS. En Android puedes añadir el historial al exportar. La primera edición de Windows guarda sus datos en el equipo y todavía no importa estas copias.
 
 Busca «copia» en **Ajustes**. En **Copia de seguridad**, elige **Exportar copia** y escribe dos veces una contraseña de ocho caracteres o más. Guarda el archivo `.ondia` y la contraseña por separado. Sin la contraseña no podrás recuperar el contenido. Este archivo contiene credenciales privadas. Mantenlo fuera del repositorio. La aplicación cifra la copia localmente con AES-256-GCM. El límite de cada archivo es de 32 MiB.
 
@@ -84,7 +83,7 @@ La copia incluye referencias a las canciones. Vuelve a dar acceso a la música l
 
 ## Compilar
 
-Este repositorio reúne los proyectos de iOS, Android y macOS y un servidor Python opcional. Los comandos de cada apartado parten de la raíz del repositorio. Usa Python 3.10 o posterior para preparar las dependencias. Si descargaste los archivos desde GitHub, puedes ejecutar los scripts con `bash` y el lanzador de Gradle con `sh gradlew` aunque el archivo no tenga permiso de ejecución.
+Este repositorio reúne los proyectos de iOS, Android, Windows y macOS y un servidor Python opcional. Los comandos de cada apartado parten de la raíz del repositorio. Usa Python 3.10 o posterior para preparar las dependencias. Si descargaste los archivos desde GitHub, puedes ejecutar los scripts con `bash` y el lanzador de Gradle con `sh gradlew` aunque el archivo no tenga permiso de ejecución.
 
 ### iPhone y iPad
 
@@ -121,6 +120,10 @@ python3 build/package.py
 ```
 
 [Manual de Mac](Mac/README.md) · [Estudio de voces](Mac/studio/README.md)
+
+### Windows x64
+
+Consulta los [requisitos de compilación](Windows/README.md#compilación). Desde la carpeta `Windows`, ejecuta `./build.ps1` con PowerShell 7 en Windows o `bash build-linux.sh` en Linux. Ambos scripts compilan la biblioteca nativa de Rust y generan el paquete portátil en `Windows/bin/portable`.
 
 ### Servidor opcional para la red local
 

@@ -46,6 +46,16 @@ import MediaPlayer
             MPNowPlayingInfoPropertyElapsedPlaybackTime:position, MPNowPlayingInfoPropertyPlaybackRate:rate,
             MPNowPlayingInfoPropertyExternalContentIdentifier:t.id
         ]
+        let live = t.source == "radio"
+        let remote = MPRemoteCommandCenter.shared()
+        remote.changePlaybackPositionCommand.isEnabled = !live
+        remote.previousTrackCommand.isEnabled = !live
+        remote.nextTrackCommand.isEnabled = !live
+        if live {
+            values[MPNowPlayingInfoPropertyIsLiveStream] = true
+            values.removeValue(forKey:MPMediaItemPropertyPlaybackDuration)
+            values.removeValue(forKey:MPNowPlayingInfoPropertyElapsedPlaybackTime)
+        }
         if let image { values[MPMediaItemPropertyArtwork] = image }
         center.nowPlayingInfo = values
     }

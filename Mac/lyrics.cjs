@@ -645,7 +645,14 @@ function createLyrics({dir,origin,emit=()=>{},isWifi=async()=>false,fetchFn=glob
     record(e,data);savePrefs();report();wake();
     return packet(e,data);
   }
-  return {setLibrary,priority,close,handle,relink,preferences:async()=>{await indexReady;return preferences()}};
+  // Traducir no inicia una búsqueda ni cambia la copia abierta.
+  async function localText(id){
+    const e=entries.get(id);
+    if(closed||!e)return '';
+    const row=await read(e);
+    return !closed&&entries.get(id)===e&&typeof row.text==='string'?row.text:'';
+  }
+  return {setLibrary,priority,close,handle,relink,localText,preferences:async()=>{await indexReady;return preferences()}};
 }
 
 module.exports={createLyrics,clean,search,pick,unison,ttml,webAccess,timed,firstLyricMs};

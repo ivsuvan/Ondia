@@ -70,7 +70,9 @@ private struct SkinSample: View {
                         Art(song:song,url:url,interactive:false).frame(width:d,height:d)
                         Text(song.title).font(.custom(skin.displayFace,fixedSize:skin.name == "8 bits" ? 11 : 16))
                             .lineLimit(1).minimumScaleFactor(0.55).foregroundStyle(skin.ink)
-                        if skin.name == "Cinta" || skin.name == "Winamp" {
+                        if skin.name == "iPod Classic" {
+                            Circle().strokeBorder(skin.muted,lineWidth:6).frame(width:22,height:22)
+                        } else if skin.name == "Cinta" || skin.name == "Winamp" {
                             HStack(spacing:2) {
                                 ForEach(0..<5,id:\.self) { n in
                                     Rectangle().fill(n == 2 ? skin.accent : skin.muted.opacity(0.5)).frame(width:15,height:6)

@@ -110,6 +110,7 @@ struct LibrarySelection: Equatable, Sendable {
     let origin: MusicOrigin
     let order: MusicOrder
     let query: String
+    var tags: [String:[String]] = [:]
 
     // El filtro y la ordenación trabajan con la misma instantánea hasta su publicación.
     func calculate() async -> MusicMatches? {
@@ -119,7 +120,7 @@ struct LibrarySelection: Equatable, Sendable {
         for t in tracks {
             if Task.isCancelled { return nil }
             if section == .favorites && !favorites.contains(t.id) { continue }
-            if origin.matches(t) && search.matches(t) { hits.append(t) }
+            if origin.matches(t) && (search.matches(t) || (tags[t.id].map { search.matches(labels(t) + " " + $0.joined(separator:" ")) } == true)) { hits.append(t) }
         }
         guard !Task.isCancelled else { return nil }
         if section.grouped {

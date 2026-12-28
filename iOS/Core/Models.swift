@@ -115,6 +115,10 @@ struct Library: Codable, Sendable {
     // El permiso solo se concede en este dispositivo y no pertenece a la copia portable.
     var cloudAllowed: Bool? = nil
     var waiting: SavedQueue? = nil
+    // Opcionales para abrir sin migración las bibliotecas de versiones anteriores.
+    var tags: [String:[String]]?
+    var listens: [Listen]?
+    var stations: [WebStation]?
     var tracks: [Track] = []
     var favorites: Set<String> = []
     var shelves: [Shelf] = []
@@ -154,6 +158,16 @@ struct Library: Codable, Sendable {
             guard options.count == 1, let t = options.first else { return false }
             aliases[old.id] = t.id
             return true
+        }
+        for (old,new) in aliases where old != new {
+            if let values = tags?.removeValue(forKey:old) {
+                let current = tags?[new] ?? []
+                tags?[new] = CustomTags.parse((current + values).joined(separator:","))
+            }
+        }
+        if !aliases.isEmpty, var history = listens {
+            for i in history.indices { history[i].track = aliases[history[i].track] ?? history[i].track }
+            listens = history
         }
         favorites = Set(favorites.map { aliases[$0] ?? $0 })
         for i in shelves.indices { shelves[i].ids = shelves[i].ids.map { aliases[$0] ?? $0 } }
@@ -229,5 +243,97 @@ struct RemoteAccess: Codable {
     static func secondary(_ keys: [String:String]) -> RemoteAccess? {
         guard let raw = keys["portableRemote"] else { return nil }
         return try? JSONDecoder().decode(RemoteAccess.self,from:Data(raw.utf8))
+    }
+}
+
+// Se conserva la ficha de cada escucha aunque el origen se desconecte después.
+struct Listen: Codable, Equatable, Identifiable, Sendable {
+    var id = UUID()
+    var date = Date()
+    var track: String
+    var title: String
+    var artist: String
+    var genre: String
+    var seconds: Double
+}
+
+struct ListeningSummary {
+    struct Rank: Identifiable {
+        let id: String
+        let name: String
+        let count: Int
+        let seconds: Double
+    }
+    let songs: [Rank]
+    let artists: [Rank]
+    let genres: [Rank]
+    let seconds: Double
+    let history: [Listen]
+
+    init(_ events: [Listen]) {
+        let valid = events.filter { $0.seconds.isFinite && $0.seconds > 0 }
+        history = valid.sorted { $0.date > $1.date }
+        seconds = valid.reduce(0) { $0 + $1.seconds }
+        func ranks(_ key: KeyPath<Listen,String>, _ title: (Listen) -> String) -> [Rank] {
+            let grouped = Dictionary(grouping:valid) { $0[keyPath:key] }
+            return grouped.compactMap { id, rows -> Rank? in
+                guard let first = rows.first else { return nil }
+                let label = title(first)
+                return Rank(id:id,name:label.isEmpty ? "Sin clasificar" : label,
+                            count:rows.count,seconds:rows.reduce(0) { $0 + $1.seconds })
+            }.sorted {
+                if $0.count != $1.count { return $0.count > $1.count }
+                if $0.seconds != $1.seconds { return $0.seconds > $1.seconds }
+                return $0.name < $1.name
+            }
+        }
+        songs = ranks(\.track) { $0.title }
+        artists = ranks(\.artist) { $0.artist }
+        genres = ranks(\.genre) { $0.genre }
+    }
+}
+
+struct ListeningClock {
+    private var last: (position: Double, time: TimeInterval)?
+    private(set) var run: Listen?
+    mutating func reset() { last = nil; run = nil }
+    mutating func anchor(_ position: Double, now: TimeInterval = ProcessInfo.processInfo.systemUptime) {
+        last = (position,now)
+    }
+    mutating func sample(_ track: Track, position: Double, now: TimeInterval = ProcessInfo.processInfo.systemUptime) {
+        defer { anchor(position,now:now) }
+        guard let last, now > last.time else { return }
+        let advance = position - last.position
+        let elapsed = now - last.time
+        // Los saltos de reproducción no son segundos de escucha.
+        guard advance > 0, advance <= elapsed * 1.7 + 0.4 else { return }
+        if run?.track != track.id {
+            run = Listen(track:track.id,title:track.title,artist:track.artist,genre:track.genre,seconds:0)
+        }
+        run?.seconds += min(elapsed,advance / 0.7)
+    }
+}
+
+struct WebStation: Identifiable, Codable, Hashable, Sendable {
+    var name: String
+    let address: String
+    var favorite = false
+    var id: String { address }
+    var url: URL? {
+        guard let url = URL(string:address), url.scheme?.lowercased() == "https",
+              let host = url.host, !host.isEmpty, url.user == nil, url.password == nil else { return nil }
+        return url
+    }
+    var item: Track { Track(id:"radio",title:name,artist:"En directo",source:"radio") }
+}
+
+enum CustomTags {
+    static func parse(_ text: String) -> [String] {
+        var seen = Set<String>()
+        return text.components(separatedBy:CharacterSet(charactersIn:",;\n")).compactMap { raw in
+            let name = String(raw.trimmingCharacters(in:.whitespacesAndNewlines).prefix(80))
+            guard !name.isEmpty, seen.insert(name.lowercased()).inserted else { return nil }
+            return name
+        }
     }
 }

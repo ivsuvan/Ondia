@@ -25,7 +25,7 @@ with sync_playwright() as tool:
         coords=[] if event in ['End','Cancel'] else [dict(x=box['x']+box['width']/2+math.cos(angle)*r,y=box['y']+box['height']/2+math.sin(angle)*r)]
         cdp.send('Input.dispatchTouchEvent',dict(type='touch'+event,touchPoints=coords))
     def angle():
-        return p.evaluate("""()=>parseFloat(getComputedStyle(document.querySelector('.cueRing')).rotate)""")
+        return p.evaluate("""()=>parseFloat(getComputedStyle(document.querySelector('.radio>.hero .heroArt.demo')).rotate)""")
     for rpm,expected in [('33',1800),('45',1333)]:
         p.evaluate("""rpm=>{calls.length=0;receive('options',{skinId:'surco',platterSpeed:rpm,swipe:true,beatMix:true})}""",rpm)
         p.wait_for_timeout(125)
