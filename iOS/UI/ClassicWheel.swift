@@ -55,11 +55,8 @@ struct ClassicConsole<Artwork: View>: View {
                             Marquee(label:song.album).font(.caption).foregroundStyle(Color(ink:0x535f70))
                         }
                     }
-                    let seconds = preview ?? clock.second
-                    ProgressView(value:min(seconds,max(1,clock.duration)),total:max(1,clock.duration))
-                        .tint(Color(ink:0x1662d5)).scaleEffect(x:1,y:2)
-                    HStack { Text(seconds.clock); Spacer(); Text(clock.duration.clock) }
-                        .font(.caption.monospacedDigit())
+                    SeekBar(clock:clock,height:44,wheelPreview:preview)
+                        .environment(\.skin,Skin("iPod Classic",dark:false)).id(song.id)
                 }.padding(10).frame(height:compact ? 153 : 183)
             }
         }.foregroundStyle(Color(ink:0x111923)).background(.white).environment(\.colorScheme,.light)

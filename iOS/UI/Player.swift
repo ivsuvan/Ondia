@@ -23,7 +23,6 @@ struct Player: View {
     }
     private var drop: CGFloat { !scrollable && slide.height > abs(slide.width) ? slide.height : 0 }
     private var loved: Bool { r.db.favorites.contains(song.id) }
-    private var block: Bool { ["Cyberpunk","Cinta","Winamp"].contains(skin.name) }
 
     var body: some View {
         GeometryReader { geo in
@@ -156,7 +155,7 @@ struct Player: View {
                 favorite(overCover:false)
                 options
             }.foregroundStyle(skin.ink).buttonStyle(.plain)
-            timeline.padding(.top,roomy ? layout.gap : 0)
+            timeline(layout).padding(.top,roomy ? layout.gap : 0)
             buttons(layout).padding(.vertical,spacing)
             stationTools
             if layout.previewQueue {
@@ -248,7 +247,7 @@ struct Player: View {
                 VStack(spacing:2) {
                     shuffle
                     repeatButton
-                }.frame(width:46)
+                }.buttonStyle(DeckKeyStyle(primary:false,height:46)).frame(width:46)
             }
             console(layout)
         case .rack:
@@ -256,7 +255,7 @@ struct Player: View {
                 disc(side:layout.side)
                 title
                 narration
-                timeline
+                timeline(layout)
                 buttons(layout)
             }.padding(9).background(skin.panel)
             .overlay(Rectangle().strokeBorder(skin.ink.opacity(0.4),lineWidth:1.5).allowsHitTesting(false))
@@ -270,7 +269,7 @@ struct Player: View {
             title
             narration
             buttons(layout)
-            timeline
+            timeline(layout)
             tools
         default:
             disc(side:layout.side)
@@ -428,19 +427,21 @@ struct Player: View {
         }
     }
 
-    private var timeline: some View { SeekBar(clock:r.meter).id(song.id) }
+    private func timeline(_ layout: PlayerLayout) -> some View {
+        SeekBar(clock:r.meter,height:layout.dial).id(song.id)
+    }
 
     private func console(_ layout: PlayerLayout) -> some View {
         VStack(spacing:layout.gap) {
             narration
             if layout.edition == .tape {
                 buttons(layout)
-                timeline
+                timeline(layout)
             } else if layout.edition == .arcade {
-                timeline
+                timeline(layout)
                 ArcadeControls().frame(maxWidth:385)
             } else {
-                timeline
+                timeline(layout)
                 buttons(layout)
             }
             tools
@@ -479,60 +480,56 @@ struct Player: View {
 
     private var shuffle: some View {
         Button { r.shuffleQueue() } label: { control("shuffle",active:r.settings.shuffle) }
-            .buttonStyle(.plain).disabled(r.trip != nil).accessibilityLabel("Aleatorio")
+            .disabled(r.trip != nil).accessibilityLabel("Aleatorio")
             .accessibilityValue(r.settings.shuffle ? "Activo" : "Inactivo")
     }
     private var repeatButton: some View {
         Button { r.settings.loop = (r.settings.loop+1)%3 } label: {
             control(r.settings.loop == 2 ? "repeat.1" : "repeat",active:r.settings.loop != 0)
-        }.buttonStyle(.plain).accessibilityLabel("Repetir")
+        }.accessibilityLabel("Repetir")
             .accessibilityValue(r.settings.loop == 0 ? "Desactivado" : r.settings.loop == 1 ? "Cola" : "Canción")
     }
 
     private func buttons(_ layout: PlayerLayout) -> some View {
-        let side = layout.play
         let separate = layout.edition == .signal && !layout.split
-        return HStack(spacing:block ? 4 : 0) {
-            if !separate { shuffle }
-            if !block { Spacer(minLength:0) }
-            Button { r.previous() } label: { control("backward.fill") }.accessibilityLabel("Anterior")
-            if !block { Spacer(minLength:0) }
-            Button { r.toggle() } label: {
-                ZStack {
-                    if r.loading { ProgressView().tint(skin.name == "Linde" ? skin.accent : skin.paper) }
-                    else {
+        let height = layout.play
+        let gap: CGFloat = skin.hardEdges ? 4 : 7
+        return GeometryReader { geo in
+            let count: CGFloat = separate ? 2 : 4
+            let key = max(44,min(72,(geo.size.width-count*gap)/(count+1.90)))
+            HStack(spacing:gap) {
+                if !separate { shuffle.frame(width:key) }
+                Button { r.previous() } label: { control("backward.end.fill") }
+                    .frame(width:key).accessibilityLabel("Anterior")
+                Button { r.toggle() } label: {
+                    if r.loading {
+                        ProgressView().tint(skin.name == "Ondia" ? Color.black : skin.paper)
+                    } else {
                         Image(systemName:r.playing ? "pause.fill" : "play.fill")
-                            .font(.system(size:side*0.42,weight:.bold))
+                            .font(.system(size:height*0.42,weight:.bold))
                             .offset(x:r.playing ? 0 : 1)
                             .contentTransition(.symbolEffect(.replace))
                     }
                 }
-                .frame(minWidth:side,maxWidth:block ? .infinity : side,minHeight:side)
-                .foregroundStyle(skin.name == "Linde" ? skin.accent : skin.paper)
-                .modifier(PlayFace(side:side))
-            }.accessibilityLabel(r.loading ? "Cancelar" : r.playing ? "Pausar" : "Reproducir")
-            if !block { Spacer(minLength:0) }
-            Button { r.next() } label: { control("forward.fill") }
-                .accessibilityLabel("Siguiente").disabled(r.neighbor(1) == nil)
-            if !block { Spacer(minLength:0) }
-            if !separate { repeatButton }
-        }.buttonStyle(.plain)
+                .buttonStyle(DeckKeyStyle(primary:true,height:height))
+                .accessibilityLabel(r.loading ? "Cancelar" : r.playing ? "Pausar" : "Reproducir")
+                Button { r.next() } label: { control("forward.end.fill") }
+                    .frame(width:key).accessibilityLabel("Siguiente").disabled(r.neighbor(1) == nil)
+                if !separate { repeatButton.frame(width:key) }
+            }
+            .buttonStyle(DeckKeyStyle(primary:false,height:height))
+        }.frame(height:height)
     }
 
-    private func control(_ glyph: String,active: Bool? = nil) -> some View {
-        let edge = block
+    private func control(_ glyph: String, active: Bool? = nil) -> some View {
         let ink = active.map { $0 ? skin.accent : skin.muted } ?? skin.ink
-        return Image(systemName:glyph).font(.system(size:active != nil || edge ? 20 : 26,weight:.semibold))
+        return Image(systemName:glyph)
+            .font(.system(size:active != nil ? 19 : 21,weight:.semibold))
             .foregroundStyle(ink)
-            .frame(minWidth:44,maxWidth:edge ? .infinity : 44,minHeight:edge ? 50 : 44)
-            .background(edge ? skin.panel : Color.clear)
-            .overlay {
-                if edge {
-                    Rectangle().strokeBorder(skin.muted,lineWidth:1)
-                    Rectangle().fill(skin.ink.opacity(0.22)).frame(height:4).frame(maxHeight:.infinity,alignment:.bottom)
-                }
+            .frame(width:44,height:44)
+            .overlay(alignment:.bottom) {
                 if active == true {
-                    Circle().fill(ink).frame(width:4,height:4).frame(maxHeight:.infinity,alignment:.bottom).padding(.bottom,6)
+                    Capsule().fill(ink).frame(width:10,height:2).padding(.bottom,3)
                 }
             }.contentShape(Rectangle())
     }
@@ -549,24 +546,6 @@ struct Player: View {
                     Image(systemName:"chevron.right").font(.caption)
                 }.padding(.vertical,4).contentShape(Rectangle())
             }.buttonStyle(.plain).foregroundStyle(skin.ink)
-        }
-    }
-}
-
-private struct PlayFace: ViewModifier {
-    @Environment(\.skin) private var skin
-    let side: CGFloat
-    func body(content: Content) -> some View {
-        if skin.name == "Linde" {
-            content.background {
-                ChapterArch().stroke(skin.accent,lineWidth:1.6)
-                ChapterArch().stroke(skin.accent,lineWidth:0.8).padding(4)
-            }.contentShape(Rectangle())
-        } else if skin.hardEdges {
-            content.background(skin.accent,in:RoundedRectangle(cornerRadius:2))
-                .overlay(alignment:.bottom) { Rectangle().fill(.black.opacity(0.27)).frame(height:4) }
-        } else {
-            content.playingSurface(radius:side/2,primary:true)
         }
     }
 }

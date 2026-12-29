@@ -5,129 +5,145 @@ struct SeekBar: View {
     @EnvironmentObject private var r: Radio
     @Environment(\.skin) private var skin
     @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.scenePhase) private var phase
     @ObservedObject var clock: ClockReadout
     var mini = false
+    var height: CGFloat = 74
+    var wheelPreview: Double? = nil
     @GestureState private var draft: Double? = nil
+    @State private var countdown = false
+
+    private var classic: Bool { skin.name == "iPod Classic" }
+    private var rack: Bool { skin.name == "Winamp" }
+    private var color: Color { rack ? Color(ink:0x9efd62) : skin.ink }
+    private var scale: DialScale {
+        DialScale(second:draft ?? wheelPreview ?? clock.second,duration:clock.duration)
+    }
+    private var status: String {
+        if r.loading { return "Cargando" }
+        if draft != nil || wheelPreview != nil { return "Posición" }
+        if countdown { return "Restante" }
+        if !r.playing { return "En pausa" }
+        if r.trip != nil { return "Viaje" }
+        return r.settings.dj ? "Radio con DJ" : "En el aire"
+    }
 
     var body: some View {
-        let duration = max(1,clock.duration)
-        let at = max(0,min(draft ?? clock.second,duration))
+        let value = scale
         if mini {
             GeometryReader { area in
                 Capsule().fill(skin.ink.opacity(0.16))
                     .overlay(alignment:.leading) {
-                        Capsule().fill(skin.accent).frame(width:area.size.width*at/duration)
+                        Capsule().fill(skin.accent).frame(width:area.size.width*value.fraction)
                     }
             }.frame(height:2).accessibilityHidden(true)
         } else {
-            let id = r.current?.id
-            VStack(spacing:0) {
-                GeometryReader { area in
-                    Group {
-                        if let id, let values = r.db.measures[id]?.envelope, !values.isEmpty {
-                            WaveSeek(levels:values,progress:at/duration,active:draft != nil)
-                        } else {
-                            track(area.size.width,at/duration)
-                        }
-                    }
-                    .frame(width:area.size.width,height:44)
-                    .contentShape(Rectangle())
-                    .gesture(DragGesture(minimumDistance:0,coordinateSpace:.local)
-                        .updating($draft) { v,s,_ in
-                            s = position(v.location.x,area.size.width,duration)
-                        }.onEnded { v in
-                            if id == r.current?.id { r.seek(position(v.location.x,area.size.width,duration)) }
-                        })
-                }.frame(height:44)
-                .accessibilityElement(children:.ignore).accessibilityLabel("Posición")
-                .accessibilityValue("\(at.clock) de \(clock.duration.clock)")
-                .accessibilityAdjustableAction { direction in
-                    switch direction {
-                    case .increment: r.seek(at+10)
-                    case .decrement: r.seek(at-10)
-                    @unknown default: break
-                    }
-                }
-                HStack(spacing:6) {
-                    Text(at.clock).foregroundStyle(draft == nil ? skin.muted : skin.ink)
-                    Spacer(minLength:0)
-                    if !type.isAccessibilitySize {
-                        if let id, let t = r.db.measures[id]?.firstVocal, draft != nil && t > at {
-                            Text("Voz en \((t-at).clock)").foregroundStyle(skin.accent)
-                        } else if draft == nil && skin.name == "Ondia" {
-                            if r.settings.dj && r.trip == nil {
-                                Label("Radio con DJ",systemImage:"mic.fill").lineLimit(1)
-                            }
-                        } else if draft == nil {
-                            let bpm = id.flatMap { r.db.measures[$0]?.bpm } ?? 0
-                            if bpm.isFinite && bpm > 0 && bpm < 1000 {
-                                Text("\(Int(bpm.rounded())) BPM")
-                            }
-                            if skin.name != "iPod Classic" {
-                                Text("\(r.db.index+1) / \(r.db.queue.count)").accessibilityLabel("Pista \(r.db.index+1) de \(r.db.queue.count)")
-                            }
-                        }
-                    }
-                    Spacer(minLength:0)
-                    Text(clock.duration.clock)
-                }.font(.caption.monospacedDigit()).foregroundStyle(skin.muted).lineLimit(1)
-            }.disabled(clock.duration <= 0 || r.loading)
-        }
-    }
-
-    private func track(_ width: CGFloat, _ progress: CGFloat) -> some View {
-        let h: CGFloat = draft == nil ? 5 : 10
-        let radius: CGFloat = skin.hardEdges ? 0 : h/2
-        let x = width*progress
-        return ZStack(alignment:.leading) {
-            RoundedRectangle(cornerRadius:radius).fill(skin.ink.opacity(0.21)).frame(height:h)
-            RoundedRectangle(cornerRadius:radius).fill(skin.accent).frame(width:x,height:h)
-            RoundedRectangle(cornerRadius:skin.hardEdges ? 1 : 8).fill(skin.ink)
-                .frame(width:h+5,height:h+5).offset(x:max(0,min(width-h-5,x-(h+5)/2)))
-        }
-    }
-    private func position(_ x: CGFloat,_ w: CGFloat,_ duration: Double) -> Double {
-        max(0,min(1,Double(x/max(1,w))))*duration
-    }
-}
-
-private struct WaveSeek: View {
-    @Environment(\.skin) private var skin
-    let levels: Data
-    let progress: Double
-    let active: Bool
-
-    var body: some View {
-        Canvas { ctx, size in
-            let w = size.width, h = size.height
-            let n = min(levels.count,max(1,Int(w/(skin.hardEdges ? 5 : 4))))
-            let step = w/CGFloat(n)
-            let cursor = w*progress
-            let spectrum = skin.name == "Winamp"
-            let station = skin.name == "Ondia"
-            // La envolvente se guarda con raíz cuarta. Recuperamos el
-            // contraste entre pasajes solo al dibujar, sin alterar el audio.
-            let peak = station ? CGFloat(max(1,levels.max() ?? 1)) : 255
-            for i in 0..<n {
-                let x = CGFloat(i)*step
-                let v = CGFloat(levels[levels.startIndex + i * levels.count/n]) / peak
-                let energy = station ? v*v*v*v : v
-                let amplitude = max(3,h*energy*(active ? 0.90 : skin.name == "Pulso" ? 0.84 : 0.61))
-                let played = x <= cursor
-                let color = played ? skin.accent : skin.muted.opacity(0.47)
-                if spectrum || skin.name == "8 bits" {
-                    for j in 0..<max(1,Int(amplitude/4)) {
-                        let top = spectrum && j > 5 && played
-                        let block = CGRect(x:x,y:h-6-CGFloat(j)*4,width:max(1,step-1),height:3)
-                        ctx.fill(Path(block),with:.color(top ? Color(ink:0xe98e35) : color))
+            let extended = type.isAccessibilitySize && !classic
+            Group {
+                if extended {
+                    VStack(alignment:.leading,spacing:4) {
+                        readout(value,large:true)
+                        spectrum(value).frame(height:height)
                     }
                 } else {
-                    let rect = CGRect(x:x,y:(h-amplitude)/2,width:max(1,step-1),height:amplitude)
-                    ctx.fill(Path(roundedRect:rect,cornerRadius:skin.hardEdges ? 0 : step*0.4),with:.color(color))
+                    GeometryReader { area in
+                        let w = area.size.width
+                        let digits = min(w*0.39,classic ? 74 : height*1.72)
+                        HStack(spacing:classic ? 8 : 13) {
+                            readout(value,large:false).frame(width:max(44,digits),alignment:.leading)
+                            spectrum(value)
+                        }
+                    }.frame(height:height)
                 }
             }
-            let needle = CGRect(x:min(w-2,max(0,cursor-1)),y:active ? 1 : 5,width:active ? 3 : 2,height:h-(active ? 2 : 10))
-            ctx.fill(Path(roundedRect:needle,cornerRadius:1),with:.color(skin.ink))
+            .padding(.horizontal,rack ? 9 : 0)
+            .background(rack ? Color(ink:0x060b0a) : Color.clear)
+            .disabled(value.duration <= 0 || r.loading)
+        }
+    }
+
+    private func readout(_ value: DialScale,large: Bool) -> some View {
+        let digits = countdown ? "−" + value.remaining.clock : value.elapsed.clock
+        let size: CGFloat = classic ? 27 : height * (skin.name == "8 bits" ? 0.41 : 0.68)
+        let face: Font = skin.name == "Ondia" || classic
+            ? .system(size:size,weight:.medium,design:.default)
+            : .custom(skin.displayFace,fixedSize:size)
+        return Button { countdown.toggle() } label: {
+            VStack(alignment:.leading,spacing:0) {
+                Text(verbatim:value.duration > 0 ? digits : "–:––")
+                    .font(large ? .title.bold() : face)
+                    .monospacedDigit().tracking(!large && skin.name == "Ondia" ? -size*0.05 : 0)
+                    .foregroundStyle(draft == nil || rack ? color : skin.accent)
+                    .lineLimit(1).minimumScaleFactor(0.34)
+                if !classic {
+                    HStack(spacing:5) {
+                        Circle().fill(r.playing && !r.loading ? skin.accent : color.opacity(0.48))
+                            .frame(width:6,height:6)
+                        Text(status.uppercased())
+                            .font(large ? .caption : .system(size:10,weight:.medium,design:.monospaced))
+                            .tracking(0.45).lineLimit(large ? nil : 1).minimumScaleFactor(0.75)
+                    }.foregroundStyle(rack ? color : skin.muted)
+                }
+            }.frame(maxWidth:.infinity,minHeight:44,alignment:.leading).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(countdown ? "Tiempo restante" : "Tiempo transcurrido")
+        .accessibilityValue(digits)
+        .accessibilityHint(countdown ? "Muestra el tiempo transcurrido" : "Muestra el tiempo restante")
+    }
+
+    private func spectrum(_ value: DialScale) -> some View {
+        let id = r.current?.id
+        let analysis = id.flatMap { r.db.measures[$0] }
+        let label = value.duration > 0 ? value.duration.clock : "–:––"
+        return GeometryReader { area in
+            let width = area.size.width
+            VStack(spacing:classic ? 0 : 2) {
+                DialTrace(scale:value,levels:analysis?.envelope,active:draft != nil || wheelPreview != nil)
+                HStack(spacing:4) {
+                    if draft != nil, let first = analysis?.firstVocal, first.isFinite,
+                       first > value.elapsed, first <= value.duration {
+                        Text("Voz en \((first-value.elapsed).clock)").foregroundStyle(rack ? color : skin.accent)
+                    } else if !classic {
+                        Text(verbatim:"0:00")
+                    }
+                    Spacer(minLength:0)
+                    if draft == nil, !classic, skin.name != "Ondia", width >= 148 {
+                        ViewThatFits(in:.horizontal) {
+                            if let bpm = analysis?.bpm, bpm.isFinite, bpm >= 1, bpm < 1000 {
+                                Text("\(Int(bpm.rounded())) BPM · \(r.db.index+1)/\(r.db.queue.count)").fixedSize()
+                            }
+                            Text("\(r.db.index+1) / \(r.db.queue.count)").fixedSize()
+                            EmptyView()
+                        }
+                        Spacer(minLength:0)
+                    }
+                    Text(verbatim:label).layoutPriority(1)
+                }
+                .font(.system(size:classic ? 10 : 11,weight:.medium,design:.monospaced))
+                .lineLimit(1).foregroundStyle(rack ? color : skin.muted)
+            }
+            .frame(width:width,height:area.size.height)
+            .environment(\.layoutDirection,.leftToRight)
+            .contentShape(Rectangle())
+            .simultaneousGesture(DragGesture(minimumDistance:0,coordinateSpace:.local)
+                .updating($draft) { v,s,_ in
+                    s = value.touch(v.location.x,width:width,translation:v.translation)
+                }.onEnded { v in
+                    guard phase == .active, let id, id == r.current?.id, !r.loading, r.station == nil,
+                          let seconds = value.touch(v.location.x,width:width,translation:v.translation) else { return }
+                    r.seek(seconds)
+                })
+        }
+        .accessibilityElement(children:.ignore).accessibilityLabel("Posición")
+        .accessibilityValue("\(value.elapsed.clock) de \(label)")
+        .accessibilityAdjustableAction { direction in
+            guard let id, id == r.current?.id, !r.loading, value.duration > 0 else { return }
+            switch direction {
+            case .increment: r.seek(min(value.elapsed+10,value.duration))
+            case .decrement: r.seek(max(0,value.elapsed-10))
+            @unknown default: break
+            }
         }
     }
 }

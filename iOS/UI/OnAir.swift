@@ -91,7 +91,7 @@ struct OnAir: View {
                 if let station = r.station { LiveStationPlayer(station:station,changeStation:{ page = .fm }) }
                 else if let song = r.current { Player(song:song) { page = last } }
                 else { Start(page:$page,files:$files) }
-            case .fm: NavigationStack { StationDirectory() }
+            case .fm: NavigationStack { StationDirectory(showPlayer:{ page = .playing }) }
             case .library: LibraryView(page:$page,files:$files)
             case .dj: DJView()
             case .options: Preferences()

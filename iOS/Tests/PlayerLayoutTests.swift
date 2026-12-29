@@ -22,7 +22,7 @@ import Foundation
                 for large in [false,true] {
                     for speaking in [false,true] {
                         let p = PlayerLayout(skin:skin.rawValue,size:size,largeType:large,speaking:speaking)
-                        precondition(p.edition == skin && p.play >= 44)
+                        precondition(p.edition == skin && p.play >= 44 && p.dial >= 44)
                         precondition(p.side > 0 && p.side <= p.total)
                         precondition(p.total+p.inset*2 <= size.width)
                         precondition(!large || (!p.split && !p.overlayTitle))
@@ -48,7 +48,7 @@ import Foundation
                                 precondition(p.artHeight + 44 + p.gap <= size.height)
                             } else if !large {
                                 let row: CGFloat = p.previewQueue ? 56 + p.gap/2 : 0
-                                let content = 44 + p.artHeight + 86 + 60 + p.play + 44 + 4*p.gap + row + 2*p.inset/3
+                                let content = 44 + p.artHeight + 86 + p.dial + p.play + 44 + 4*p.gap + row + 2*p.inset/3
                                 precondition(content <= size.height+1 || p.artHeight <= 129)
                             }
                         }

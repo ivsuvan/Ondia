@@ -14,7 +14,7 @@ xcrun lipo Bridge/Libs/iphoneos/libondia_ios.a -verify_arch arm64
 xcrun lipo Bridge/Libs/iphonesimulator/libondia_ios.a -verify_arch arm64
 xcrun lipo Bridge/Libs/iphonesimulator/libondia_ios.a -verify_arch x86_64
 plutil -lint Apple/*.plist Apple/CarPlay.entitlements Apple/PrivacyInfo.xcprivacy
-for test in Programming LyricTranslation Source LibraryCatalog ArtworkPrint Transition PlayerLayout WrappedSound HistoryExchange Backup Collection DJ; do
+for test in Programming LyricTranslation Source LibraryCatalog ArtworkPrint Transition PlayerLayout DialScale StationTuning WrappedSound HistoryExchange Backup Collection DJ; do
     case "$test" in
       Programming) files=(Core/Models.swift Core/Programming.swift);;
       LyricTranslation) files=(Core/Models.swift Core/Programming.swift Core/LyricTranslation.swift);;
@@ -23,6 +23,8 @@ for test in Programming LyricTranslation Source LibraryCatalog ArtworkPrint Tran
       ArtworkPrint) files=(-O UI/ArtworkPrint.swift);;
       Transition) files=(Core/Models.swift UI/TransitionPlan.swift);;
       PlayerLayout) files=(UI/PlayerLayout.swift);;
+      DialScale) files=(UI/DialScale.swift);;
+      StationTuning) files=(Core/Models.swift UI/StationTuning.swift);;
       WrappedSound) files=(Core/Models.swift Core/WrappedSound.swift);;
       HistoryExchange) files=(Core/Models.swift Core/HistoryExchange.swift);;
       Collection|DJ) files=(Core/Models.swift Core/Host.swift Core/HistoryExchange.swift Core/BackupPayload.swift UI/LibraryCatalog.swift UI/TransitionPlan.swift);;

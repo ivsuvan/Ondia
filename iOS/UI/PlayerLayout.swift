@@ -11,7 +11,7 @@ struct PlayerLayout {
     }
     let edition: Edition
     let split, compact, overlayTitle, previewQueue: Bool
-    let inset, gap, side, total, play: CGFloat
+    let inset, gap, side, total, play, dial: CGFloat
     // El disco frontal ocupa todo el alto de la pila. El espacio lateral
     // queda para las dos fundas de la cola, sin bandas vacías arriba y abajo.
     static let jacketRatio: CGFloat = 0.86
@@ -32,7 +32,8 @@ struct PlayerLayout {
         }
         total = min(max(0,w-inset*2),split ? 1090 : 532)
         let keys = [.tape,.signal,.rack].contains(style)
-        play = keys ? 50 : compact ? 56 : style == .cover ? 66 : 70
+        play = keys || compact ? 50 : style == .cover ? 56 : 58
+        dial = style == .wheel ? 44 : compact ? 62 : 74
         let upNext: CGFloat = speaking ? 48 : 0
         let maxSide: CGFloat = style == .rack ? 272 : style == .arcade ? 340 : 520
         overlayTitle = style == .prism && !largeType && !split && h > 495
@@ -42,7 +43,7 @@ struct PlayerLayout {
                 previewQueue = h >= 430
             } else {
                 let info: CGFloat = largeType ? 134 : 86
-                let reserved = 44 + info + 60 + play + 44 + 2*inset/3 + 4*gap
+                let reserved = 44 + info + dial + play + 44 + 2*inset/3 + 4*gap
                 let row = 56 + gap/2
                 // Dar prioridad al disco en los teléfonos bajos. La fila
                 // inferior cambia a la intervención del DJ sin mover los mandos.
@@ -61,7 +62,7 @@ struct PlayerLayout {
             let title: CGFloat = overlayTitle ? 0 : (largeType ? 116 : 64)
             let transport: CGFloat = style == .arcade ? 136 : play
             let extra: CGFloat = style == .rack ? 24 : style == .chapter ? 16 : 0
-            let reserve: CGFloat = 44 + 60 + 46 + title + transport + 2*inset/3 + 5*gap + upNext + extra
+            let reserve: CGFloat = 44 + dial + 48 + title + transport + 2*inset/3 + 5*gap + upNext + extra
             side = min(total,maxSide,max(128,h-reserve))
             previewQueue = !largeType && h >= side+reserve+gap+55
         }
