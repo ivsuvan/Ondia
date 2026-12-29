@@ -13,8 +13,10 @@ import AVFoundation
 @MainActor final class BlendReadout: ObservableObject {
     private(set) var previous: Track?
     private(set) var artwork: URL?
+    private(set) var artPending = false
     @Published private(set) var fraction: Double = 1
-    func begin(_ track: Track?, artwork: URL?, progress: Double?) {
+    func begin(_ track: Track?, artwork: URL?, progress: Double?, pending: Bool = false) {
+        artPending = pending
         previous = track
         self.artwork = artwork
         update(progress)
@@ -174,7 +176,8 @@ import AVFoundation
     @Published var connecting = false
     @Published var importing = false
     @Published var voice: String?
-    @Published var artwork: URL?
+    @Published private(set) var resolvedCover: ResolvedCover?
+    var artwork: URL? { resolvedCover?.track == current?.id ? resolvedCover?.url : nil }
     @Published var lines: [Line] = []
     @Published var issue: Notice?
     @Published var djIssue: String?
@@ -225,7 +228,8 @@ import AVFoundation
                 stageNext()
             } else if previous.soul != newValue.soul || previous.writer != newValue.writer || previous.voice != newValue.voice ||
                         previous.appleID != newValue.appleID || previous.elevenID != newValue.elevenID ||
-                        previous.openVoice != newValue.openVoice || previous.persona != newValue.persona || previous.length != newValue.length ||
+                        previous.expression != newValue.expression || previous.dialect != newValue.dialect ||
+                        previous.elevenModel != newValue.elevenModel || previous.elevenDelivery != newValue.elevenDelivery || previous.openVoice != newValue.openVoice || previous.persona != newValue.persona || previous.length != newValue.length ||
                         previous.magID != newValue.magID || previous.rate != newValue.rate || previous.studioID != newValue.studioID ||
                         previous.model != newValue.model || previous.endpoint != newValue.endpoint || previous.studioURL != newValue.studioURL {
                 updateCue()
@@ -237,7 +241,14 @@ import AVFoundation
     init() {
         do { db = try Store.load() }
         catch { allowedToSave = false; issue = Notice("No se pudo leer la biblioteca. Se conservará intacta. Prueba a abrir la app de nuevo.") }
-        do { keys = try Vault.read() } catch { report(error) }
+        #if targetEnvironment(simulator) && DEBUG
+        let isGallery = ProcessInfo.processInfo.arguments.contains("-OndiaSkinGallery")
+        #else
+        let isGallery = false
+        #endif
+        if !isGallery {
+            do { keys = try Vault.read() } catch { report(error) }
+        }
         rebuild()
         meter.second = db.second
         meter.duration = current?.duration ?? 0
@@ -505,13 +516,14 @@ import AVFoundation
     func refreshDetails() {
         details?.cancel()
         lines = []
-        artwork = nil
-        guard let t = current else { return }
+        guard let t = current else { resolvedCover = nil; return }
         let online = trip == nil
         details = Task {
             async let lyric = lyrics(t,online:online)
             let art = await cover(t,online:online)
-            if !Task.isCancelled { artwork = art; broadcast() }
+            guard !Task.isCancelled, current?.id == t.id else { return }
+            resolvedCover = ResolvedCover(track:t.id,url:art)
+            broadcast()
             let rows = await lyric
             if !Task.isCancelled { lines = rows }
         }
@@ -575,8 +587,8 @@ import AVFoundation
             return item
         } catch {
             if Task.isCancelled { return nil }
-            djIssue = error.localizedDescription
-            return VoiceItem(text:"\(songs[i].title), de \(songs[i].artist).",file:nil,voiceID:settings.appleID,rate:settings.rate)
+            djIssue = "Se usó la voz de Apple. " + error.localizedDescription
+            return VoiceItem(text:"\(songs[i].title), de \(songs[i].artist).",file:nil,voiceID:settings.appleID,rate:settings.rate,persona:settings.persona)
         }
     }
 
@@ -651,7 +663,7 @@ import AVFoundation
         start?.cancel()
         finishRun()
         listening.anchor(0)
-        blend.begin(current,artwork:artwork,progress:deck.blend)
+        blend.begin(current,artwork:artwork,progress:deck.blend,pending:resolvedCover?.track != current?.id)
         db.index = i
         meter.second = 0
         meter.duration = current?.duration ?? 0
@@ -681,7 +693,7 @@ import AVFoundation
             }
             do {
                 try Task.checkCancellation()
-                let item = try await host.speech("Estás en Ondia. Vamos a dejar que la música hable un rato. ¿Subimos el volumen?",
+                let item = try await host.speech("Llevo desde las once con esta canción en la cabeza. A ver cuánto te dura a ti.",
                       settings:activeHost,keys:keys,destination:Store.temp.appendingPathComponent(UUID().uuidString))
                 try Task.checkCancellation()
                 deck.speak(item)

@@ -83,6 +83,8 @@ enum BackupPayload {
             "writerProvider":writer, "writer":writer != "local", "engine":s.voice == "apple" ? "system" : s.voice,
             "voice":clipped(voice,400), "elevenVoice":clipped(s.elevenID,400), "magVoice":clipped(s.magID,400),
             "studioServerVoice":clipped(s.studioID,400), "studioModel":clipped(s.studioModel,400), "studioMode":"server",
+            "elevenModel":ElevenDirection.model(s),
+            "expression":s.expression ?? "natural", "dialect":s.dialect ?? "es-ES",
             "style":["Con humor":"fun","Nocturna":"night","Musical":"music"][s.persona] ?? "close",
             "length":["Larga":"long","Breve":"short"][s.length] ?? "auto",
             "blockMode":s.grouping ? "style" : "mix", "rate":s.rate,
@@ -465,11 +467,17 @@ enum BackupPayload {
         s.writer = text("writerProvider") == "openai" ? "openai" : "local"
         if s.voice == "openai", !text("voice").isEmpty { s.openVoice = text("voice") }
         s.elevenID = text("elevenVoice")
+        if ElevenDirection.models.contains(text("elevenModel")) {
+            s.elevenModel = text("elevenModel")
+            s.elevenDelivery = "account"
+        }
         s.magID = text("magVoice")
         if s.voice == "eleven", s.elevenID.isEmpty { s.elevenID = text("voice") }
         if s.voice == "magnific", s.magID.isEmpty { s.magID = text("voice") }
         if !text("studioServerVoice").isEmpty { s.studioID = text("studioServerVoice") }
         if !text("studioModel").isEmpty { s.studioModel = text("studioModel") }
+        if DJDirection.expressions[text("expression")] != nil { s.expression = text("expression") }
+        if DJDirection.dialects[text("dialect")] != nil { s.dialect = text("dialect") }
         s.persona = ["fun":"Con humor","night":"Nocturna","music":"Musical"][text("style")] ?? s.persona
         s.length = ["short":"Breve","long":"Larga"][text("length")] ?? s.length
         s.rate = o["rate"] as? Double ?? s.rate

@@ -28,11 +28,26 @@ struct AudioItem: Sendable {
     let voice: VoiceItem?
 }
 
+struct ResolvedCover: Hashable {
+    let track: String
+    let url: URL?
+}
+
 struct VoiceItem: Sendable {
     let text: String
     let file: URL?
     let voiceID: String
     let rate: Double
+    var persona = "Cercana"
+
+    var delivery: (pace: Float, pitch: Float) {
+        switch persona {
+        case "Nocturna": return (0.94, 0.96)
+        case "Con humor": return (1.04, 1.05)
+        case "Musical": return (0.98, 1)
+        default: return (1, 1)
+        }
+    }
 }
 
 struct Analysis: Codable, Equatable, Sendable {
@@ -84,6 +99,10 @@ struct Settings: Codable, Equatable, Sendable {
     var studioURL = ""
     var studioID = "default"
     var studioModel = "voxcpm2"
+    var elevenModel: String?
+    var elevenDelivery: String?
+    var expression: String?
+    var dialect: String?
     var persona = "Cercana"
     var length = "Variable"
     var grouping = true

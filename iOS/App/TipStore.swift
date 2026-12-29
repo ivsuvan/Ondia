@@ -2,6 +2,9 @@
 import Combine
 import Foundation
 import StoreKit
+#if canImport(SwiftUI)
+import SwiftUI
+#endif
 
 /// La decisión de cerrar el banner es local e independiente del historial de compras.
 @MainActor final class TipStore: ObservableObject {

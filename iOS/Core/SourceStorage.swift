@@ -112,7 +112,9 @@ struct SourceStorage: Sendable {
             return (url, meta.contentModificationDate ?? .distantPast, size, song)
         }
         guard total > limit || count > maxSongs else { return total }
-        for (url, _, size, song) in entries.sorted(by: { $0.1 < $1.1 }) where url != protected {
+        for (url, _, size, song) in entries.sorted(by: { $0.1 < $1.1 }) {
+            if let protected, url.lastPathComponent == protected.lastPathComponent,
+               url.resolvingSymlinksInPath() == protected.resolvingSymlinksInPath() { continue }
             guard total > limit || count > maxSongs else { break }
             if total <= limit && !song { continue }
             do {

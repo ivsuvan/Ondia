@@ -15,8 +15,9 @@ extension AudioDeck {
         let speech = AVSpeechUtterance(string: item.text)
         speech.voice = AVSpeechSynthesisVoice(identifier: item.voiceID)
             ?? AVSpeechSynthesisVoice(language: "es-ES")
+        speech.pitchMultiplier = item.delivery.pitch
         speech.rate = min(AVSpeechUtteranceMaximumSpeechRate, max(AVSpeechUtteranceMinimumSpeechRate,
-            AVSpeechUtteranceDefaultSpeechRate * Float(item.rate)))
+            AVSpeechUtteranceDefaultSpeechRate * Float(item.rate) * item.delivery.pace))
         let scratch = destination.deletingLastPathComponent().appendingPathComponent(UUID().uuidString + ".caf")
         let writer = SpeechWriter(url: scratch)
         let deadline = Task {

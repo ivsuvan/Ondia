@@ -11,9 +11,10 @@ if ! [[ "$sdk" =~ ^([0-9]+)\.([0-9]+) ]] || (( BASH_REMATCH[1]*100 + BASH_REMATC
 fi
 mkdir -p .build
 xcrun lipo Bridge/Libs/iphoneos/libondia_ios.a -verify_arch arm64
-xcrun lipo Bridge/Libs/iphonesimulator/libondia_ios.a -verify_arch arm64 x86_64
+xcrun lipo Bridge/Libs/iphonesimulator/libondia_ios.a -verify_arch arm64
+xcrun lipo Bridge/Libs/iphonesimulator/libondia_ios.a -verify_arch x86_64
 plutil -lint Apple/*.plist Apple/CarPlay.entitlements Apple/PrivacyInfo.xcprivacy
-for test in Programming LyricTranslation Source LibraryCatalog ArtworkPrint Transition PlayerLayout WrappedSound HistoryExchange Backup Collection; do
+for test in Programming LyricTranslation Source LibraryCatalog ArtworkPrint Transition PlayerLayout WrappedSound HistoryExchange Backup Collection DJ; do
     case "$test" in
       Programming) files=(Core/Models.swift Core/Programming.swift);;
       LyricTranslation) files=(Core/Models.swift Core/Programming.swift Core/LyricTranslation.swift);;
@@ -24,7 +25,7 @@ for test in Programming LyricTranslation Source LibraryCatalog ArtworkPrint Tran
       PlayerLayout) files=(UI/PlayerLayout.swift);;
       WrappedSound) files=(Core/Models.swift Core/WrappedSound.swift);;
       HistoryExchange) files=(Core/Models.swift Core/HistoryExchange.swift);;
-      Collection) files=(Core/Models.swift Core/Host.swift Core/HistoryExchange.swift Core/BackupPayload.swift UI/LibraryCatalog.swift UI/TransitionPlan.swift);;
+      Collection|DJ) files=(Core/Models.swift Core/Host.swift Core/HistoryExchange.swift Core/BackupPayload.swift UI/LibraryCatalog.swift UI/TransitionPlan.swift);;
       Backup) files=(-import-objc-header Apple/Ondia.h Core/Models.swift Core/Host.swift Core/HistoryExchange.swift Core/BackupPayload.swift App/Backup.swift);;
     esac
     xcrun --sdk macosx swiftc -swift-version 5 "${files[@]}" "Tests/$test"Tests.swift -o ".build/test-$test"

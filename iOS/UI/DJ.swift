@@ -69,7 +69,9 @@ struct DJBoard: View {
         switch provider {
         case "apple": name = voices.first { $0.id == draft.appleID }?.name
         case "openai": name = draft.openVoice.capitalized
-        case "eleven": name = choices.first { $0.id == draft.elevenID }?.name
+        case "eleven":
+            let chosen = choices.first { $0.id == draft.elevenID }?.name
+            name = chosen ?? (draft.elevenID.isEmpty ? nil : "Voz guardada")
         case "magnific": name = choices.first { $0.id == draft.magID }?.name
         default: name = nil
         }
@@ -264,7 +266,7 @@ struct DJBoard: View {
     private var levels: some View {
         Section {
             Level(label: "Volumen del DJ", value: $draft.djDB, range: -24...18, step: 1, unit: "dB")
-            if draft.voice != "magnific" {
+            if draft.voice != "magnific" && (draft.voice != "eleven" || ElevenDirection.supportsRate(draft)) {
                 Level(label: "Ritmo de voz", value: $draft.rate, range: 0.75...1.2, step: 0.05, unit: "×")
             }
         } header: {
@@ -338,6 +340,17 @@ struct DJBoard: View {
                         Text($0.capitalized).tag($0)
                     }
                 }
+                Picker("Expresividad", selection: Binding(get: { draft.expression ?? "natural" }, set: { draft.expression = $0 })) {
+                    Text("Suave").tag("soft")
+                    Text("Natural").tag("natural")
+                    Text("Marcada").tag("bold")
+                }
+                Picker("Acento", selection: Binding(get: { draft.dialect ?? "es-ES" }, set: { draft.dialect = $0 })) {
+                    Text("Castellano").tag("es-ES")
+                    Text("Andaluz").tag("sur")
+                    Text("Canario").tag("canarias")
+                    Text("Libre").tag("libre")
+                }
             case "studio":
                 field("URL HTTPS del servidor sin /v1", text: $draft.studioURL).keyboardType(.URL)
                 field("Modelo", text: $draft.studioModel)
@@ -351,7 +364,9 @@ struct DJBoard: View {
         } footer: {
             if draft.voice == "apple" {
                 Text("Las voces disponibles dependen de las que tengas instaladas en este dispositivo.")
-            } else if draft.voice == "eleven" || draft.voice == "magnific" {
+            } else if draft.voice == "eleven" {
+                Text("Expresiva da más libertad a la entonación. Con «Mi voz en ElevenLabs» se respetan los ajustes de tu cuenta. Para comparar con Mac, elige el mismo modelo y deja el ritmo en 1× si está disponible. Cada prueba consume créditos.")
+            } else if draft.voice == "magnific" {
                 Text("Al consultar las voces, Ondia usa tu clave con el proveedor elegido. También puedes escribir el identificador de voz.")
             } else if draft.voice == "openai", draft.writer == "openai" {
                 Text("La voz y el guionista comparten tu clave de OpenAI.")
@@ -361,6 +376,18 @@ struct DJBoard: View {
 
     @ViewBuilder private var networkVoices: some View {
         let selection = draft.voice == "eleven" ? $draft.elevenID : $draft.magID
+        if draft.voice == "eleven" {
+            Picker("Modelo", selection: Binding(get: { ElevenDirection.model(draft) }, set: { draft.elevenModel = $0 })) {
+                ForEach(ElevenDirection.models,id: \.self) { id in
+                    Text(ElevenDirection.names[id] ?? id).tag(id)
+                }
+            }
+            Picker("Interpretación", selection: Binding(get: { draft.elevenDelivery ?? "expressive" }, set: { draft.elevenDelivery = $0 })) {
+                Text("Mi voz en ElevenLabs").tag("account")
+                Text("Expresiva").tag("expressive")
+                Text("Estable").tag("steady")
+            }
+        }
         api(draft.voice)
         if lookup != nil {
             Button { resetChoices() } label: { HStack { ProgressView(); Text("Cancelar consulta") } }
@@ -438,7 +465,7 @@ struct DJBoard: View {
             if draft[keyPath: key] != original[keyPath: key] { next[keyPath: key] = draft[keyPath: key] }
         }
         copy(\.dj); copy(\.interval); copy(\.length); copy(\.overlap)
-        copy(\.persona); copy(\.soul); copy(\.writer); copy(\.model); copy(\.endpoint)
+        copy(\.elevenModel); copy(\.elevenDelivery); copy(\.expression); copy(\.dialect); copy(\.persona); copy(\.soul); copy(\.writer); copy(\.model); copy(\.endpoint)
         copy(\.voice); copy(\.appleID); copy(\.openVoice); copy(\.elevenID); copy(\.magID)
         copy(\.studioURL); copy(\.studioModel); copy(\.studioID); copy(\.djDB); copy(\.rate)
         return next
