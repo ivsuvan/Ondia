@@ -123,6 +123,36 @@ private struct WaveSeek: View {
     }
 }
 
+/// Todo el bloque comparte el instante y la acción del verso original.
+private struct LyricPair: View {
+    @Environment(\.skin) private var skin
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    let line: Line
+    let caption: String?
+    let current: Bool
+
+    var body: some View {
+        VStack(alignment:.leading,spacing:4) {
+            Text(verbatim:line.text)
+                .font(skin.heading(skin.name == "8 bits" ? 16 : 26))
+                .foregroundStyle(current ? skin.accent : line.time == nil ? skin.ink : skin.muted)
+            if let caption {
+                Text(verbatim:caption)
+                    .font(skin.name == "8 bits" ? .footnote : .callout)
+                    .foregroundStyle(current ? skin.ink : skin.muted)
+            }
+        }
+        .multilineTextAlignment(.leading)
+        .fixedSize(horizontal:false,vertical:true)
+        .scaleEffect(current || reduce ? 1 : 0.93,anchor:.leading)
+        .animation(reduce ? nil : .easeInOut(duration:0.22),value:current)
+        .frame(maxWidth:.infinity,alignment:.leading)
+        .contentShape(Rectangle())
+        .accessibilityElement(children:.combine)
+        .accessibilityAddTraits(current ? .isSelected : [])
+    }
+}
+
 struct Lyrics: View {
     @EnvironmentObject private var r: Radio
     @Environment(\.skin) private var skin
@@ -130,10 +160,13 @@ struct Lyrics: View {
     @ObservedObject var clock: ClockReadout
     @State private var follow = true
     @State private var translation = [Int:String]()
-    @State private var original = true
-    @State private var translate = false
+    @Environment(\.locale) private var locale
+    @State private var showTranslation = false
+    @State private var confirm = false
     @State private var job: Task<Void,Never>?
     @State private var failure: String?
+    private var language: String { LyricTranslation.target(fallback:locale.identifier) }
+    private var languageName: String { Locale(identifier:"es").localizedString(forIdentifier:language) ?? language }
     private var index: Int? { r.lines.last(where:{ ($0.time ?? .infinity) <= clock.second })?.id }
     var body: some View {
         let active = index
@@ -141,24 +174,18 @@ struct Lyrics: View {
             ScrollView {
                 LazyVStack(alignment:.leading,spacing:22) {
                     ForEach(r.lines) { line in
-                        let current = active == line.id
-                        Button {
-                            if let t = line.time {
-                                r.seek(t)
-                                follow = true
-                                withAnimation(reduce ? nil : .snappy) { proxy.scrollTo(line.id,anchor:.center) }
-                            }
-                        } label: {
-                            Text(original ? line.text : translation[line.id] ?? line.text)
-                                .font(skin.heading(skin.name == "8 bits" ? 16 : 26))
-                                .multilineTextAlignment(.leading)
-                                .foregroundStyle(current ? skin.accent : line.time == nil ? skin.ink : skin.muted)
-                                .scaleEffect(current || reduce ? 1 : 0.93,anchor:.leading)
-                                .animation(reduce ? nil : .easeInOut(duration:0.22),value:current)
-                                .frame(maxWidth:.infinity,alignment:.leading)
-                                .contentShape(Rectangle())
-                        }.buttonStyle(.plain).disabled(line.time == nil).id(line.id)
-                            .accessibilityAddTraits(current ? .isSelected : [])
+                        let block = LyricPair(line:line,caption:showTranslation ? translation[line.id] : nil,
+                                              current:active == line.id)
+                        Group {
+                            if let time = line.time {
+                                Button {
+                                    r.seek(time)
+                                    follow = true
+                                    withAnimation(reduce ? nil : .snappy) { proxy.scrollTo(line.id,anchor:.center) }
+                                } label: { block }
+                                .buttonStyle(.plain)
+                            } else { block }
+                        }.id(line.id)
                     }
                 }.padding(.horizontal,24).padding(.vertical,44).frame(maxWidth:610)
             }
@@ -167,30 +194,14 @@ struct Lyrics: View {
             })
             .onChange(of:r.current?.id) { _,_ in follow = true; reset() }
             .onChange(of:r.lines) { _,_ in reset() }
-            .onDisappear { job?.cancel(); job = nil }
+            .onChange(of:language) { _,_ in reset() }
+            .onDisappear { reset() }
             .safeAreaInset(edge:.top) {
-                if !r.lines.isEmpty {
-                    VStack {
-                        if job != nil {
-                            Button("Cancelar traducción") { reset() }
-                        } else {
-                            HStack {
-                                if !translation.isEmpty {
-                                    Button(original ? "Ver traducción" : "Ver original") { original.toggle() }
-                                }
-                                Button("Traducir",systemImage:"character.bubble") { translate = true }
-                                    .confirmationDialog("Se enviará la letra al guionista configurado",isPresented:$translate,titleVisibility:.visible) {
-                                        ForEach(["Español","Inglés","Francés","Italiano","Alemán","Portugués","Catalán"],id:\.self) { target in
-                                            Button(target) { begin(target) }
-                                        }
-                                        Button("Cancelar",role:.cancel) {}
-                                    }
-                            }
-                        }
-                        if let failure { Text(failure).font(.footnote).foregroundStyle(skin.muted) }
-                    }.frame(maxWidth:.infinity).padding(.vertical,7).padding(.horizontal,10)
-                        .ondiaGlass(22).padding(.horizontal,20).padding(.top,5)
-                }
+                if !r.lines.isEmpty { translationControls }
+            }
+            .onChange(of:showTranslation) { _,_ in
+                // Cambia la altura de todas las filas, no el reloj de reproducción.
+                if follow, let active { proxy.scrollTo(active,anchor:.center) }
             }
             .onChange(of:active,initial:true) { _,value in
                 if let value, follow {
@@ -235,24 +246,57 @@ struct Lyrics: View {
         }
     }
 
+    private var translationControls: some View {
+        VStack(spacing:4) {
+            if job != nil {
+                Button("Cancelar traducción") { reset() }
+            } else if !translation.isEmpty {
+                Button(showTranslation ? "Ocultar traducción" : "Mostrar traducción",
+                       systemImage:"character.bubble") { showTranslation.toggle() }
+            } else {
+                Button("Traducir",systemImage:"character.bubble") { confirm = true }
+                    .confirmationDialog("Se enviará la letra al guionista configurado",isPresented:$confirm,titleVisibility:.visible) {
+                        Button("Traducir") { begin() }
+                        Button("Cancelar",role:.cancel) {}
+                    } message: {
+                        Text("Idioma de la traducción · \(languageName)")
+                    }
+            }
+            if let failure { Text(failure).font(.footnote).foregroundStyle(skin.muted) }
+        }.frame(maxWidth:.infinity).padding(.vertical,7).padding(.horizontal,10)
+            .ondiaGlass(22).padding(.horizontal,20).padding(.top,5)
+    }
+
     private func reset() {
         job?.cancel()
         job = nil
+        confirm = false
         failure = nil
         translation = [:]
-        original = true
+        showTranslation = false
     }
-    private func begin(_ language: String) {
+
+    private func begin() {
         reset()
+        guard let track = r.current?.id, !r.lines.isEmpty else { return }
         let rows = r.lines
+        let target = language
+        let host = r.host, settings = r.activeHost, keys = r.keys
         job = Task {
             defer { if !Task.isCancelled { job = nil } }
             do {
-                let translated = try await r.host.translate(rows.map(\.text),language:language,settings:r.activeHost,keys:r.keys)
-                guard !Task.isCancelled, rows == r.lines else { return }
-                translation = Dictionary(uniqueKeysWithValues:zip(rows.map(\.id),translated))
-                original = false
-            } catch { if !Task.isCancelled { failure = error.localizedDescription } }
+                let captions = try await LyricTranslation.captions(for:rows) { batch in
+                    try await host.translateBatch(batch,language:target,settings:settings,keys:keys)
+                }
+                guard !Task.isCancelled, track == r.current?.id, rows == r.lines, language == target else { return }
+                translation = captions
+                showTranslation = !captions.isEmpty
+                if captions.isEmpty { failure = "No hay líneas nuevas que mostrar." }
+            } catch {
+                if !Task.isCancelled, track == r.current?.id, rows == r.lines, language == target {
+                    failure = error.localizedDescription
+                }
+            }
         }
     }
 }

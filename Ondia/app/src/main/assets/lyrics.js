@@ -92,8 +92,60 @@ window.LyricView = (() => {
   let view=null,id='',payload={},lines=[],nodes=[],timed=false,enhanced=false,credit=null;
   let previousFocus=null,current=-2,lastTick=0,drag=false,follow=true,followTimer=0,touchY=null;
   let offset=0,size=26,mode='',pending='',editing=false,marks=[],lastSeek=null,refreshWhenFree=false;
-  const languages={es:'Español',ca:'Català',en:'English',fr:'Français',de:'Deutsch',it:'Italiano',pt:'Português',eu:'Euskara',gl:'Galego'};
-  let original=null,translation=null,translationJob=null,translatedView=false,sequence=0,language='es';
+  // La etiqueta viene de la configuración nativa, no del idioma del HTML.
+  function targetLanguage(){
+    let preferred;
+    try{preferred=window.Ondia?.lyricsLanguage?.();}catch{}
+    for(const tag of [preferred,navigator.languages?.[0],navigator.language,Intl.DateTimeFormat().resolvedOptions().locale]){
+      if(typeof tag!=='string'||!tag||/^und(?:-|$)/i.test(tag))continue;
+      try{
+        // Preservar la etiqueta exacta elegida por el sistema al devolverla al puente.
+        if(Intl.getCanonicalLocales(tag)[0])return tag;
+      }catch{}
+    }
+    return '';
+  }
+  function languageName(tag){
+    if(!tag)return 'el idioma del dispositivo';
+    try{return new Intl.DisplayNames(['es'],{type:'language'}).of(tag);}catch{return tag;}
+  }
+  function annotations(original,parsed){
+    // Solo se extrae el texto. Las palabras, las pausas, los saltos y el reloj
+    // siguen perteneciendo a la pista original, incluso con versos repetidos.
+    if(original.timed!==parsed.timed||original.lines.length!==parsed.lines.length)throw Error('La traducción perdió la sincronía.');
+    return original.lines.map((line,i)=>{
+      const other=parsed.lines[i];
+      if(other.ms!==line.ms||!!line.text!==!!other.text)throw Error('La traducción perdió la sincronía.');
+      const source=line.text.trim().normalize().replace(/\s+/gu,' ');
+      let text=other.text.trim().normalize().replace(/\s+/gu,' ');
+      if(text===source)return '';
+      while((text.startsWith('(')&&text.endsWith(')'))||(text.startsWith('（')&&text.endsWith('）'))){
+        text=text.slice(1,-1).trim();
+      }
+      return !text||text===source||'('+text+')'===source?'':'('+text+')';
+    });
+  }
+  function placeNotes(list,nodes,translation,visible,trackTime){
+    // Conservar el verso visible al leer manualmente. El seguimiento automático
+    // reposiciona la misma línea después de añadir o quitar la segunda fila.
+    const top=list.getBoundingClientRect().top;
+    const anchor=!trackTime&&nodes.find(row=>row.getBoundingClientRect().bottom>top);
+    const y=anchor&&anchor.getBoundingClientRect().top;
+    nodes.forEach((row,i)=>{
+      const text=translation.notes[i];
+      if(!text)return;
+      const previous=row.querySelector('.lyric-note');
+      if(!visible){previous?.remove();return;}
+      if(previous)return;
+      const note=document.createElement('span');
+      note.className='lyric-note';note.lang=translation.language;note.dir='auto';
+      note.textContent=text;
+      row.append(note);
+    });
+    if(anchor)list.scrollTop+=anchor.getBoundingClientRect().top-y;
+  }
+
+  let original=null,translation=null,translationJob=null,translatedView=false,sequence=0;
   const drafts=new Map();
   const el=sel=>view.querySelector(sel);
   const control=(key,icon,label,cls='')=>`<button type="button" class="ly-icon ${cls}" data-ly="${key}" aria-label="${esc(label)}">${I(icon)}</button>`;
@@ -232,6 +284,7 @@ window.LyricView = (() => {
 
   function receive(data){
     if(!view || !data || data.id!==id)return;
+    if(data.autoUpdate&&!pending&&payload.text===data.text&&payload.source===data.source)return;
     cancelTranslation();
     if(data.autoUpdate && (editing || mode || (pending && pending!=='lyrics'))){
       refreshWhenFree=true;
@@ -319,10 +372,10 @@ window.LyricView = (() => {
     const btn=el('[data-ly="translate"]');
     btn.hidden=!lines.length || offlineTrip() || editing;
     if(btn.hidden)return;
-    const label=translationJob?'Cancelar':translatedView?'Original':translation?languages[translation.language]:'Traducir';
+    const label=translationJob?'Cancelar':translatedView?'Ocultar':translation?'Mostrar':'Traducir';
     const icon=translationJob?I('spin'):'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h12M8 2v3M12 5c0 3-4 9-9 12M5 8c1 3 3 5 6 7m1 6 4.5-12L21 21m-7.5-4h6"/></svg>';
     btn.innerHTML=icon+'<span>'+esc(label)+'</span>';
-    btn.setAttribute('aria-label',translationJob?'Traduciendo. Cancelar traducción':translatedView?'Mostrar letra original':translation?'Ver traducción en '+label:'Traducir letra');
+    btn.setAttribute('aria-label',translationJob?'Traduciendo. Cancelar traducción':translatedView?'Ocultar traducción':translation?'Mostrar traducción':'Traducir letra');
   }
   function cancelTranslation(){
     if(!translationJob)return;
@@ -337,18 +390,18 @@ window.LyricView = (() => {
   function showTranslation(enabled){
     if(!translation || !original || editing || pending)return;
     const list=el('.ly-lines');
-    const fraction=list.scrollTop/Math.max(1,list.scrollHeight-list.clientHeight);
     translatedView=enabled;
-    const parsed=enabled?translation:original;
-    lines=parsed.lines;timed=parsed.timed;enhanced=parsed.enhanced;
-    render();
-    if(!timed)list.scrollTop=fraction*Math.max(0,list.scrollHeight-list.clientHeight);
+    placeNotes(list,nodes,translation,enabled,timed&&follow);
+    el('[data-ly="edit"]').hidden=timed||editing||translatedView;
+    updateTranslateButton();
+    if(timed&&follow)center(false);
   }
   function requestTranslation(){
     if(!original || !lines.length || editing || pending || offlineTrip() || translationJob)return;
     const writer=Collection24.writerInfo();
-    if(!writer.ready || writer.name!==el('.ly-language').dataset.provider)return panel('language');
-    language=el('.ly-language select').value;
+    const language=targetLanguage(),confirmation=el('.ly-confirm');
+    if(!language)return toast('No se pudo determinar el idioma del dispositivo.');
+    if(!writer.ready||writer.name!==confirmation?.dataset.provider||language!==confirmation.dataset.target)return panel('translate');
     hidePanel();
     if(refreshWhenFree){
       refreshAfterDialog();
@@ -371,9 +424,10 @@ window.LyricView = (() => {
     if(data.language!==job.language || typeof data.text!=='string')return toast('No se pudo leer la traducción.');
     try {
       const parsed=parse(data.text.replace(creditLine,''));
-      if(!parsed.lines.length || parsed.timed!==original.timed)throw Error();
-      translation={...parsed,language:job.language};
+      if(job.language!==targetLanguage())return toast('El idioma ha cambiado. Vuelve a pedir la traducción.');
+      translation={notes:annotations(original,parsed),language:job.language};
       showTranslation(true);
+      if(!translation.notes.some(Boolean))toast('La traducción coincide con la letra original.');
     }catch(error){toast('No se pudo sincronizar la traducción. Conservamos la letra original.');}
   }
   function render(){
@@ -383,7 +437,7 @@ window.LyricView = (() => {
     el('.ly-empty').hidden=!!lines.length;
     el('.ly-edit').hidden=!editing;
     el('[data-ly="edit"]').hidden=timed || editing || translatedView;
-    el('.ly-mode span').textContent=translatedView?languages[translation.language]:editing?'Marcar versos':timed?(enhanced?'Por palabras':'Sincronizada'):'Solo texto';
+    el('.ly-mode span').textContent=editing?'Marcar versos':timed?(enhanced?'Por palabras':'Sincronizada'):'Solo texto';
     updateTranslateButton();
     el('[data-ly="timing"]').disabled=!timed;
     el('[data-ly="size"]').disabled=!lines.length;
@@ -392,13 +446,12 @@ window.LyricView = (() => {
     el('.ly-readout').textContent='';
     view.style.setProperty('--ly-size',size+'px');
     let list=el('.ly-lines');
-    list.lang=translatedView?translation.language:'';
     list.classList.toggle('ly-timed',timed||editing);
     list.classList.toggle('ly-marking',editing);
     list.innerHTML=lines.map((c,i)=>{
       const tag=timed?'button':'div';
       const mark=timed&&['cinta','cyber'].includes(document.documentElement.dataset.skin)?' data-mark="'+fmt(Math.max(0,c.ms))+'"':'';
-      return `<${tag}${mark} class="ly-line${c.gap?' ly-gap':''}"${timed?' data-ly="cue" data-index="'+i+'"':''}>${c.text?esc(c.text):'<span aria-label="Instrumental">♪</span>'}</${tag}>`;
+      return `<${tag}${mark} class="ly-line${c.gap?' ly-gap':''}"${timed?' data-ly="cue" data-index="'+i+'"':''}><span dir="auto" class="lyric-source">${c.text?esc(c.text):'<span aria-label="Instrumental">♪</span>'}</span></${tag}>`;
     }).join('');
     nodes=Array.from(list.children);
     list.scrollTop=0;
@@ -449,14 +502,14 @@ window.LyricView = (() => {
       if(old){
         old.classList.remove('ly-current');
         old.removeAttribute('aria-current');
-        if(lines[current].parts)old.textContent=lines[current].text;
+        if(lines[current].parts)old.firstElementChild.textContent=lines[current].text;
       }
       current=i;
       if(row){
         row.classList.add('ly-current');
         row.setAttribute('aria-current','true');
         const cue=lines[i];
-        if(cue.parts && cue.text)row.innerHTML=cue.parts.map(piece=>piece.at===null?esc(piece.text):`<span class="ly-word" data-at="${piece.at+cue.shift}">${esc(piece.text)}</span>`).join('');
+        if(cue.parts && cue.text)row.firstElementChild.innerHTML=cue.parts.map(piece=>piece.at===null?esc(piece.text):`<span class="ly-word" data-at="${piece.at+cue.shift}">${esc(piece.text)}</span>`).join('');
       }
       if(follow)center(animate);
     }
@@ -578,22 +631,19 @@ window.LyricView = (() => {
     case 'options':
       title='Opciones de letra';
       content=`${lines.length?'<p>'+source+'</p>':''}
-        ${lines.length&&!offlineTrip()&&!translationJob?action('language','lyrics',translation?'Cambiar idioma de traducción':'Traducir letra'):''}
+        ${lines.length&&!offlineTrip()&&!translationJob?action('toggleNotes','lyrics',translatedView?'Ocultar traducción':translation?'Mostrar traducción':'Traducir letra'):''}
         ${timed?action('timing','clock','Ajustar sincronización'):''}
         ${lines.length?action('size','','Tamaño de letra'):''}
         ${action('import','folder','Abrir un archivo LRC o TXT')}
         ${action('online','search','Buscar en internet')}
         ${payload.custom||payload.online?action('forget','x','Quitar letra guardada','ly-danger'):''}`;
       break;
-    case 'language':{
+    case 'translate':{
       title='Traducir letra';
-      const writer=Collection24.writerInfo();
+      const writer=Collection24.writerInfo(),language=targetLanguage();
       content=writer.ready
-        ?`<label class="ly-language" data-provider="${writer.name}">Idioma
-            <select>${Object.keys(languages).map(code=>'<option value="'+code+'"'+(code===language?' selected':'')+'>'+esc(languages[code])+'</option>').join('')}</select>
-          </label>
-          <p>Al confirmar, Ondia enviará el texto de esta letra a ${writer.name}, tu modelo de guion. El uso de su API puede tener coste.</p>
-          <p>Podrás volver al original en cualquier momento.${enhanced?' El resaltado por palabras será aproximado.':''}</p>
+        ?`<p class="ly-confirm" data-provider="${esc(writer.name)}" data-target="${esc(language)}">Verás la traducción en ${esc(languageName(language))} debajo de cada verso.</p>
+          <p>Al confirmar, Ondia enviará el texto de la letra a ${esc(writer.name)}. El uso de su API puede tener coste.</p>
           ${action('confirmLanguage','','Traducir','ly-primary')}`
         :`<p>${esc(writer.detail)}</p>${action('configureWriter',writer.name?'key':'mic',writer.button,'ly-primary')}`;
       break;
@@ -655,12 +705,12 @@ window.LyricView = (() => {
         if(credit&&!offlineTrip())send('unison',{url:'https://unison.betterlyrics.org/'+key+'/'+credit[key==='song'?1:2]});
         break;
       case 'dismiss':dismissPanel();break;
-      case 'translate':
+      case 'toggleNotes':case 'translate':
+        if(mode)dismissPanel();
         if(translationJob)cancelTranslation();
-        else if(translation)showTranslation(!translatedView);
-        else panel('language');
+        else if(translation&&(translatedView||translation.language===targetLanguage()))showTranslation(!translatedView);
+        else panel('translate');
         break;
-      case 'language':panel('language');break;
       case 'configureWriter':close();Collection24.configureWriter();break;
       case 'confirmLanguage':requestTranslation();break;
       case 'options':case 'size':case 'timing':case 'online':case 'forget':panel(key);break;

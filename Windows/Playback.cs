@@ -136,7 +136,7 @@ public partial class MainWindow {
         Seek.Maximum=Math.Max(current.Ms,1);
         Seek.Value=opened?main.Position.TotalMilliseconds:resume;
         Elapsed.Text=Song.Stamp(Seek.Value);
-        if(page=="Letra")LyricsPage();
+        if(page=="Letra"&&lyricSong!=current)LyricsPage();
         if(SystemParameters.ClientAreaAnimation)ArtFrame.BeginAnimation(OpacityProperty,new DoubleAnimation(.45,1,TimeSpan.FromMilliseconds(225)));
     }
     void ShowArtwork(){
@@ -224,6 +224,7 @@ public partial class MainWindow {
     void Jump(double value){
         if(current==null||current.Source=="radio")return;
         value=Math.Clamp(value,0,current.Ms);
+        if(page=="Letra")SyncLyric(value);
         if(!opened){resume=value;Seek.Value=value;Elapsed.Text=Song.Stamp(value);return;}
         if(mixing){standby.Pause();standby.Position=TimeSpan.Zero;mixing=false;mix=0;Levels();ShowTempo();}
         main.Position=TimeSpan.FromMilliseconds(value);Seek.Value=value;Elapsed.Text=Song.Stamp(value);

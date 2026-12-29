@@ -1,8 +1,10 @@
-# Ondia 2.4.4
+# Ondia 2.4.5
 
 Una emisora privada con la música del móvil, la de tu servidor y un DJ en español. Esta versión se ha preparado para Android 8 o posterior. Conviene tener Android System WebView actualizado.
 
-En la versión 2.4.4, el diseño **Original** muestra a la izquierda la carátula de la pista anterior y a la derecha la de la siguiente. Las dos siguen el orden de la cola aunque actives el modo aleatorio o muevas una canción.
+Al abrir una letra y pulsar **Traducir**, Ondia mantiene cada verso original y muestra la traducción debajo, entre paréntesis y en un tamaño menor. El resaltado por palabras sigue el texto original. La traducción utiliza el idioma configurado para la aplicación o, si no has elegido uno, el del dispositivo. Puedes ocultarla y volver a verla mientras mantengas la letra abierta.
+
+El diseño **Original** muestra a la izquierda la carátula de la pista anterior y a la derecha la de la siguiente. Las dos siguen el orden de la cola aunque actives el modo aleatorio o muevas una canción.
 
 ## Biblioteca y emisoras en 2.4
 
@@ -21,7 +23,7 @@ En la versión 2.4.4, el diseño **Original** muestra a la izquierda la carátul
 
 ## Actualizar desde una versión anterior
 
-Instala el APK sobre la aplicación existente. La versión 2.4.4 conserva el historial de escuchas y admite la actualización desde las versiones anteriores de la serie 2.4. No necesitas importar una copia para actualizar. Si desinstalas Ondia o borras sus datos del sistema, perderás el historial local.
+Instala el APK sobre la aplicación existente. La versión 2.4.5 conserva el historial de escuchas y admite la actualización desde las versiones anteriores de la serie 2.4. No necesitas importar una copia para actualizar. Si desinstalas Ondia o borras sus datos del sistema, perderás el historial local.
 
 Las compilaciones propias solo pueden actualizar una instalación con la misma firma e identificador. El repositorio no incluye claves de firma. Una compilación de desarrollo utiliza su propio certificado. Conserva tus datos antes de cambiar de firma. Para escuchar tu música local basta el móvil. Si tienes el servidor 1.5 puedes seguir utilizándolo. El nuevo motor de voz y la sincronización se ejecutan desde Android. Para recuperar las letras de un ordenador con una versión anterior a 1.5, actualiza el servidor y pulsa **Actualizar biblioteca** en el móvil.
 

@@ -202,7 +202,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", type=Path, default=PROJECT)
     parser.add_argument("--cache", type=Path, default=HERE / "cache")
-    parser.add_argument("--dest", type=Path, default=PROJECT.parent / "Ondia-Mac-2.5.0-arm64.zip")
+    parser.add_argument("--dest", type=Path, default=PROJECT.parent / "Ondia-Mac-2.5.1-arm64.zip")
     parser.add_argument("--new-icon", action="store_true", help="Regenerar el icono con Inkscape")
     args = parser.parse_args()
     cache = args.cache.resolve()

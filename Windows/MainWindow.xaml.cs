@@ -66,7 +66,7 @@ public partial class MainWindow : Window {
             Loaded+=async(_,_)=>await Import(Environment.GetCommandLineArgs().Skip(1).ToArray());
     }
     void Navigate(string name,string selected=""){
-        EndStory();page=name;list=selected;Heading.Text=list.Length>0?list:name;
+        EndStory();ClearLyrics();page=name;list=selected;Heading.Text=list.Length>0?list:name;
         foreach(var pair in links){
             pair.Value.SetResourceReference(BackgroundProperty,pair.Key==name?"Hover":"Chrome");
             pair.Value.SetResourceReference(ForegroundProperty,pair.Key==name?"Accent":"Muted");
@@ -232,6 +232,6 @@ public partial class MainWindow : Window {
         e.Handled=true;
     }
     void ClosingApp(object? sender,CancelEventArgs e){
-        closing=true;timer.Stop();persist.Stop();EndStory();Save();ResetStandby();StopVoice();main.Close();standby.Close();
+        closing=true;timer.Stop();persist.Stop();EndStory();ClearLyrics();Save();ResetStandby();StopVoice();main.Close();standby.Close();
     }
 }

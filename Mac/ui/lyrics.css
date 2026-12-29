@@ -170,7 +170,15 @@
 :root[data-skin=linde] .olyrics .ol-info{font:italic 400 15px/1.22 var(--editorial)}
 :root[data-skin=linde] .olyrics .ol-illustration{background:none;border:1px solid var(--line);border-radius:50%}
 :root[data-skin=linde] .olyrics .ol-btn{border-radius:3px}
-.olyrics .ol-language{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px}
-.olyrics .ol-language select{max-width:65%;padding:8px 12px;color:var(--text);background:var(--fog);border:1px solid var(--line);border-radius:8px}
 .olyrics [data-ly="translate"]{color:var(--accent);white-space:nowrap;min-width:0}
 @container(max-width:425px){.olyrics [data-ly="translate"]{font-size:0;gap:0;padding:0;width:36px}}
+
+/* Cada pareja comparte el botón y la marca del verso original. */
+.olyrics .ol-line .lyric-note{
+ display:block;margin-block-start:.24em;font-family:system-ui,sans-serif;
+ font-size:max(13px,.65em);font-weight:450;line-height:1.35;letter-spacing:normal;
+ font-style:normal;text-transform:none;text-shadow:none;color:var(--muted);
+ overflow-wrap:anywhere;white-space:pre-line;unicode-bidi:isolate;
+}
+.olyrics .ol-line.ol-current .lyric-note{color:var(--text);font-weight:500}
+:root[data-skin=pixel] .olyrics .ol-line .lyric-note{color:inherit}

@@ -72,7 +72,7 @@ def target_settings(name):
     result = {
         "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
         "CODE_SIGN_STYLE": "Automatic",
-        "CURRENT_PROJECT_VERSION": "5",
+        "CURRENT_PROJECT_VERSION": "6",
         "GENERATE_INFOPLIST_FILE": "NO",
         "HEADER_SEARCH_PATHS": ["$(inherited)", "$(SRCROOT)/Bridge"],
         "INFOPLIST_FILE": "Apple/Info-CarPlay.plist" if car else "Apple/Info.plist",

@@ -2,7 +2,23 @@
 // Peticiones de texto desde la biblioteca o la letra. No se envían rutas, identificadores ni audio.
 const speech=require('./speech.cjs');
 const DJ=require('./ui/dj.js');
-const languages=new Map(Object.entries({es:'español de España',ca:'catalán',en:'inglés',fr:'francés',de:'alemán',it:'italiano',pt:'portugués',eu:'euskera',gl:'gallego'}));
+// Respeta la primera preferencia de macOS, incluida la región o la escritura.
+// La extensión de calendario o numeración no es parte del idioma de la letra.
+function preferredLanguage(tags){
+  for(const tag of tags){
+    if(typeof tag!=='string'||!tag||tag.length>128)continue;
+    try{
+      const locale=new Intl.Locale(tag.replaceAll('_','-'));
+      if(locale.language&&locale.language!=='und')return locale.baseName;
+    }catch{}
+  }
+  return '';
+}
+function languageTarget(tag){
+  if(!tag||preferredLanguage([tag])!==tag)throw Error('No se pudo determinar el idioma del Mac.');
+  const name=new Intl.DisplayNames(['es'],{type:'language',fallback:'none'}).of(tag);
+  return name?name+' (BCP 47 '+tag+')':'la lengua con código BCP 47 '+tag;
+}
 const invalid=()=>{throw Error('La respuesta del guionista no es válida. Vuelve a intentarlo.')};
 function safe(value,keys){
   if(typeof value!=='string'||value.length>1200||value.trim().startsWith('/')||value.includes('\\'))return false;
@@ -124,8 +140,7 @@ function prepareLine(raw,unique,keys){
   };
 }
 async function translate(context,language,source,query){
-  const {keys,signal}=context,target=languages.get(language);
-  if(!target)throw Error('Elige un idioma de la lista.');
+  const {keys,signal}=context,target=languageTarget(language);
   if(!source)throw Error('Abre una letra con texto antes de traducirla.');
   if(source.length>120000)tooLong();
   const unique=new Map(),parts=source.split(/(\r\n?|\n)/);
@@ -190,4 +205,4 @@ function createWriter(query=speech.writerQuery){
   }
   return {run,cancel};
 }
-module.exports={createWriter};
+module.exports={createWriter,preferredLanguage};

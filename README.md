@@ -4,7 +4,9 @@ Ondia convierte tu colección de música en una emisora de radio. Elige un disco
 
 ## En desarrollo
 
-Android 2.4.4, Mac 2.5 e iOS 2.5 beta 2 muestran las portadas contiguas de la cola en el diseño de serie. Surco para iOS usa el motor de scratch de Android. Mac incorpora la recuperación del historial y puede [sincronizar escuchas con iPhone y iPad](docs/copias.md) mediante una carpeta cifrada opcional.
+Android 2.4.5, Mac 2.5.1, Windows 2.4.1 e iOS 2.5 beta 3 muestran la traducción debajo de cada verso, en letra más pequeña y entre paréntesis. El idioma se toma de las preferencias de la aplicación o del dispositivo. Puedes ocultarla y volver a mostrarla sin repetir la petición mientras sigas en la misma letra.
+
+Android, Mac e iOS muestran las portadas contiguas de la cola en el diseño de serie. Surco para iOS usa el motor de scratch de Android. Mac incorpora la recuperación del historial y puede [sincronizar escuchas con iPhone y iPad](docs/copias.md) mediante una carpeta cifrada opcional.
 
 ## Descargas publicadas
 

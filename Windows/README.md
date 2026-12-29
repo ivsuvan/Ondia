@@ -1,6 +1,14 @@
-# Ondia para Windows · 2.4.0
+# Ondia para Windows · 2.4.1
 
-Primera versión de escritorio para Windows x64, con ventanas WPF y el motor de audio de Ondia compilado como DLL de Rust. El ejecutable autocontenido incorpora .NET 8. Para abrirlo, extrae el ZIP y ejecuta Ondia.exe. La aplicación no lleva firma Authenticode.
+Versión de escritorio para Windows x64, con ventanas WPF y el motor de audio de Ondia compilado como DLL de Rust. El ejecutable autocontenido incorpora .NET 8. Para abrirlo, extrae el ZIP y ejecuta Ondia.exe. La aplicación no lleva firma Authenticode.
+
+## Letras bilingües
+
+En **Letra**, pulsa **Traducir**. Ondia elige el idioma de la interfaz de Windows, incluido el idioma regional, y pide confirmación antes de enviar el texto al guionista de **Mi DJ**. Una canción larga puede necesitar varias peticiones. El texto enviado excluye los tiempos del LRC.
+
+Cada verso sigue en su idioma original. Debajo aparece su traducción en letra pequeña y entre paréntesis. Si ambos textos coinciden o la línea está vacía, se omite la anotación. En letras sincronizadas, pulsa el original o la traducción para saltar a ese punto.
+
+Puedes alternar **Ocultar traducción** y **Mostrar traducción** sin nuevas peticiones mientras sigas en la letra de ese tema. Las traducciones viven solo en esa vista. Al salir, sustituir la letra o cambiar de canción, se cancela cualquier solicitud en curso. Los archivos originales permanecen intactos.
 
 ## Primeros pasos
 
@@ -22,9 +30,9 @@ El guion admite un endpoint HTTPS compatible con Chat Completions. Sin configura
 
 ## Alcance y verificación
 
-La interfaz y la reproducción utilizan componentes de Windows. Los formatos dependen de los códecs multimedia instalados. Las ediciones N requieren los componentes multimedia de Windows. Las URL de emisoras deben ser flujos de audio compatibles. Esta primera edición carece de Google Cast, DJ universal, descargas por horas y restauración de copias de otras plataformas. La base de datos del móvil no se comparte automáticamente.
+La interfaz y la reproducción utilizan componentes de Windows. Los formatos dependen de los códecs multimedia instalados. Las ediciones N requieren los componentes multimedia de Windows. Las URL de emisoras deben ser flujos de audio compatibles. Esta edición carece de Google Cast, DJ universal, descargas por horas y restauración de copias de otras plataformas. La base de datos del móvil no se comparte automáticamente.
 
-La compilación de distribución se hizo en Linux para Windows x64, con comprobación del empaquetado y de las funciones de Rust. La reproducción, la interfaz y las voces aún necesitan validación en Windows real.
+La compilación de distribución se hizo en Linux para Windows x64. La 2.4.1 conserva el mismo motor nativo de la 2.4.0. Se verificaron sus fuentes y el binario incorporado en el ejecutable. La reproducción, la interfaz y las voces aún necesitan validación en Windows real.
 
 ## Compilación
 
@@ -43,6 +51,8 @@ En Linux x64, instala el mismo SDK de .NET, Rust con el destino `x86_64-pc-windo
 cd Windows
 ./build-linux.sh
 ```
+
+Para probar el análisis del texto, el idioma, la alineación con el original, la cancelación y las respuestas incompletas, ejecuta `dotnet run --project Tests/LyricsTests.csproj` desde Windows/ con el SDK indicado. Las pruebas utilizan un guionista simulado y datos ficticios.
 
 Los scripts ejecutan las pruebas del motor y generan el paquete en `bin/portable`. Los requisitos de compilación se limitan a quien quiera modificar el código.
 

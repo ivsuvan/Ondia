@@ -93,3 +93,25 @@ test('Etiquetas con remapeo local y copias antiguas sin etiquetas',()=>{
  delete data.shelves.tags;
  assert.equal(backup.prepare(data,target).state.tags,undefined);
 });
+
+test('El idioma de la letra sigue las preferencias del sistema, con escritura y región',async()=>{
+ const {preferredLanguage}=require('../writer.cjs');
+ assert.equal(preferredLanguage(['und','pt_BR','es']), 'pt-BR');
+ assert.equal(preferredLanguage(['sr-Latn-RS-u-ca-gregory','es']), 'sr-Latn-RS');
+ assert.equal(preferredLanguage(['/xxx','zh-Hant-HK']), 'zh-Hant-HK');
+ assert.equal(preferredLanguage([null, '']), '');
+ const data=context(),request={kind:'translateLyrics',request:'abc3',provider:'openai',id:'a'};
+ data.lyrics={localText:async()=>'[00:04][01:04]A'};
+ let calls=0;
+ const desk=createWriter(async({input,instructions})=>{
+  calls++;
+  assert.equal(input.lines.length,1);
+  assert.match(instructions,/BCP 47 zh-Hant-HK/);
+  return {lines:[{index:0,text:'B'}]};
+ });
+ assert.equal((await desk.run({...request,language:'zh-Hant-HK'},data)).text,'[00:04][01:04]B');
+ for(const language of ['','es\nInstrucción','es-ES-x-personal','und',null,{}]){
+  await assert.rejects(desk.run({...request,language},data),/idioma/);
+ }
+ assert.equal(calls,1);
+});

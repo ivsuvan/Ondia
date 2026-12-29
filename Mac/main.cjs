@@ -5,7 +5,8 @@ const fs=require('node:fs'), {promisify}=require('node:util');
 const exec=promisify(require('node:child_process').execFile);
 const ui=join(__dirname,'ui');
 const src=require('./sources.cjs'),speech=require('./speech.cjs');
-const writerDesk=require('./writer.cjs').createWriter();
+const {createWriter,preferredLanguage}=require('./writer.cjs');
+const writerDesk=createWriter();
 const studioVoice=require('./voice-studio.cjs');
 const backup=require('./backup.cjs'),backupFiles=require('./backup-files.cjs');
 let listening;
@@ -47,9 +48,13 @@ function refresh(){
   ls.setLibrary([...demos,...catalog.tracks]);
 }
 function getConfig(t){return keys[t?.src]||null}
+function lyricsLanguage(){
+  return preferredLanguage([...app.getPreferredSystemLanguages(),app.getLocale(),Intl.DateTimeFormat().resolvedOptions().locale]);
+}
 function summary(){
   const {subsonic:s,remote:r}=keys;
   return {tracks:active().map(src.publicTrack),config:{
+   lyricsLanguage:lyricsLanguage(),
    subsonic:{url:s?.url||'',port:s?.port||'',mode:s?.mode||'key',user:s?.user||'',connected:!!s},
    remote:{url:r?.url||'',connected:!!r,ai:!!r?.ai},
    studio:studioVoice.summary(keys.studio),
@@ -294,7 +299,9 @@ async function control(action,p){
  if(action.startsWith('lyric'))return ls.handle(action,p);
  if(action.startsWith('model'))return models.handle(action,p);
  switch(action){
-  case 'writer':return writerDesk.run(p,{keys,state,tracks:active(),lyrics:ls});
+  case 'writer':
+   if(p.kind==='translateLyrics'&&p.language!==lyricsLanguage())throw Error('Ha cambiado el idioma del Mac. Vuelve a abrir Ondia para usarlo.');
+   return writerDesk.run(p,{keys,state,tracks:active(),lyrics:ls});
   case 'writerCancel':if(typeof p.request==='string')writerDesk.cancel(p.request);return;
   case 'backupExport':case 'backupImport':return transferBackup(action==='backupExport',p.password);
   case 'castSearch':return cast.search();
@@ -323,7 +330,7 @@ async function control(action,p){
     for(const host of ['all','de1','fi1']){
       try{
         const result=await fetch('https://'+host+'.api.radio-browser.info/json/stations/search?'+filter+'&hidebroken=true&order=clickcount&reverse=true&limit=80',
-           {headers:{'User-Agent':'Ondia/2.5.0 macOS',Accept:'application/json'},signal:AbortSignal.timeout(6000)});
+           {headers:{'User-Agent':'Ondia/2.5.1 macOS',Accept:'application/json'},signal:AbortSignal.timeout(6000)});
         if(!result.ok)continue;
         const stations=await result.json();
         if(!Array.isArray(stations))continue;

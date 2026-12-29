@@ -114,8 +114,59 @@ window.Lyrics = (() => {
   const motion=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches;
   const callError=()=>notify('No se pudo completar la operación. Vuelve a intentarlo.');
   const drafts=new Map();
-  const languages={es:'Español',ca:'Català',en:'English',fr:'Français',de:'Deutsch',it:'Italiano',pt:'Português',eu:'Euskara',gl:'Galego'};
-  let language='es';
+  // La etiqueta viene de la configuración nativa, no del idioma del HTML.
+  function targetLanguage(){
+    let preferred;
+    try{preferred=typeof cfg==='object'?cfg.lyricsLanguage:null;}catch{}
+    for(const tag of [preferred,navigator.languages?.[0],navigator.language,Intl.DateTimeFormat().resolvedOptions().locale]){
+      if(typeof tag!=='string'||!tag||/^und(?:-|$)/i.test(tag))continue;
+      try{
+        // Preservar la etiqueta exacta elegida por el sistema al devolverla al puente.
+        if(Intl.getCanonicalLocales(tag)[0])return tag;
+      }catch{}
+    }
+    return '';
+  }
+  function languageName(tag){
+    if(!tag)return 'el idioma del dispositivo';
+    try{return new Intl.DisplayNames(['es'],{type:'language'}).of(tag);}catch{return tag;}
+  }
+  function annotations(original,parsed){
+    // Solo se extrae el texto. Las palabras, las pausas, los saltos y el reloj
+    // siguen perteneciendo a la pista original, incluso con versos repetidos.
+    if(original.timed!==parsed.timed||original.lines.length!==parsed.lines.length)throw Error('La traducción perdió la sincronía.');
+    return original.lines.map((line,i)=>{
+      const other=parsed.lines[i];
+      if(other.ms!==line.ms||!!line.text!==!!other.text)throw Error('La traducción perdió la sincronía.');
+      const source=line.text.trim().normalize().replace(/\s+/gu,' ');
+      let text=other.text.trim().normalize().replace(/\s+/gu,' ');
+      if(text===source)return '';
+      while((text.startsWith('(')&&text.endsWith(')'))||(text.startsWith('（')&&text.endsWith('）'))){
+        text=text.slice(1,-1).trim();
+      }
+      return !text||text===source||'('+text+')'===source?'':'('+text+')';
+    });
+  }
+  function placeNotes(list,nodes,translation,visible,trackTime){
+    // Conservar el verso visible al leer manualmente. El seguimiento automático
+    // reposiciona la misma línea después de añadir o quitar la segunda fila.
+    const top=list.getBoundingClientRect().top;
+    const anchor=!trackTime&&nodes.find(row=>row.getBoundingClientRect().bottom>top);
+    const y=anchor&&anchor.getBoundingClientRect().top;
+    nodes.forEach((row,i)=>{
+      const text=translation.notes[i];
+      if(!text)return;
+      const previous=row.querySelector('.lyric-note');
+      if(!visible){previous?.remove();return;}
+      if(previous)return;
+      const note=document.createElement('span');
+      note.className='lyric-note';note.lang=translation.language;note.dir='auto';
+      note.textContent=text;
+      row.append(note);
+    });
+    if(anchor)list.scrollTop+=anchor.getBoundingClientRect().top-y;
+  }
+
   let view=null,panel=null,status={},subscribed=false,playhead=0;
   // Se activa desde el reproductor, aunque no se haya abierto la letra.
   function cueNext(){
@@ -223,27 +274,28 @@ window.Lyrics = (() => {
         const before=current,old=nodes[before],row=nodes[i];
         if(old){
           old.classList.remove('ol-current');old.removeAttribute('aria-current');
-          if(lines[before].parts)old.textContent=lines[before].text;
+          if(lines[before].parts)old.firstElementChild.textContent=lines[before].text;
         }
         current=i;
         if(row){
           row.classList.add('ol-current');row.setAttribute('aria-current','true');
           const line=lines[i];
           if(line.parts&&line.text&&editing!=='mark'){
-            row.replaceChildren();
+            const source=row.firstElementChild;
+            source.replaceChildren();
             for(const word of line.parts){
-              if(word.at===null)row.append(word.text);
+              if(word.at===null)source.append(word.text);
               else{
                 const span=document.createElement('span');
                 span.className='ol-word';span.dataset.time=String(word.at+line.shift);
-                span.textContent=word.text;row.append(span);
+                span.textContent=word.text;source.append(span);
               }
             }
           }
         }
         if(follow)center(before!==-2);
       }
-      if(nodes[i]&&lines[i].parts)for(const word of nodes[i].children)word.classList.toggle('ol-sung',Number(word.dataset.time)<=ms);
+      if(nodes[i]&&lines[i].parts)for(const word of nodes[i].firstElementChild.children)word.classList.toggle('ol-sung',Number(word.dataset.time)<=ms);
     }
     function sync(){
       if(editing==='mark'){
@@ -293,7 +345,7 @@ window.Lyrics = (() => {
         return;
       }
       foot.innerHTML=`<div class="ol-info">
-        <span class="ol-type-label">${icon(timed?'waveform':'words')}${translatedView?languages[translation.language]:timed?enhanced?'Por palabras':'Al ritmo':'Texto'}</span>
+        <span class="ol-type-label">${icon(timed?'waveform':'words')}${timed?enhanced?'Por palabras':'Al ritmo':'Texto'}</span>
         <span class="ol-credit"></span></div>
         ${timed?btn('adjust',offset?label(offset):'Ajustar tiempo','clock'):translatedView?'':btn('startMark','Sincronizar','clock')}`;
       const credit=find('.ol-credit');
@@ -304,8 +356,8 @@ window.Lyrics = (() => {
     }
     function translateButton(){
       const b=find('[data-ly="translate"]');
-      const label=translationJob?'Cancelar':translatedView?'Original':translation?languages[translation.language]:'Traducir';
-      b.title=translationJob?'Traduciendo. Cancelar traducción':translatedView?'Mostrar letra original':translation?'Ver traducción en '+label:'Traducir letra';
+      const label=translationJob?'Cancelar':translatedView?'Ocultar':translation?'Mostrar':'Traducir';
+      b.title=translationJob?'Traduciendo. Cancelar traducción':translatedView?'Ocultar traducción':translation?'Mostrar traducción':'Traducir letra';
       b.setAttribute('aria-label',b.title);
       b.innerHTML=icon('translate')+label;
     }
@@ -316,16 +368,16 @@ window.Lyrics = (() => {
     }
     function showTranslation(enabled){
       if(!translation||!original||editing||pending)return;
-      const fraction=list.scrollTop/Math.max(1,list.scrollHeight-list.clientHeight);
       translatedView=enabled;
-      const parsed=enabled?translation:original;
-      lines=parsed.lines;timed=parsed.timed;enhanced=parsed.enhanced;
-      render();
-      if(!timed)list.scrollTop=fraction*Math.max(0,list.scrollHeight-list.clientHeight);
+      placeNotes(list,nodes,translation,enabled,timed&&follow);
+      translateButton();bottom();
+      if(timed&&follow)center(false);
     }
     async function translate(){
       if(!original||pending||editing||translationJob)return;
-      language=find('.ol-language select').value;
+      const language=targetLanguage(),confirmation=find('.ol-confirm');
+      if(!language)return notify('No se pudo determinar el idioma del Mac.');
+      if(!confirmation||confirmation.dataset.provider!==WriterPanel.provider()||confirmation.dataset.target!==language)return dialog('translate');
       const before=original;
       dismiss();
       if(before!==original)return notify('La letra ha cambiado. Vuelve a pedir la traducción.');
@@ -337,8 +389,10 @@ window.Lyrics = (() => {
         if(!still()||translationJob!==job||pending||editing||original!==before)return;
         if(reply?.id!==id||reply?.request!==job||reply?.language!==language||typeof reply?.text!=='string')throw Error('La traducción no está completa.');
         const parsed=parse(reply.text);
-        if(!parsed.lines.length||parsed.timed!==original.timed)throw Error('No se pudo sincronizar la traducción.');
-        translation={...parsed,language};showTranslation(true);
+        if(language!==targetLanguage())return notify('El idioma ha cambiado. Vuelve a pedir la traducción.');
+        translation={notes:annotations(original,parsed),language};
+        showTranslation(true);
+        if(!translation.notes.some(Boolean))notify('La traducción coincide con la letra original.');
       }catch(e){if(still()&&translationJob===job)notify(e.message);}
       finally{if(still()&&translationJob===job){translationJob='';translateButton();}}
     }
@@ -348,7 +402,6 @@ window.Lyrics = (() => {
       find('.ol-follow').hidden=true;
       list.hidden=!lines.length;empty.hidden=!!lines.length;foot.hidden=!lines.length;
       find('.ol-tools').hidden=!lines.length||marking;
-      list.lang=translatedView?translation.language:'';
       translateButton();
       style();
       list.classList.toggle('ol-timed',timed||marking);
@@ -357,7 +410,10 @@ window.Lyrics = (() => {
       nodes=lines.map((cue,i)=>{
         const btn=document.createElement(timed&&!marking?'button':'div');
         btn.className='ol-line'+(cue.gap?' ol-gap':'');
-        btn.dir='auto';btn.textContent=cue.text||'♪';
+        btn.dir='auto';
+        const source=document.createElement('span');
+        source.className='lyric-source';source.dir='auto';source.textContent=cue.text||'♪';
+        btn.append(source);
         if(timed&&!marking){
           btn.type='button';btn.dataset.ly='cue';btn.dataset.index=String(i);
           btn.title='Ir a '+position(Math.max(0,cue.ms-offset));
@@ -435,19 +491,16 @@ window.Lyrics = (() => {
       if(name==='menu'){
         title='Opciones de letra';
         content=`<div class="ol-options">
-          ${lines.length&&!translationJob?btn('language',translation?'Cambiar idioma de traducción':'Traducir letra','translate'):''}
+          ${lines.length&&!translationJob?btn('toggleNotes',translatedView?'Ocultar traducción':translation?'Mostrar traducción':'Traducir letra','translate'):''}
           ${timed?btn('adjust','Ajustar sincronización','clock'):translatedView?'':btn('startMark','Marcar cada verso','clock')}
           ${btn('editor',translatedView?'Editar la letra original':'Editar la letra','edit')+btn('import','Abrir un archivo LRC o TXT','file')}
           ${track.src==='demo'?'':btn('lookup','Buscar otra versión','search')}
           ${data.text?btn('forget','Quitar copia guardada','trash','ol-danger'):''}</div>`;
-      }else if(name==='language'){
+      }else if(name==='translate'){
         title='Traducir letra';
         const writer=WriterPanel.providerName();
-        content=writer?`<label class="ol-language">Idioma
-          <select>${Object.keys(languages).map(code=>'<option value="'+code+'"'+(code===language?' selected':'')+'>'+languages[code]+'</option>').join('')}</select>
-          </label>
-          <p>Al confirmar, Ondia enviará el texto de esta letra a ${writer}, tu modelo de guion. El uso de su API puede tener coste.</p>
-          <p>Podrás volver al original en cualquier momento.${enhanced?' El resaltado por palabras será aproximado.':''}</p>
+        content=writer?`<p class="ol-confirm"></p>
+          <p>Al confirmar, Ondia enviará el texto de la letra a ${writer}. El uso de su API puede tener coste.</p>
           <div class="ol-actions">${primary('confirmLanguage','Traducir','translate')}</div>`
           :'<p>En Mi DJ, elige OpenAI o Gemini como guionista y guarda su clave para poder traducir.</p>';
       }else if(name==='editor'){
@@ -477,6 +530,12 @@ window.Lyrics = (() => {
       }
       box.innerHTML=`<div class="ol-dialog-head"><h3 id="ol-dialog-title">${title}</h3>${btn('close','Cerrar','close','ol-icon')}</div>${content}`;
       layer.hidden=false;
+      if(name==='translate'&&find('.ol-confirm')){
+        const confirmation=find('.ol-confirm'),language=targetLanguage();
+        confirmation.dataset.target=language;
+        confirmation.dataset.provider=WriterPanel.provider();
+        confirmation.textContent='Verás la traducción en '+languageName(language)+' debajo de cada verso.';
+      }
       if(name==='adjust')adjust();
       if(name==='editor'){
         const textarea=find('textarea');
@@ -509,12 +568,12 @@ window.Lyrics = (() => {
         offset=name==='reset'?0:clamp(offset+(name==='early'?500:-500),-30000,30000);
         adjust();bottom();sync();prefs();break;
       case 'close':dismiss();break;
-      case 'translate':
+      case 'toggleNotes':case 'translate':
+        if(!layer.hidden)dismiss();
         if(translationJob)cancelTranslation();
-        else if(translation)showTranslation(!translatedView);
-        else dialog('language');
+        else if(translation&&(translatedView||translation.language===targetLanguage()))showTranslation(!translatedView);
+        else dialog('translate');
         break;
-      case 'language':dialog('language');break;
       case 'confirmLanguage':translate();break;
       case 'menu':case 'editor':case 'adjust':case 'forget':case 'lookup':dialog(name);break;
       case 'search':dismiss();perform('lyricLookup');break;

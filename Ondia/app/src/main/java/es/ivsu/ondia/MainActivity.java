@@ -159,7 +159,7 @@ public final class MainActivity extends Activity implements ServiceConnection {
         checkPair(getIntent());
     }
     private void about(){
-        new AlertDialog.Builder(dialogContext()).setTitle("Ondia 2.4.4")
+        new AlertDialog.Builder(dialogContext()).setTitle("Ondia 2.4.5")
             .setMessage("Emisora personal para Android · es.ivsu.ondia\nMotor de audio · "+(OndiaEngine.available()?"Rust 2.0":"Compatibilidad")+"\n\nEl reproductor combina tu música local con servidores Subsonic y Ondia. Los guiones y las voces sintéticas pueden generarse en el móvil o con los servicios de IA que elijas.\n\nLetras de tu servidor Subsonic, LRCLIB, Unison y lyrics.ovh. Puedes gestionar las descargas en Ajustes → Letras sin conexión.\n\nVoces de Kokoro y Piper con sherpa-onnx. OmniVoice local opcional y Estudio de voces para conectar con el Mac o VoiceStudio. Tipografía DM Sans. Emisión MP3 con Jump3r (LAME, LGPL 2.1 o posterior).")
             .setPositiveButton("Cerrar",null).show();
     }
@@ -189,11 +189,30 @@ public final class MainActivity extends Activity implements ServiceConnection {
         }catch(Exception e){emit("msg","El enlace de Ondia no es válido.");}
     }
     public final class Bridge {
+        // El idioma del WebView puede corresponder al navegador o a la página
+        // en español. Android distingue preferencias de app y sistema desde 13.
+        @JavascriptInterface public String lyricsLanguage(){
+            if(Build.VERSION.SDK_INT>=33){
+                LocaleManager manager=getSystemService(LocaleManager.class);
+                if(manager!=null){
+                    LocaleList app=manager.getApplicationLocales();
+                    LocaleList device=manager.getSystemLocales();
+                    return WriterLyrics.language(app.isEmpty()?null:app.get(0),device.isEmpty()?null:device.get(0),Locale.getDefault());
+                }
+            }
+            LocaleList locales=getResources().getConfiguration().getLocales();
+            return WriterLyrics.language(locales.isEmpty()?null:locales.get(0),Locale.getDefault());
+        }
         @JavascriptInterface public void send(String raw){
             ui.post(()->{
                 if(service==null || !ready || isDestroyed())return;
                 try{
                     JSONObject in=new JSONObject(raw);String action=in.getString("action");
+                    if("translateLyrics".equals(action)&&!lyricsLanguage().equals(in.optString("language"))){
+                        emit("writerResult",new JSONObject().put("kind",action).put("request",in.optString("request"))
+                            .put("id",in.optString("id")).put("error","Ha cambiado el idioma. Vuelve a pedir la traducción."));
+                        return;
+                    }
                     if("storyAudio".equals(action)){service.storyCommand(MainActivity.this,in);return;}
                     if("shareStory".equals(action)){if(active())StoryProvider.share(MainActivity.this,in.optString("png"));return;}
                     if("universal".equals(action)){

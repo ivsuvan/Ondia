@@ -1,8 +1,12 @@
 # Ondia para iPhone y iPad
 
-**2.5.0 beta 2 · Compilación 5 · iOS y iPadOS 17 o posterior · Xcode 26.2 o posterior**
+**2.5.0 beta 3 · Compilación 6 · iOS y iPadOS 17 o posterior · Xcode 26.2 o posterior**
 
 El paquete incluye el proyecto y las bibliotecas de Rust. Consulta las [pruebas y notas para TestFlight](TestFlight.md) antes de firmar y enviar esta compilación desde el Mac.
+
+## Novedades de la beta 3
+
+**Letras bilingües.** Cada verso conserva la letra original. Debajo aparece su traducción entre paréntesis, en un tamaño menor. El idioma se toma de la preferencia de Ondia en iOS o del dispositivo. Puedes ocultar y volver a mostrar las traducciones durante la canción sin repetir la petición.
 
 ## Novedades de la beta 2
 
@@ -52,7 +56,7 @@ En horizontal y en ventanas anchas los mandos pasan a la derecha. Si necesitas l
 ### Más funciones
 
 - En **Mi DJ → Pedir una lista al DJ** puedes describir el ambiente, un artista o un estilo. Configura y guarda el guionista en **Guion** y autoriza el servicio. Las peticiones incluyen títulos, artistas, géneros, etiquetas, hora y personalidad. Las bibliotecas grandes se consultan por lotes y el proveedor puede cobrar por cada petición. Revisa la selección antes de guardarla o reproducirla.
-- **Letra → Traducir** envía las líneas al guionista tras elegir un idioma. Vuelve al texto original con un toque. El reloj conserva las marcas de tiempo de cada línea.
+- **Letra → Traducir** muestra el idioma de destino y te pide permiso para enviar las líneas al guionista. En una letra sincronizada, toca el verso o la traducción para saltar a ese punto. Los estribillos conservan sus marcas y los versos idénticos se traducen una sola vez.
 - En el menú de una canción, **Editar etiquetas** permite añadir hasta 16 nombres. Usa el buscador o el menú de filtros para localizarlos. Las etiquetas y emisoras favoritas se guardan en la copia común. El historial de escucha se conserva en la extensión de iOS.
 - **Navegación y controles.** Desde iOS 26, los menús y los controles usan Liquid Glass. Desde iOS 26.1, el minirreproductor se integra en la barra de pestañas. En versiones anteriores aparece en su propia banda. Desliza sobre él hacia arriba para volver a la canción o hacia los lados para cambiar de tema. En iPad, desde iPadOS 18, las pestañas pueden convertirse en barra lateral.
 - **Biblioteca.** Busca combinando palabras del título, artista, álbum o estilo. El menú de filtros permite elegir la fuente, ordenar los temas y cambiar entre lista y portadas. Mantén pulsada una canción para abrir su álbum, añadirla a una lista o elegir entre reproducirla después y dejarla al final de la cola.
@@ -119,7 +123,7 @@ Para comprobar solo la compilación de dispositivo, usa `bash Subir-a-TestFlight
 
 1. Confirma la activación del Apple Developer Program y el acceso a App Store Connect. Usa el equipo de pago asociado a la ficha. No hace falta compartir contraseñas ni certificados con nadie.
 2. Registra el identificador de la app en tu equipo si aún no existe. En [App Store Connect](https://appstoreconnect.apple.com/apps) crea una app de iOS con el mismo identificador, nombre disponible y español de España. Puedes usar **ONDIA-IOS-001** como SKU si está libre en la cuenta.
-3. Sigue las [pruebas de la beta](TestFlight.md) en un dispositivo real y revisa la [configuración de las propinas](Propinas.md). Comprueba que el archivo corresponda a la versión 2.5.0 y a la compilación 5 prevista.
+3. Sigue las [pruebas de la beta](TestFlight.md) en un dispositivo real y revisa la [configuración de las propinas](Propinas.md). Comprueba que el archivo corresponda a la versión 2.5.0 y a la compilación 6 prevista.
 4. Para la primera subida elige **Ondia** y **Any iOS Device (arm64)**. Usa **Product → Archive**. En Organizer selecciona **Validate App** y después **Distribute App → App Store Connect → Upload**. Si quieres invitar a participantes externos, evita la opción **TestFlight Internal Only**. El archivo firmado también se puede crear desde Terminal con **iOS/Tools/archive.sh**, indicando TEAM_ID y, si hiciera falta, BUNDLE_ID y BUILD_NUMBER. El script no sube la app.
 5. Tras el procesamiento, abre **TestFlight** en App Store Connect. Resuelve el cuestionario de cifrado según el binario real, que incluye HTTPS, llavero y copias cifradas. Revisa las declaraciones de privacidad, los permisos de los recursos y la licencia antes de distribuir. Completa la información de beta y el correo de contacto. Para la prueba interna crea el grupo y asigna la compilación. Para pruebas externas usa un grupo externo y envía la compilación a revisión beta cuando lo solicite Apple.
 6. Incrementa el número de compilación en cada envío de la misma versión. Comprueba que coincida en las configuraciones de archivo.

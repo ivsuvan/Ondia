@@ -21,19 +21,26 @@ final class WriterLyrics {
         +"Entrega un objeto JSON con lines, una lista de objetos con index (número original) y text (una línea traducida). "
         +"Devuelve cada número exactamente una vez. No incluyas marcas de tiempo, etiquetas, saltos de línea ni comentarios.";
 
-    private static String target(String lang)throws WriterModel.Problem{
-        switch(lang){
-            case "es":return "español de España";
-            case "ca":return "catalán";
-            case "en":return "inglés";
-            case "fr":return "francés";
-            case "de":return "alemán";
-            case "it":return "italiano";
-            case "pt":return "portugués";
-            case "eu":return "euskera";
-            case "gl":return "gallego";
-            default:throw new WriterModel.Problem("Elige un idioma de la lista.");
+    // Mantener escritura, región y variante. Las preferencias de calendario,
+    // cifras y otras extensiones privadas no forman parte del idioma de destino.
+    static String language(Locale... preferences){
+        for(Locale locale:preferences){
+            if(locale!=null&&!locale.getLanguage().isEmpty()&&!"und".equals(locale.getLanguage()))
+                return locale.stripExtensions().toLanguageTag();
         }
+        return "";
+    }
+
+    private static String target(String lang)throws WriterModel.Problem{
+        try{
+            Locale target=new Locale.Builder().setLanguageTag(lang).build();
+            String code=target.getLanguage();
+            if(lang.equals(language(target))&&!lang.isEmpty()&&
+                    (code.length()!=2||Arrays.asList(Locale.getISOLanguages()).contains(code))){
+                return target.getDisplayName(Locale.forLanguageTag("es"))+" (BCP 47 "+lang+")";
+            }
+        }catch(IllformedLocaleException ignored){}
+        throw new WriterModel.Problem("No se pudo identificar el idioma de la aplicación.");
     }
 
     private static WriterModel.Problem tooLong(){

@@ -47,7 +47,7 @@ final class WriterDesk {
         WriterModel model=new WriterModel(settings,privateValue);
         String offered=cmd.optString("provider");
         Job job=new Job(request,model);
-        String id=cmd.optString("id"),language=cmd.optString("language","es");
+        String id=cmd.optString("id"),language=cmd.optString("language");
         int version=translate&&lyrics!=null?lyrics.translationVersion():-1;
         String source=translate&&lyrics!=null&&current!=null&&!id.isEmpty()&&id.equals(current.optString("id"))
                 ?lyrics.translationSource(id):"";

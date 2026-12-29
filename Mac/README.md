@@ -1,8 +1,14 @@
-# Ondia para Mac · 2.5.0
+# Ondia para Mac · 2.5.1
 
 Puedes escuchar música guardada en el Mac, un catálogo Subsonic y un servidor de Ondia desde la misma ventana.
 
 Si ya usabas una versión anterior, cierra Ondia con **⌘ Q** y sustituye la aplicación en **Aplicaciones**. El identificador se mantiene. Tus perfiles y el modelo VoxCPM2 de la versión 1.3 siguen disponibles. No hace falta volver a importar el audio ni instalar el modelo.
+
+## Letras bilingües
+
+Abre una letra y pulsa **Traducir**. Ondia elige el idioma preferido en el Mac, incluida la variante regional. Antes de enviar el texto a OpenAI o Gemini, muestra el idioma y pide confirmación. La consulta puede tener coste.
+
+La traducción aparece debajo de cada verso, en letra más pequeña y entre paréntesis. Las marcas de tiempo y el resaltado de palabras corresponden al original. Pulsar sobre la traducción salta al principio del verso si tiene marca de tiempo. **Ocultar** y **Mostrar** permiten cambiar la vista sin repetir la petición mientras la letra siga abierta. Las líneas sin texto o que coincidan en ambos idiomas se muestran una sola vez. La letra guardada permanece intacta.
 
 ## Conservar y recuperar las escuchas
 
@@ -29,7 +35,7 @@ En la edición **Original**, la portada izquierda corresponde al tema anterior d
 
 ## Primera escucha
 
-1. Descomprime **Ondia-Mac-2.5.0-arm64.zip** en Finder y arrastra **Ondia.app** a **Aplicaciones**. Esta versión es para Mac con chip de Apple y macOS 13 o posterior. Los modelos locales descargables Piper y Kokoro requieren macOS 14 o posterior.
+1. Descomprime **Ondia-Mac-2.5.1-arm64.zip** en Finder y arrastra **Ondia.app** a **Aplicaciones**. Esta versión es para Mac con chip de Apple y macOS 13 o posterior. Los modelos locales descargables Piper y Kokoro requieren macOS 14 o posterior.
 2. Abre Ondia. Lleva firma ad hoc y carece de certificado Developer ID y de notarización de Apple. Si macOS avisa de que desconoce al desarrollador, consulta la [guía de Apple](https://support.apple.com/es-es/guide/mac-help/-mh40616/mac). Solo si confías en la descarga, después de intentar abrirla una vez, usa **Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente**. Si macOS indica que el archivo está dañado o que contiene software malicioso, detente.
 3. Pulsa **Reproducir** para escuchar las tres pistas de demostración. En **Mi DJ** puedes cambiar la voz, escuchar una muestra o pedirle que hable. El ajuste inicial utiliza una voz española instalada en el Mac. Si no tienes una, instálala en Accesibilidad o elige otro motor.
 4. Arrastra una carpeta de música a la ventana o elige **Fuentes → Añadir carpeta**. Las muestras se retiran de la vista al incorporar tu música y vuelven si vacías el catálogo. Para trasladar la configuración desde Android usa una copia de seguridad.

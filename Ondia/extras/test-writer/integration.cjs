@@ -19,7 +19,7 @@ const root=path.resolve(__dirname,'../../app/src/main/assets');
   });
   await page.addInitScript(()=>{
    window.sent=[];
-   window.Ondia={send:raw=>sent.push(JSON.parse(raw))};
+   window.Ondia={lyricsLanguage:()=> 'es-ES',send:raw=>sent.push(JSON.parse(raw))};
   });
   await page.goto('http://localhost/index.html');
   await page.evaluate(()=>{
@@ -75,10 +75,13 @@ const root=path.resolve(__dirname,'../../app/src/main/assets');
   await ly('confirmLanguage').click();
   const job=await last('translateLyrics');assert.equal(job.id,'item1');assert.equal(job.text,undefined);
   assert.equal(job.provider,'OpenAI');
+  assert.equal(job.language,'es-ES');
   await page.evaluate(job=>receive('writerResult',{...job,kind:'translateLyrics',text:'[00:01.00]Archivo\n[00:07.00]Muestra'}),job);
-  assert.equal(await page.locator('.ly-current').innerText(),'Archivo');
+  assert.equal(await page.locator('.ly-current .lyric-source').innerText(),'Test file');
+  assert.equal(await page.locator('.ly-current .lyric-note').innerText(),'(Archivo)');
   await page.evaluate(()=>receive('tick',7200));
-  assert.equal(await page.locator('.ly-current').innerText(),'Muestra');
+  assert.equal(await page.locator('.ly-current .lyric-source').innerText(),'Sample');
+  assert.equal(await page.locator('.ly-current .lyric-note').innerText(),'(Muestra)');
   await ly('translate').click();
   assert.equal(await page.locator('.ly-current').innerText(),'Sample');
   await ly('close').click();
