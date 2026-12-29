@@ -1,6 +1,6 @@
-# Propinas en Ondia 2.5.0 beta 3
+# Propinas en Ondia 2.5.0 beta 4
 
-**Compilación 6 · StoreKit**
+**Compilación 7 · StoreKit**
 
 Las dos propinas son compras consumibles que se pueden repetir. Todas las funciones están disponibles sin pagar. Ninguna compra inicia una suscripción.
 

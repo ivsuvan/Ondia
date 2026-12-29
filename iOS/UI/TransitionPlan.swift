@@ -67,6 +67,25 @@ struct TransitionPlan {
     }
 }
 
+/// La funda que se aproxima al centro recupera su tamaño y orientación.
+/// El movimiento lateral se expresa como fracción de la portada principal.
+struct SleevePose {
+    let offset, lift, scale: CGFloat
+    let tilt, opacity, depth: Double
+
+    init(direction: Int, drag: Double, reduced: Bool) {
+        let sign: Double = direction < 0 ? -1 : 1
+        let distance = min(2,max(0,1 + sign * drag))
+        let position = reduced ? 1 : min(1,distance)
+        offset = CGFloat(sign * 0.137 * position)
+        lift = CGFloat(0.012 * position)
+        scale = CGFloat(1 - 0.11 * position)
+        tilt = sign * 6 * position
+        opacity = (1 - 0.16 * position) * (reduced ? 1-abs(drag) : min(1,2-distance))
+        depth = -distance
+    }
+}
+
 enum Tonearm {
     /// Coordenadas del brazo en el plano 400 × 400 de GroovedRecord.
     /// La punta está a 21 puntos del centro de la cápsula girada 41 grados.

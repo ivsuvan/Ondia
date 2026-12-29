@@ -117,13 +117,17 @@ struct SongActions: View {
     @EnvironmentObject private var r: Radio
     let song: Track
     var browse: ((MusicGroupID) -> Void)? = nil
+    var editTags: ((Track) -> Void)? = nil
 
     var body: some View {
         let saved = r.db.favorites.contains(song.id)
         Button(saved ? "Quitar de favoritos" : "Añadir a favoritos",systemImage:saved ? "heart.slash" : "heart") {
             r.favorite(song)
         }
-        Button("Editar etiquetas",systemImage:"tag") { r.tagging = song }
+        Button("Editar etiquetas",systemImage:"tag") {
+            if let editTags { editTags(song) }
+            else { r.tagging = song }
+        }
         if r.trip == nil && r.current != nil {
             Button("Reproducir después",systemImage:"text.insert") { r.playNext(song) }
             Button("Al final de la cola",systemImage:"text.append") {

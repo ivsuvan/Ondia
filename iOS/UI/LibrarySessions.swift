@@ -174,86 +174,180 @@ struct QueueView: View {
     @EnvironmentObject private var r: Radio
     @Environment(\.skin) private var skin
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduce
     @State private var clearing = false
+    @State private var editingTags: Track?
 
     var body: some View {
+        let queue = r.db.queue
         let start = r.db.index + 1
-        let upcoming = Array(r.db.queue.dropFirst(start))
-        let songs = r.tracks(upcoming)
         let locked = r.trip != nil
-        List {
-            if let current = r.current {
-                Section {
-                    SongRow(t:current) { dismiss() }
-                } header: { DeskHeading("En el aire",1) }
-            }
-            Section {
-                if songs.isEmpty {
-                    Text("Fin de la cola").foregroundStyle(skin.muted).listRowBackground(Color.clear)
+        ScrollViewReader { proxy in
+            VStack(spacing:0) {
+                if queue.indices.contains(r.db.index) {
+                    positionBar {
+                        withAnimation(reduce ? nil : .snappy) { proxy.scrollTo(r.db.index,anchor:.center) }
+                    }
                 }
-                ForEach(songs.indices,id:\.self) { i in
-                    let song = songs[i]
-                    Button {
-                        guard r.db.queue.indices.contains(i+start), r.db.queue[i+start] == song.id else { return }
-                        r.jump(i+start)
-                        dismiss()
-                    } label: {
-                        LibraryTrackLabel(t:song,position:i+1,active:false,loved:r.db.favorites.contains(song.id),
-                                          hasCue:r.trip?.cues[i+start] != nil)
+                List {
+                    // El índice distingue dos apariciones de la misma canción.
+                    ForEach(queue.indices,id:\.self) { i in
+                        row(queue,at:i,start:start,locked:locked)
+                            .moveDisabled(locked || i < start || queue.count-start < 2)
+                            .deleteDisabled(locked || i < start)
                     }
-                    .buttonStyle(.plain)
-                    .listRowBackground(skin.name == "Winamp" ? Color(ink:0x101217) : Color.clear)
-                    .contextMenu {
-                        Button("Reproducir ahora",systemImage:"play.fill") {
-                            guard r.db.queue.indices.contains(i+start), r.db.queue[i+start] == song.id else { return }
-                            r.jump(i+start); dismiss()
+                    .onMove { offsets,to in
+                        change(queue,start:start,offsets:offsets) {
+                            $0.move(fromOffsets:offsets,toOffset:max(start,to))
                         }
-                        if !locked && i > 0 {
-                            Button("Reproducir después",systemImage:"arrow.up.to.line") {
-                                change(upcoming,start:start) { $0.move(fromOffsets:IndexSet(integer:i),toOffset:0) }
-                            }
-                        }
-                        Button(r.db.favorites.contains(song.id) ? "Quitar de favoritos" : "Añadir a favoritos",systemImage:"heart") {
-                            r.favorite(song)
-                        }
-                        if !locked {
-                            Button(role:.destructive) {
-                                change(upcoming,start:start) { $0.remove(at:i) }
-                            } label: { Label("Quitar de la cola",systemImage:"trash") }
-                        }
+                    }.onDelete { offsets in
+                        change(queue,start:start,offsets:offsets) { $0.remove(atOffsets:offsets) }
                     }
-                }.onMove { offsets,to in
-                    change(upcoming,start:start) { $0.move(fromOffsets:offsets,toOffset:to) }
-                }.onDelete { offsets in
-                    change(upcoming,start:start) { $0.remove(atOffsets:offsets) }
-                }.moveDisabled(locked).deleteDisabled(locked)
-            } header: {
-                DeskHeading(r.trip?.name ?? themeCount(songs.count),2)
-            } footer: {
-                if locked { Text("El viaje conserva el orden de las intervenciones descargadas.") }
-            }
-            if !locked && !songs.isEmpty {
-                Button("Vaciar la cola",role:.destructive) { clearing = true }
-                    .listRowBackground(Color.clear)
+                    if let trip = r.trip {
+                        Text("\(trip.name) · El viaje conserva el orden de las intervenciones descargadas.")
+                            .font(.footnote).foregroundStyle(skin.muted)
+                            .listRowBackground(Color.clear).listRowSeparator(.hidden)
+                    } else if start < queue.count {
+                        Button("Vaciar la cola",role:.destructive) { clearing = true }
+                            .frame(minHeight:44).listRowBackground(Color.clear).listRowSeparator(.hidden)
+                    }
+                }
+                .listStyle(.plain).scrollContentBackground(.hidden)
+                .onAppear { proxy.scrollTo(r.db.index,anchor:.center) }
             }
         }
+        .ondiaScreen()
         .toolbar {
-            if !locked && !songs.isEmpty {
+            if !locked && start < queue.count {
                 ToolbarItem(placement:.topBarLeading) { EditButton() }
             }
         }
-        .listStyle(.plain).scrollContentBackground(.hidden)
+        .sheet(item:$editingTags) { TagEditor(song:$0) }
+        .onChange(of:r.db.index) { _,_ in clearing = false }
+        .onChange(of:r.db.queue) { _,_ in clearing = false }
         .confirmationDialog("¿Quitar los temas que quedan?",isPresented:$clearing,titleVisibility:.visible) {
             Button("Vaciar la cola",role:.destructive) { r.requeue([]) }
         } message: { Text("El tema actual seguirá sonando.") }
     }
 
-    private func change(_ expected: [String], start: Int, _ update: (inout [String]) -> Void) {
-        // Durante un arrastre puede terminar la mezcla. Una edición vieja no debe devolver temas ya escuchados.
-        guard r.trip == nil, r.db.index + 1 == start, r.db.queue.dropFirst(start).elementsEqual(expected) else { return }
+    private func positionBar(locate: @escaping () -> Void) -> some View {
+        let mode = r.settings.loop
+        let position = Button(action:locate) {
+            Text("Pista \(r.db.index+1) de \(r.db.queue.count)").font(.subheadline.bold().monospacedDigit())
+                .frame(minHeight:44)
+        }.foregroundStyle(skin.ink).accessibilityHint("Centrar la canción actual")
+        let loop = Button {
+            r.settings.loop = (r.settings.loop+1)%3
+        } label: {
+            Label(mode == 0 ? "Sin repetir" : mode == 1 ? "Repetir cola" : "Repetir tema",
+                  systemImage:mode == 2 ? "repeat.1" : "repeat")
+                .font(.subheadline).frame(minHeight:44)
+        }.foregroundStyle(mode == 0 ? skin.muted : skin.accent)
+            .accessibilityHint("Cambiar la repetición")
+        return ViewThatFits(in:.horizontal) {
+            HStack { position.fixedSize(); Spacer(minLength:12); loop.fixedSize() }
+            VStack(alignment:.leading,spacing:0) { position; loop }
+                .frame(maxWidth:.infinity,alignment:.leading)
+        }.buttonStyle(.plain).padding(.horizontal,20)
+    }
+
+    @ViewBuilder private func row(_ queue: [String], at index: Int, start: Int, locked: Bool) -> some View {
+        let active = index == start-1
+        if let song = r.tracks([queue[index]]).first {
+            Button {
+                guard r.station == nil, r.db.index+1 == start, r.db.queue == queue else { return }
+                if active { r.toggle() }
+                else { r.jump(index); dismiss() }
+            } label: {
+                QueueLine(song:song,active:active,cued:r.trip?.cues[index] != nil)
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(active ? .isSelected : [])
+            .accessibilityHint(active ? (r.loading ? "Cancelar" : r.playing ? "Pausar" : "Reproducir") : "Reproducir ahora")
+            .listRowBackground(Color.clear).listRowSeparator(.hidden)
+            .listRowInsets(EdgeInsets(top:0,leading:10,bottom:0,trailing:10))
+            .contextMenu {
+                if index < start {
+                    SongActions(song:song,editTags:{ editingTags = $0 })
+                } else {
+                    Button("Reproducir ahora",systemImage:"play.fill") {
+                        guard r.station == nil, r.db.index+1 == start, r.db.queue == queue else { return }
+                        r.jump(index)
+                        dismiss()
+                    }
+                    let offsets = IndexSet(integer:index)
+                    if !locked && index > start {
+                        Button("Reproducir después",systemImage:"arrow.up.to.line") {
+                            change(queue,start:start,offsets:offsets) { $0.move(fromOffsets:offsets,toOffset:start) }
+                        }
+                    }
+                    Button(r.db.favorites.contains(song.id) ? "Quitar de favoritos" : "Añadir a favoritos",systemImage:"heart") {
+                        r.favorite(song)
+                    }
+                    if !locked {
+                        Button(role:.destructive) {
+                            change(queue,start:start,offsets:offsets) { $0.remove(atOffsets:offsets) }
+                        } label: { Label("Quitar de la cola",systemImage:"trash") }
+                    }
+                }
+            }
+        }
+    }
+
+    private func change(_ expected: [String], start: Int, offsets: IndexSet, _ update: (inout [String]) -> Void) {
+        // Mientras se arrastra una fila puede terminar la mezcla o cambiar el orden.
+        guard r.trip == nil, r.station == nil, r.db.index+1 == start, r.db.queue == expected,
+              offsets.allSatisfy({ $0 >= start && $0 < expected.count }) else { return }
         var songs = expected
         update(&songs)
-        r.requeue(songs)
+        r.requeue(Array(songs.dropFirst(start)))
+    }
+}
+
+private struct QueueLine: View {
+    @EnvironmentObject private var r: Radio
+    @Environment(\.skin) private var skin
+    @Environment(\.dynamicTypeSize) private var type
+    let song: Track
+    let active: Bool
+    let cued: Bool
+
+    private var artist: String {
+        let time = (active || type.isAccessibilitySize) && song.duration > 0 ? song.duration.clock : ""
+        return [song.artist,time].filter { !$0.isEmpty }.joined(separator:" · ")
+    }
+
+    var body: some View {
+        HStack(spacing:12) {
+            if !type.isAccessibilitySize { Thumb(t:song,size:46) }
+            VStack(alignment:.leading,spacing:3) {
+                Group {
+                    if type.isAccessibilitySize { Text(song.title).fixedSize(horizontal:false,vertical:true) }
+                    else { Marquee(label:song.title) }
+                }
+                .font(skin.heading(skin.name == "8 bits" ? 14 : 17))
+                .foregroundStyle(active ? skin.accent : skin.ink)
+                HStack(spacing:4) {
+                    if cued { Image(systemName:"mic.fill").accessibilityLabel("Incluye DJ") }
+                    if r.db.favorites.contains(song.id) { Image(systemName:"heart.fill").accessibilityLabel("Favorito") }
+                    Text(artist).lineLimit(type.isAccessibilitySize ? nil : 1)
+                        .fixedSize(horizontal:false,vertical:true)
+                }.font(.subheadline).foregroundStyle(skin.muted)
+            }.frame(maxWidth:.infinity,alignment:.leading).multilineTextAlignment(.leading)
+            if active {
+                Image(systemName:r.loading ? "xmark" : r.playing ? "pause.fill" : "play.fill")
+                    .font(.title3).foregroundStyle(skin.accent).frame(width:32,height:44)
+                    .accessibilityLabel(r.loading ? "Cargando" : r.playing ? "En el aire" : "En pausa")
+            } else if song.duration > 0 && !type.isAccessibilitySize {
+                Text(song.duration.clock).font(.subheadline.monospacedDigit()).foregroundStyle(skin.muted)
+                    .fixedSize()
+            }
+        }
+        .padding(.horizontal,10).padding(.vertical,9)
+        .background(active ? skin.accent.opacity(skin.dark ? 0.11 : 0.06) : Color.clear,
+                    in:RoundedRectangle(cornerRadius:min(skin.radius,12),style:.continuous))
+        .contentShape(Rectangle())
+        .accessibilityElement(children:.combine)
     }
 }
 

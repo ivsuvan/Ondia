@@ -24,6 +24,21 @@ struct TransitionTests {
                 }
             }
         }
+        for i in 0...100 {
+            let drag = Double(i)/100
+            let right = SleevePose(direction:1,drag:-drag,reduced:false)
+            let left = SleevePose(direction:-1,drag:drag,reduced:false)
+            let out = SleevePose(direction:1,drag:drag,reduced:false)
+            let still = SleevePose(direction:1,drag:-drag,reduced:true)
+            precondition(right.scale == left.scale && right.tilt == -left.tilt)
+            precondition(right.offset == -left.offset && right.opacity >= out.opacity)
+            precondition(right.depth >= out.depth && right.scale <= 1 && right.scale >= 0.89)
+            precondition(still.offset == 0.137 && still.tilt == 6 && still.scale == 0.89)
+            if i == 100 {
+                precondition(right.offset == 0 && right.scale == 1 && right.opacity == 1)
+                precondition(right.tilt == 0 && out.opacity == 0 && still.opacity == 0)
+            }
+        }
         let drag = CGSize(width:-90,height:10)
         precondition(TransitionPlan.drag(drag,width:300,back:false,next:true) == -0.3)
         precondition(TransitionPlan.drag(drag,width:300,back:true,next:false) == 0)

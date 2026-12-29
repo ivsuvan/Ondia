@@ -2,7 +2,7 @@
 import SwiftUI
 
 enum Panel: String, Identifiable {
-    case lyrics = "Letra", queue = "A continuación", sound = "Sonido", appearance = "Personalizar"
+    case lyrics = "Letra", queue = "Cola", sound = "Sonido", appearance = "Personalizar"
     var id: String { rawValue }
 }
 
@@ -31,8 +31,11 @@ struct Player: View {
             let layout = PlayerLayout(skin:skin.name,size:geo.size,largeType:type.isAccessibilitySize,speaking:r.voice != nil)
             ScrollView {
                 VStack(spacing:layout.gap) {
-                    header
-                    if layout.edition == .wheel {
+                    if layout.edition == .cover { stationHeader(layout) }
+                    else { header }
+                    if layout.edition == .cover {
+                        stationPlayer(layout)
+                    } else if layout.edition == .wheel {
                         ClassicConsole(clock:r.meter,song:song,split:layout.split,compact:layout.compact,
                                        artwork:disc(side:layout.side),panel:$panel)
                         classicActions
@@ -75,10 +78,151 @@ struct Player: View {
                     .toolbar {
                         ToolbarItem(placement:.confirmationAction) { Button("Listo") { panel = nil } }
                     }
-                }.presentationDetents(item == .sound ? [.medium,.large] : [.large]).ondiaSheet()
+                }.presentationDetents(item == .lyrics || type.isAccessibilitySize ? [.large] : [.medium,.large]).ondiaSheet()
             }
         }
         .sensoryFeedback(.selection,trigger:loved)
+    }
+
+    // La edición principal comparte el transporte, las acciones y el reloj
+    // con las demás. Solo cambia qué está junto a la carátula y en qué orden.
+    private func stationHeader(_ layout: PlayerLayout) -> some View {
+        HStack(spacing:2) {
+            Button(action:minimize) {
+                Image(systemName:"chevron.down").frame(width:44,height:44).contentShape(Rectangle())
+            }.accessibilityLabel("Minimizar el reproductor")
+            if !layout.previewQueue && r.voice != nil {
+                narration
+            } else {
+                Button { panel = .appearance } label: {
+                    HStack(spacing:8) {
+                        Wordmark().dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                        Image(systemName:"paintpalette").font(.system(size:15)).foregroundStyle(skin.muted)
+                    }.frame(minHeight:44).contentShape(Rectangle())
+                }.accessibilityLabel("Personalizar Ondia").accessibilityValue(skin.name)
+                Spacer(minLength:0)
+            }
+            AirPlay().frame(width:44,height:44).accessibilityLabel("Salida de audio")
+            Button { panel = .queue } label: {
+                Image(systemName:"music.note.list").frame(width:44,height:44).contentShape(Rectangle())
+            }.accessibilityLabel("Cola").accessibilityValue("Pista \(r.db.index+1) de \(r.db.queue.count)")
+        }
+        .padding(.horizontal,-8)
+        .buttonStyle(.plain).foregroundStyle(skin.ink).font(.system(size:19,weight:.medium))
+    }
+
+    @ViewBuilder private func stationPlayer(_ layout: PlayerLayout) -> some View {
+        if layout.split {
+            HStack(spacing:32) {
+                disc(side:layout.side)
+                stationControls(layout)
+                    .frame(maxWidth:510)
+            }
+        } else {
+            disc(side:layout.side)
+                .padding(.vertical,layout.gap/2)
+            stationControls(layout)
+        }
+    }
+
+    private var recordLabel: some View {
+        let album = song.album.isEmpty ? song.genre : song.album
+        let context = r.trip?.name ?? album
+        return HStack(spacing:10) {
+            Text(String(format:"%02d  /  %02d",r.db.index+1,r.db.queue.count))
+                .font(.caption.monospacedDigit().weight(.medium)).layoutPriority(1)
+                .accessibilityLabel("Pista \(r.db.index+1) de \(r.db.queue.count)")
+            Rectangle().fill(skin.ink.opacity(0.17)).frame(minWidth:12,maxWidth:.infinity)
+                .frame(height:1).accessibilityHidden(true)
+            if !context.isEmpty {
+                if r.trip != nil { Image(systemName:"airplane").accessibilityLabel("Viaje") }
+                Text(context).font(.footnote.weight(.medium)).lineLimit(type.isAccessibilitySize ? nil : 1)
+                    .multilineTextAlignment(.trailing).layoutPriority(0.5)
+            }
+        }.foregroundStyle(skin.muted).accessibilityElement(children:.combine)
+    }
+
+    private func stationControls(_ layout: PlayerLayout) -> some View {
+        let roomy = layout.split && !layout.compact
+        let spacing = roomy ? layout.gap : layout.gap/2
+        return VStack(spacing:0) {
+            if !layout.shortConsole || r.trip != nil {
+                recordLabel.padding(.bottom,5)
+            }
+            HStack(spacing:0) {
+                SongLayers(blend:r.blend,song:song,drag:drag,caption:true)
+                    .clipped().padding(.trailing,6)
+                    .contentShape(Rectangle()).simultaneousGesture(swipe(side:width,onDisc:false))
+                favorite(overCover:false)
+                options
+            }.foregroundStyle(skin.ink).buttonStyle(.plain)
+            timeline.padding(.top,roomy ? layout.gap : 0)
+            buttons(layout).padding(.vertical,spacing)
+            stationTools
+            if layout.previewQueue {
+                VStack(spacing:0) {
+                    Divider().overlay(skin.ink.opacity(0.10))
+                    Group {
+                        if r.voice != nil { narration }
+                        else { stationNext }
+                    }.frame(minHeight:55)
+                }.padding(.top,spacing)
+            }
+        }
+    }
+
+    private var stationNext: some View {
+        let repeating = r.settings.loop == 2
+        let next = repeating ? song : r.neighbor(1)
+        return Button { panel = .queue } label: {
+            HStack(spacing:11) {
+                if let next {
+                    Thumb(t:next,size:40).id(next.id)
+                    VStack(alignment:.leading,spacing:2) {
+                        Text(repeating ? "Se repite" : "A continuación")
+                            .font(.caption).foregroundStyle(skin.muted)
+                        Marquee(label:[next.title,next.artist].filter { !$0.isEmpty }.joined(separator:" · "))
+                            .font(.subheadline.weight(.semibold))
+                    }
+                } else {
+                    Image(systemName:"music.note.list").frame(width:40)
+                    Text("Fin de la cola").font(.subheadline.weight(.medium))
+                    Spacer(minLength:0)
+                }
+                Image(systemName:"chevron.right").font(.footnote.weight(.semibold))
+                    .foregroundStyle(skin.muted).frame(width:22)
+            }.frame(maxWidth:.infinity,minHeight:55).contentShape(Rectangle())
+        }.buttonStyle(.plain).foregroundStyle(skin.ink).accessibilityHint("Abre la cola")
+    }
+
+    private var stationTools: some View {
+        let bpm = r.db.measures[song.id]?.bpm ?? 0
+        let tempo = bpm.isFinite && bpm >= 1 && bpm < 1000 ? "\(Int(bpm.rounded())) BPM" : "Mezcla"
+        return HStack(spacing:0) {
+            stationTool("text.quote","Letra") { panel = .lyrics }
+            stationTool("waveform.path",tempo,active:r.settings.mix) { r.settings.mix.toggle() }
+                .accessibilityLabel("Mezclar canciones")
+                .accessibilityValue(tempo + (r.settings.mix ? ", activado" : ", desactivado"))
+            stationTool("slider.horizontal.3","Sonido") { panel = .sound }
+        }.buttonStyle(.plain)
+    }
+
+    private func stationTool(_ icon: String,_ label: String,active: Bool = false,
+                             action: @escaping () -> Void) -> some View {
+        Button(action:action) {
+            ViewThatFits(in:.horizontal) {
+                HStack(spacing:6) {
+                    Image(systemName:icon)
+                    Text(label)
+                }.font(.subheadline.weight(.medium)).fixedSize()
+                Image(systemName:icon).font(.system(size:19,weight:.medium))
+            }
+            .frame(maxWidth:.infinity,minHeight:44).contentShape(Rectangle())
+            .foregroundStyle(active ? skin.accent : skin.muted)
+            .overlay(alignment:.bottom) {
+                if active { Circle().fill(skin.accent).frame(width:4,height:4).padding(.bottom,2) }
+            }
+        }.accessibilityLabel(label)
     }
 
     @ViewBuilder private func portrait(_ layout: PlayerLayout) -> some View {
@@ -165,34 +309,42 @@ struct Player: View {
                 Button { panel = .appearance } label: {
                     Image(systemName:"paintpalette").frame(width:44,height:44).playingSurface()
                 }.accessibilityLabel("Personalizar").accessibilityValue(skin.name)
-                Menu {
-                    Button("A continuación",systemImage:"list.bullet") { panel = .queue }
-                    Button("Personalizar",systemImage:"paintpalette") { panel = .appearance }
-                    Toggle(isOn:$r.settings.mix) { Label("Mezclar canciones",systemImage:"waveform.path") }
-                    if r.trip == nil {
-                        Toggle(isOn:$r.settings.dj) { Label("DJ",systemImage:"mic") }
-                    }
-                    Menu {
-                        if let end = r.sleepUntil {
-                            Text("Hasta las \(end.formatted(date:.omitted,time:.shortened))")
-                            Button("Cancelar temporizador",role:.destructive) { r.sleepUntil = nil }
-                        }
-                        ForEach([10,20,30,45,60,90],id:\.self) { minutes in
-                            Button("\(minutes) minutos") { r.sleepUntil = Date().addingTimeInterval(Double(minutes*60)) }
-                        }
-                    } label: { Label("Temporizador",systemImage:"moon.zzz") }
-                    Section { SongActions(song:song) }
-                } label: {
-                    Image(systemName:r.sleepUntil == nil ? "ellipsis" : "moon.fill").frame(width:44,height:44).playingSurface()
-                }.accessibilityLabel("Opciones y temporizador")
+                options
             }
             .font(.system(size:18,weight:.semibold)).buttonStyle(.plain).foregroundStyle(skin.ink)
         }
     }
 
+    private var options: some View {
+        Menu {
+            Button("Cola",systemImage:"list.bullet") { panel = .queue }
+            Button("Personalizar",systemImage:"paintpalette") { panel = .appearance }
+            Toggle(isOn:$r.settings.mix) { Label("Mezclar canciones",systemImage:"waveform.path") }
+            if r.trip == nil {
+                Toggle(isOn:$r.settings.dj) { Label("DJ",systemImage:"mic") }
+            }
+            Menu {
+                if let end = r.sleepUntil {
+                    Text("Hasta las \(end.formatted(date:.omitted,time:.shortened))")
+                    Button("Cancelar temporizador",role:.destructive) { r.sleepUntil = nil }
+                }
+                ForEach([10,20,30,45,60,90],id:\.self) { minutes in
+                    Button("\(minutes) minutos") { r.sleepUntil = Date().addingTimeInterval(Double(minutes*60)) }
+                }
+            } label: { Label("Temporizador",systemImage:"moon.zzz") }
+            Section { SongActions(song:song) }
+        } label: {
+            let glyph = Image(systemName:r.sleepUntil == nil ? "ellipsis" : "moon.fill")
+                .frame(width:44,height:44).contentShape(Rectangle())
+            if skin.name == "Ondia" { glyph.font(.system(size:20,weight:.semibold)) }
+            else { glyph.playingSurface() }
+        }.accessibilityLabel("Opciones y temporizador")
+    }
+
     private func disc(side: CGFloat) -> some View {
-        Stage(song:song,drag:drag,drop:drop)
-            .frame(width:side,height:side)
+        let height = skin.name == "Ondia" ? side * PlayerLayout.jacketRatio : side
+        return Stage(song:song,drag:drag,drop:drop)
+            .frame(width:side,height:height)
             .onChange(of:side,initial:true) { _,size in width = size }
             .contentShape(Rectangle())
             .simultaneousGesture(swipe(side:side))
@@ -200,6 +352,7 @@ struct Player: View {
                 if skin.name != "Surco" { r.favorite(song) }
             })
             .accessibilityAction(named:"Minimizar") { minimize() }
+            .accessibilityAction(named:"Abrir la cola") { panel = .queue }
     }
 
     private func swipe(side: CGFloat, onDisc: Bool = true) -> some Gesture {
@@ -209,10 +362,16 @@ struct Player: View {
                 s = v.translation
             }.onEnded { v in
                 guard !onDisc || accepts(v.startLocation,side:side) else { return }
-                let x = v.translation.width, y = v.translation.height
-                if !scrollable && y > 48 && y > abs(x) { minimize() }
-                else if abs(x) > abs(y), abs(x) > 22, max(abs(x),abs(v.predictedEndTranslation.width)*0.45) > min(70,side*0.19),
-                        let i = r.neighborIndex(x < 0 ? 1 : -1) { r.jump(i) }
+                let result = SleeveGesture.resolve(v.translation,predictedX:v.predictedEndTranslation.width,
+                                                   width:side,scrolling:scrollable,
+                                                   allowQueue:onDisc && skin.name == "Ondia")
+                switch result {
+                case .minimize: minimize()
+                case .showQueue: panel = .queue
+                case .previous, .next:
+                    if let i = r.neighborIndex(result == .next ? 1 : -1) { r.jump(i) }
+                case .none: break
+                }
             }
     }
     private func accepts(_ point: CGPoint,side: CGFloat) -> Bool {

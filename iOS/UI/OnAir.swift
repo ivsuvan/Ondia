@@ -113,7 +113,8 @@ struct Wordmark: View {
         HStack(spacing:6) {
             Wave()
             Text(skin.hardEdges ? "ONDIA" : "ondia")
-                .font(skin.heading(skin.name == "8 bits" ? 17 : 28))
+                .font(skin.name == "Ondia" ? .custom(skin.displayFace,size:28,relativeTo:.title) :
+                      skin.heading(skin.name == "8 bits" ? 17 : 28))
                 .tracking(skin.hardEdges ? 0 : -1).lineLimit(1).minimumScaleFactor(0.7)
                 .foregroundStyle(skin.ink)
         }.accessibilityElement(children:.combine).accessibilityLabel("Ondia")

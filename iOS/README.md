@@ -1,8 +1,16 @@
 # Ondia para iPhone y iPad
 
-**2.5.0 beta 3 · Compilación 6 · iOS y iPadOS 17 o posterior · Xcode 26.2 o posterior**
+**2.5.0 beta 4 · Compilación 7 · iOS y iPadOS 17 o posterior · Xcode 26.2 o posterior**
 
 El paquete incluye el proyecto y las bibliotecas de Rust. Consulta las [pruebas y notas para TestFlight](TestFlight.md) antes de firmar y enviar esta compilación desde el Mac.
+
+## Novedades de la beta 4
+
+La pestaña **En el aire** coloca la portada delante de las carátulas anterior y siguiente en el diseño Ondia. La fila bajo la portada muestra la posición y el álbum. Toca el logotipo para cambiar el diseño, usa AirPlay para elegir la salida y pulsa los tres puntos junto al título para abrir el temporizador y las opciones de la canción.
+
+Debajo de los mandos están **Letra**, **Mezcla** y **Sonido**. Cuando Ondia ha medido el tempo, el botón de mezcla muestra los BPM. Si hay espacio, verás **A continuación**. Mientras habla el DJ puedes silenciar su intervención desde ese mismo sitio. En pantallas pequeñas el botón para silenciarlo aparece en la cabecera.
+
+Para abrir la **Cola**, toca la lista de la esquina superior derecha o desliza la portada hacia arriba si la pantalla no necesita desplazamiento. Puedes volver a un tema anterior, tocar el actual para pausar y reanudar, y pulsar **Pista** para encontrarlo si te has desplazado por la lista. **Editar** permite reordenar lo que queda por escuchar. Los viajes conservan su orden.
 
 ## Novedades de la beta 3
 
@@ -28,7 +36,7 @@ Para simular las compras en Xcode, elige el esquema **Ondia Propinas**. Para arc
 
 ### Elige un diseño desde la canción
 
-Toca la paleta junto al álbum. Desliza la portada o elige una miniatura para cambiar el diseño mientras escuchas. Selecciona **Sistema**, **Claro** u **Oscuro**. También puedes hacerlo en **Ajustes → Personalizar**.
+Toca la paleta de la cabecera. Desliza la portada o elige una miniatura para cambiar el diseño mientras escuchas. Selecciona **Sistema**, **Claro** u **Oscuro**. También puedes hacerlo en **Ajustes → Personalizar**.
 
 | Diseño | Qué probar en el iPhone |
 | --- | --- |
@@ -123,7 +131,7 @@ Para comprobar solo la compilación de dispositivo, usa `bash Subir-a-TestFlight
 
 1. Confirma la activación del Apple Developer Program y el acceso a App Store Connect. Usa el equipo de pago asociado a la ficha. No hace falta compartir contraseñas ni certificados con nadie.
 2. Registra el identificador de la app en tu equipo si aún no existe. En [App Store Connect](https://appstoreconnect.apple.com/apps) crea una app de iOS con el mismo identificador, nombre disponible y español de España. Puedes usar **ONDIA-IOS-001** como SKU si está libre en la cuenta.
-3. Sigue las [pruebas de la beta](TestFlight.md) en un dispositivo real y revisa la [configuración de las propinas](Propinas.md). Comprueba que el archivo corresponda a la versión 2.5.0 y a la compilación 6 prevista.
+3. Sigue las [pruebas de la beta](TestFlight.md) en un dispositivo real y revisa la [configuración de las propinas](Propinas.md). Comprueba que el archivo corresponda a la versión 2.5.0 y a la compilación 7 prevista.
 4. Para la primera subida elige **Ondia** y **Any iOS Device (arm64)**. Usa **Product → Archive**. En Organizer selecciona **Validate App** y después **Distribute App → App Store Connect → Upload**. Si quieres invitar a participantes externos, evita la opción **TestFlight Internal Only**. El archivo firmado también se puede crear desde Terminal con **iOS/Tools/archive.sh**, indicando TEAM_ID y, si hiciera falta, BUNDLE_ID y BUILD_NUMBER. El script no sube la app.
 5. Tras el procesamiento, abre **TestFlight** en App Store Connect. Resuelve el cuestionario de cifrado según el binario real, que incluye HTTPS, llavero y copias cifradas. Revisa las declaraciones de privacidad, los permisos de los recursos y la licencia antes de distribuir. Completa la información de beta y el correo de contacto. Para la prueba interna crea el grupo y asigna la compilación. Para pruebas externas usa un grupo externo y envía la compilación a revisión beta cuando lo solicite Apple.
 6. Incrementa el número de compilación en cada envío de la misma versión. Comprueba que coincida en las configuraciones de archivo.

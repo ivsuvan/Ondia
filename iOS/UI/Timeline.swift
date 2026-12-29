@@ -54,6 +54,10 @@ struct SeekBar: View {
                     if !type.isAccessibilitySize {
                         if let id, let t = r.db.measures[id]?.firstVocal, draft != nil && t > at {
                             Text("Voz en \((t-at).clock)").foregroundStyle(skin.accent)
+                        } else if draft == nil && skin.name == "Ondia" {
+                            if r.settings.dj && r.trip == nil {
+                                Label("Radio con DJ",systemImage:"mic.fill").lineLimit(1)
+                            }
                         } else if draft == nil {
                             let bpm = id.flatMap { r.db.measures[$0]?.bpm } ?? 0
                             if bpm.isFinite && bpm > 0 && bpm < 1000 {
@@ -100,10 +104,15 @@ private struct WaveSeek: View {
             let step = w/CGFloat(n)
             let cursor = w*progress
             let spectrum = skin.name == "Winamp"
+            let station = skin.name == "Ondia"
+            // La envolvente se guarda con raíz cuarta. Recuperamos el
+            // contraste entre pasajes solo al dibujar, sin alterar el audio.
+            let peak = station ? CGFloat(max(1,levels.max() ?? 1)) : 255
             for i in 0..<n {
                 let x = CGFloat(i)*step
-                let v = CGFloat(levels[levels.startIndex + i * levels.count/n]) / 255
-                let amplitude = max(3,h*v*(active ? 0.90 : skin.name == "Pulso" ? 0.84 : 0.61))
+                let v = CGFloat(levels[levels.startIndex + i * levels.count/n]) / peak
+                let energy = station ? v*v*v*v : v
+                let amplitude = max(3,h*energy*(active ? 0.90 : skin.name == "Pulso" ? 0.84 : 0.61))
                 let played = x <= cursor
                 let color = played ? skin.accent : skin.muted.opacity(0.47)
                 if spectrum || skin.name == "8 bits" {

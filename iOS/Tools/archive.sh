@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 : "${TEAM_ID:?Indica el identificador de tu equipo de Apple en TEAM_ID}"
-build="${BUILD_NUMBER:-6}"
+build="${BUILD_NUMBER:-7}"
 app="${BUNDLE_ID:-es.ivsu.ondia}"
 scheme="Ondia"
 if [[ "${CARPLAY:-0}" = 1 ]]; then scheme="Ondia CarPlay"; fi
