@@ -30,6 +30,7 @@ public sealed class Song {
     public double Phase { get; set; }
     public double Gain { get; set; }
     public bool Measured { get; set; }
+    [JsonIgnore] public byte[]? Energy { get; set; }
     public bool Favorite { get; set; }
     public bool Hidden { get; set; }
     [JsonIgnore] public string Subtitle => string.Join("  ·  ", new[]{Artist,Album,Tags}.Where(x=>x.Length>0));
@@ -37,7 +38,7 @@ public sealed class Song {
     [JsonIgnore] public string Detail => Title+"\n"+Subtitle+(Bpm>0?"\n"+Math.Round(Bpm)+" BPM":"");
     [JsonIgnore] public string Heart => Favorite ? "\uEB52" : "\uEB51";
     [JsonIgnore] public BitmapImage? Thumb => Image(110);
-    public static string Stamp(double ms) => $"{(int)ms/60000}:{(int)ms/1000%60:00}";
+    public static string Stamp(double ms) => DialScale.Clock(ms);
     public BitmapImage? Image(int width) {
         if(Picture.Length==0)return null;
         try {

@@ -6,5 +6,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../Lyrics.cs" Link="Lyrics.cs" />
+    <Compile Include="../DialScale.cs" Link="DialScale.cs" />
   </ItemGroup>
 </Project>

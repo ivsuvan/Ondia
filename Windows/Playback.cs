@@ -86,7 +86,10 @@ public partial class MainWindow {
         if(opened)Levels();
     }
     void Replan(){
-        ResetStandby();if(opened)Prepare();
+        ResetStandby();UpdateSleeves();
+        if(current?.Source=="radio")UpdateStationKeys();
+        else if(current!=null){ShowTempo();ForwardKey.IsEnabled=NextIndex()>=0;}
+        if(opened)Prepare();
     }
     async Task Measure(Song song){
         if(song.Source!="local"||song.Measured)return;
@@ -121,7 +124,7 @@ public partial class MainWindow {
     }
     void ShowTempo(){
         if(current==null)return;
-        Session.Text=current.Source=="radio"?"RADIO  ·  EN DIRECTO":mixing?"EN MEZCLA":
+        Session.Text=current.Source=="radio"?"RADIO FM":mixing?"EN MEZCLA":
             $"TEMA {index+1} DE {queue.Count}"+(current.Bpm>0?$"  ·  {current.Bpm:0} BPM":"");
     }
     void ShowTrack(){
@@ -131,11 +134,7 @@ public partial class MainWindow {
         Artist.Text=current.Subtitle;Artist.ToolTip=current.Subtitle;Heart.Content=current.Heart;
         ShowArtwork();
         Play.Content=playing?"\uE769":"\uE768";
-        ShowTempo();Total.Text=current.Time;
-        Seek.IsEnabled=current.Source!="radio"&&current.Ms>0;
-        Seek.Maximum=Math.Max(current.Ms,1);
-        Seek.Value=opened?main.Position.TotalMilliseconds:resume;
-        Elapsed.Text=Song.Stamp(Seek.Value);
+        ShowTempo();ShowConsole();ReadEnergy();
         if(page=="Letra"&&lyricSong!=current)LyricsPage();
         if(SystemParameters.ClientAreaAnimation)ArtFrame.BeginAnimation(OpacityProperty,new DoubleAnimation(.45,1,TimeSpan.FromMilliseconds(225)));
     }
@@ -148,7 +147,8 @@ public partial class MainWindow {
         Placeholder.Visibility=Show(Artwork.Source==null);
     }
     void ResizeArt(object sender,SizeChangedEventArgs e){
-        ArtFrame.Height=ArtFrame.Width=Math.Max(0,Math.Min(Stage.ActualWidth,Stage.ActualHeight));
+        ChannelFrame.Height=Math.Clamp(Stage.ActualHeight-194,62,116);
+        SizeArt();
     }
     void Levels(){
         double Level(Song? s)=>Math.Min(1,db.Volume*(db.Normalize?Math.Pow(10,(s?.Gain??0)/20):1)*voiceGain);
@@ -158,20 +158,19 @@ public partial class MainWindow {
     }
     void Tick(){
         var now=DateTime.UtcNow;double delta=Math.Clamp((now-lastTick).TotalSeconds,0,.4);lastTick=now;
-        if(seeking&&Mouse.LeftButton==MouseButtonState.Released){seeking=false;Jump(Seek.Value);}
         if(playing&&!opened&&(now-opening).TotalSeconds>30){Fail();return;}
         if(!playing||!opened||current==null)return;
         double pos=main.Position.TotalMilliseconds;
         bool live=current.Source=="radio";
         if(!seeking&&!live){
-            Seek.Value=pos;Elapsed.Text=Song.Stamp(pos);
+            Seek.MoveTo(pos);ShowClock(pos);
             if(Vinyl.IsVisible)Needle.X2=289-88*Math.Clamp(pos/Math.Max(1,current.Ms),0,1);
             if(page=="Letra")SyncLyric(pos);
         }
         if(!main.IsBuffering&&(live||pos>lastPosition)&&!seeking){
             if(log==null){log=new Listen{Id=current.Id};db.History.Add(log);}
             log.Seconds+=delta;
-            if(live)Elapsed.Text=Song.Stamp(log.Seconds*1000);
+            if(live)RadioClock.Text=DialScale.Clock(log.Seconds*1000);
         }
         lastPosition=pos;
         if(!live&&!seeking&&ready&&plan[1]>0&&pos>=plan[0]){
@@ -202,14 +201,16 @@ public partial class MainWindow {
         playing=!playing;
         if(playing){main.Play();if(mixing)standby.Play();if(speaking)voice.Play();}
         else {main.Pause();if(mixing)standby.Pause();if(speaking)voice.Pause();}
-        Play.Content=playing?"\uE769":"\uE768";Save();
+        Play.Content=playing?"\uE769":"\uE768";ShowClock(Seek.Value);Save();
     }
     void PreviousClick(object sender,RoutedEventArgs e){
         if(current==null)return;
-        if(main.Position.TotalSeconds>4&&current.Source!="radio")Jump(0);
-        else Begin(Math.Max(0,index-1));
+        if(current.Source=="radio"){StepStation(-1);return;}
+        int back=SleeveIndex(-1);
+        if(main.Position.TotalSeconds>4||back<0)Jump(0);
+        else Begin(back);
     }
-    void NextClick(object sender,RoutedEventArgs e){int n=NextIndex();if(n>=0)Begin(n);}
+    void NextClick(object sender,RoutedEventArgs e){if(current?.Source=="radio"){StepStation(1);return;}int n=NextIndex();if(n>=0)Begin(n);}
     void RepeatClick(object sender,RoutedEventArgs e){db.Repeat=(db.Repeat+1)%3;RefreshRepeat();Replan();Save();}
     void RefreshRepeat(){
         Repeat.Content=db.Repeat==2?"\uE8ED":"\uE8EE";
@@ -217,17 +218,14 @@ public partial class MainWindow {
         Repeat.SetResourceReference(ForegroundProperty,db.Repeat==0?"Muted":"Accent");
     }
     void VolumeChanged(object sender,RoutedPropertyChangedEventArgs<double> e){db.Volume=e.NewValue;Levels();}
-    void SeekStart(object sender,MouseButtonEventArgs e){seeking=true;}
-    void SeekEnd(object sender,MouseButtonEventArgs e){seeking=false;Jump(Seek.Value);}
-    void SeekKeyboard(object sender,KeyEventArgs e)=>Jump(Seek.Value);
     void Spin(object sender,MouseWheelEventArgs e){Jump(Seek.Value+e.Delta*5000/120.0);e.Handled=true;}
     void Jump(double value){
         if(current==null||current.Source=="radio")return;
         value=Math.Clamp(value,0,current.Ms);
         if(page=="Letra")SyncLyric(value);
-        if(!opened){resume=value;Seek.Value=value;Elapsed.Text=Song.Stamp(value);return;}
+        if(!opened){resume=value;Seek.MoveTo(value);ShowClock(value);return;}
         if(mixing){standby.Pause();standby.Position=TimeSpan.Zero;mixing=false;mix=0;Levels();ShowTempo();}
-        main.Position=TimeSpan.FromMilliseconds(value);Seek.Value=value;Elapsed.Text=Song.Stamp(value);
+        main.Position=TimeSpan.FromMilliseconds(value);Seek.MoveTo(value);ShowClock(value);
     }
     bool speaking;
     string? clip;

@@ -1,6 +1,14 @@
-# Ondia para Windows · 2.4.1
+# Ondia para Windows · 2.4.2
 
 Versión de escritorio para Windows x64, con ventanas WPF y el motor de audio de Ondia compilado como DLL de Rust. El ejecutable autocontenido incorpora .NET 8. Para abrirlo, extrae el ZIP y ejecuta Ondia.exe. La aplicación no lleva firma Authenticode.
+
+## El dial del reproductor
+
+Pulsa el reloj para alternar entre el tiempo transcurrido y el que queda. Arrastra la aguja para ver una posición y suelta para ir al instante elegido. Pulsa Esc para cancelar. También puedes usar las flechas del teclado. El dial se adapta a los ocho diseños, desde la matriz de puntos de Original hasta los segmentos de Winamp. La rueda de iPod Classic sigue disponible.
+
+La onda se calcula en segundo plano a partir de la energía del archivo local completo. Si el códec no permite analizarlo, si falta el análisis o si se reproduce desde Subsonic, el dial muestra la escala temporal sin inventar niveles. En Original, las portadas laterales llevan a las pistas contiguas de la cola, incluso en orden aleatorio. Solo aparecen si la carátula correspondiente ya está en el equipo.
+
+En **Radio**, el número grande es la posición de la emisora en tu dial, ordenado por nombre. Los números corresponden a tus favoritas y recientes. La última escucha no modifica el orden del dial. Si hay varias, toca una marca o arrastra y suelta para cambiar. Las teclas anterior y siguiente recorren esa misma selección. Si mezclas canciones y emisoras en la cola, esas teclas siguen el orden de la cola y el dial solo cambia la emisora que estás escuchando. El botón de sonido abre la configuración de audio de Windows.
 
 ## Letras bilingües
 
@@ -32,7 +40,7 @@ El guion admite un endpoint HTTPS compatible con Chat Completions. Sin configura
 
 La interfaz y la reproducción utilizan componentes de Windows. Los formatos dependen de los códecs multimedia instalados. Las ediciones N requieren los componentes multimedia de Windows. Las URL de emisoras deben ser flujos de audio compatibles. Esta edición carece de Google Cast, DJ universal, descargas por horas y restauración de copias de otras plataformas. La base de datos del móvil no se comparte automáticamente.
 
-La compilación de distribución se hizo en Linux para Windows x64. La 2.4.1 conserva el mismo motor nativo de la 2.4.0. Se verificaron sus fuentes y el binario incorporado en el ejecutable. La reproducción, la interfaz y las voces aún necesitan validación en Windows real.
+La compilación de distribución se hizo en Linux para Windows x64. La 2.4.2 conserva el motor nativo de la 2.4.1. Se verificaron sus fuentes y el binario incorporado en el ejecutable. La reproducción, la interfaz y las voces aún necesitan validación en Windows real.
 
 ## Compilación
 
@@ -45,14 +53,14 @@ cd Windows
 ./build.ps1
 ```
 
-En Linux x64, instala el mismo SDK de .NET, Rust con el destino `x86_64-pc-windows-gnu` y el enlazador `x86_64-w64-mingw32-gcc`. El paquete se compiló con Rust 1.101.0 y MinGW-w64. La restauración de NuGet está fijada por el archivo de bloqueo.
+En Linux x64, instala el mismo SDK de .NET, Rust con el destino `x86_64-pc-windows-gnu` y el enlazador `x86_64-w64-mingw32-gcc`. El motor reutilizado se compiló con Rust 1.101.0 y MinGW-w64. Las pruebas de su código se repitieron con Rust 1.90.0. La restauración de NuGet está fijada por el archivo de bloqueo.
 
 ```sh
 cd Windows
 ./build-linux.sh
 ```
 
-Para probar el análisis del texto, el idioma, la alineación con el original, la cancelación y las respuestas incompletas, ejecuta `dotnet run --project Tests/LyricsTests.csproj` desde Windows/ con el SDK indicado. Las pruebas utilizan un guionista simulado y datos ficticios.
+Para comprobar el dial, la señal de audio, las emisoras, las portadas vecinas y las letras bilingües, ejecuta `dotnet run --project Tests/LyricsTests.csproj` desde Windows/ con el SDK indicado. Las pruebas utilizan un guionista simulado y datos ficticios.
 
 Los scripts ejecutan las pruebas del motor y generan el paquete en `bin/portable`. Los requisitos de compilación se limitan a quien quiera modificar el código.
 

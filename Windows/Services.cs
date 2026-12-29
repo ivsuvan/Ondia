@@ -79,7 +79,11 @@ public partial class MainWindow {
                     old.Genre=s.Genre;old.Bpm=s.Bpm;old.CoverId=s.CoverId;
                 }else{catalog[s.Id]=s;db.Songs.Add(s);}
             }
-            if(current!=null&&current.Hidden){ResetStandby();StopVoice();main.Close();playing=opened=false;current=null;queue.Clear();db.Queue.Clear();}
+            if(current!=null&&current.Hidden){ResetStandby();StopVoice();main.Close();playing=opened=false;current=null;queue.Clear();db.Queue.Clear();
+                CancelEnergy();resume=0;ShowConsole();Artwork.Source=null;Placeholder.Visibility=Visibility.Visible;
+                PlayingTitle.Text=Title="Ondia";PlayingTitle.ToolTip=Artist.ToolTip=null;
+                Session.Text="EN EL AIRE";Artist.Text="Elige música para empezar";Play.Content="\uE768";
+                Heart.Content="\uEB51";Label.SetResourceReference(System.Windows.Shapes.Shape.FillProperty,"Accent");}
             else{queue.RemoveAll(t=>t.Hidden);index=Math.Max(0,queue.IndexOf(current!));Replan();}
             Save();Navigate("Biblioteca");Note($"{total:N0} canciones del servidor.");
         }catch(Exception){Note("No se pudo leer Subsonic. Comprueba la URL base, el usuario y la contraseña.");}
@@ -122,70 +126,6 @@ public partial class MainWindow {
         Section("Datos de Ondia");
         Hint("Las claves y contraseñas se guardan cifradas para el usuario actual de Windows. La biblioteca permanece en este equipo.");
         Hint(Catalog.Home);
-    }
-    void StationForm(){
-        Fields.Children.Clear();Section("Añadir emisora");
-        var name=Input("Nombre","");var url=Input("URL HTTPS del flujo","");
-        Hint("Pega el flujo de audio, por ejemplo MP3 o AAC. Las páginas web de las emisoras no son flujos.");
-        Add("Guardar y escuchar",()=>{
-            if(!Secure(url.Text.Trim())){Note("La emisora necesita un enlace HTTPS válido.");return;}
-            RadioPlay(name.Text.Trim(),url.Text.Trim());RadioPage();
-        },true);
-        Add("Volver",RadioPage);
-    }
-    void RadioPlay(string name,string address){
-        if(!Secure(address))return;
-        var station=db.Songs.FirstOrDefault(x=>x.Source=="radio"&&x.Location==address);
-        if(station==null){
-            station=new Song{Location=address,Title=name.Length>0?name:new Uri(address).Host,Source="radio",Artist="Radio en directo"};
-            db.Songs.Add(station);catalog.Add(station.Id,station);
-        }
-        queue.Clear();queue.Add(station);Begin(0);Save();
-    }
-    void StationRow(Song station){
-        var line=new DockPanel();
-        var heart=Btn(station.Favorite?"Quitar ★":"Favorita",()=>Like(station));
-        DockPanel.SetDock(heart,Dock.Right);line.Children.Add(heart);
-        var play=Btn("▶   "+station.Title,()=>RadioPlay(station.Title,station.Location));
-        play.HorizontalContentAlignment=HorizontalAlignment.Left;line.Children.Add(play);
-        Fields.Children.Add(line);
-    }
-    void RadioPage(){
-        Fields.Children.Clear();
-        var q=Input("Directorio Radio Browser","");q.MaxLength=100;
-        var results=new StackPanel();
-        Add("Buscar emisoras",async()=>{
-            var text=q.Text.Trim();
-            if(text.Length<2){Note("Escribe al menos dos caracteres.");return;}
-            results.Children.Clear();Note("Buscando emisoras…");
-            foreach(string region in new[]{"de1","nl1","at1"}){
-                try{
-                    using var req=new HttpRequestMessage(HttpMethod.Get,"https://"+region+".api.radio-browser.info/json/stations/search?hidebroken=true&limit=40&order=clickcount&reverse=true&name="+E(text));
-                    using var doc=await Json(req);
-                    if(!Fields.Children.Contains(results))return;
-                    foreach(var item in doc.RootElement.EnumerateArray()){
-                        string title=Str(item,"name"),address=Str(item,"url_resolved");
-                        if(!Secure(address))address=Str(item,"url");
-                        if(!Secure(address))continue;
-                        var link=Btn("▶   "+title,()=>{RadioPlay(title,address);RadioPage();});
-                        link.HorizontalContentAlignment=HorizontalAlignment.Left;
-                        results.Children.Add(link);
-                    }
-                    Note(results.Children.Count+" emisoras con flujo HTTPS.");return;
-                }catch(Exception){}
-            }
-            Note("Directorio no disponible. Puedes añadir una URL directamente.");
-        },true);
-        Fields.Children.Add(results);
-        var stations=db.Songs.Where(s=>s.Source=="radio").ToList();
-        if(stations.Any(s=>s.Favorite)){
-            Section("Favoritas");foreach(var s in stations.Where(x=>x.Favorite))StationRow(s);
-        }
-        Section("Escuchadas recientemente");
-        var history=db.History.AsEnumerable().Reverse().Select(x=>x.Id).Distinct().Where(id=>catalog.TryGetValue(id,out var t)&&t.Source=="radio").Take(32);
-        var recent=history.Select(id=>catalog[id]).Concat(stations.AsEnumerable().Reverse()).Distinct().ToList();
-        foreach(var s in recent.Where(x=>!x.Favorite))StationRow(s);
-        if(stations.Count==0)Hint("Busca por nombre o añade el enlace HTTPS de tu emisora. Las que escuches aparecerán aquí.");
     }
     async Task<string> Write(string role,string data,CancellationToken token){
         if(!Secure(db.Endpoint)||db.WriterSecret=="")throw new InvalidOperationException();

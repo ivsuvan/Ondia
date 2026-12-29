@@ -1,7 +1,57 @@
 <Window x:Class="Ondia.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:local="clr-namespace:Ondia"
  Title="Ondia" Width="1230" Height="790" MinWidth="940" MinHeight="635" WindowStartupLocation="CenterScreen"
  Background="{DynamicResource Ground}" Foreground="{DynamicResource Ink}" FontFamily="Segoe UI" FontSize="14"
  AllowDrop="True" Drop="DropFiles" PreviewKeyDown="KeyPressed" Closing="ClosingApp" UseLayoutRounding="True">
+ <Window.Resources>
+  <Style TargetType="{x:Type local:DialStrip}">
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="{x:Type local:DialStrip}">
+      <Border Name="Focus" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="5"/>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsKeyboardFocused" Value="True">
+        <Setter TargetName="Focus" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+       </Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+  <Style x:Key="DeckKey" TargetType="Button">
+   <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/>
+   <Setter Property="FontSize" Value="18"/>
+   <Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="Margin" Value="2,0"/>
+   <Setter Property="MinWidth" Value="44"/>
+   <Setter Property="MinHeight" Value="44"/>
+   <Setter Property="Background" Value="{DynamicResource KeyFace}"/>
+   <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="Button">
+      <Grid>
+       <Border Name="Foot" Background="{DynamicResource KeyBase}" CornerRadius="{DynamicResource KeyRadius}" Margin="0,3,0,0"/>
+       <Border Name="Face" Background="{TemplateBinding Background}" Margin="0,0,0,3" CornerRadius="{DynamicResource KeyRadius}"
+           BorderBrush="{DynamicResource KeyRim}" BorderThickness="1">
+        <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
+       </Border>
+      </Grid>
+      <ControlTemplate.Triggers>
+       <Trigger Property="Tag" Value="Primary">
+        <Setter TargetName="Foot" Property="CornerRadius" Value="{DynamicResource PlayRadius}"/>
+        <Setter TargetName="Face" Property="CornerRadius" Value="{DynamicResource PlayRadius}"/>
+       </Trigger>
+       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource Ink}"/></Trigger>
+       <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource Ink}"/><Setter TargetName="Face" Property="BorderThickness" Value="2"/></Trigger>
+       <Trigger Property="IsPressed" Value="True"><Setter TargetName="Face" Property="Margin" Value="0,3,0,0"/><Setter TargetName="Face" Property="Opacity" Value=".85"/></Trigger>
+       <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".39"/></Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+ </Window.Resources>
  <Grid>
   <Grid.ColumnDefinitions>
    <ColumnDefinition Width="192"/><ColumnDefinition Width="58*"/><ColumnDefinition Width="32*" MinWidth="310" MaxWidth="420"/>
@@ -81,16 +131,43 @@
    </ScrollViewer>
    <TextBlock Grid.Row="2" Name="Status" Margin="0,8,0,0" VerticalAlignment="Bottom" FontSize="12" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" MaxHeight="55" AutomationProperties.LiveSetting="Polite"/>
   </Grid>
-  <Border Name="Studio" Grid.Column="2" Background="{DynamicResource Chrome}" Padding="24,27,24,18">
+  <Border Name="Studio" Grid.Column="2" Background="{DynamicResource Chrome}" Padding="19,19,19,16">
    <Grid>
     <Grid.RowDefinitions>
      <RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/>
     </Grid.RowDefinitions>
-    <DockPanel Margin="0,0,0,14">
+    <DockPanel Margin="0,0,0,8">
      <Button Content="&#xE8FD;" DockPanel.Dock="Right" FontFamily="Segoe MDL2 Assets" Click="QueueClick" ToolTip="Cola" Padding="6"/>
      <TextBlock Name="Session" Text="EN EL AIRE" FontWeight="Bold" FontSize="12" Foreground="{DynamicResource Accent}" VerticalAlignment="Center"/>
     </DockPanel>
-    <Grid Grid.Row="1" Name="Stage" SizeChanged="ResizeArt" Margin="0,0,0,14">
+    <Grid Grid.Row="1" Name="Stage" SizeChanged="ResizeArt" Margin="0,0,0,12">
+     <Border Name="RadioFace" Visibility="Collapsed" CornerRadius="{DynamicResource KeyRadius}" VerticalAlignment="Center" Background="{DynamicResource Surface}" Padding="18">
+      <StackPanel>
+       <DockPanel>
+        <TextBlock Name="RadioClock" DockPanel.Dock="Right" FontFamily="Consolas" Foreground="{DynamicResource Muted}" VerticalAlignment="Center"/>
+        <Ellipse Name="AirLight" DockPanel.Dock="Left" VerticalAlignment="Center" Height="8" Width="8" Margin="0,0,8,0" Fill="{DynamicResource Accent}"/>
+        <TextBlock Name="AirStatus" FontWeight="SemiBold" FontSize="16"/>
+       </DockPanel>
+       <Grid Margin="0,17,0,10">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="53*"/><ColumnDefinition Width="47*"/></Grid.ColumnDefinitions>
+        <StackPanel>
+         <TextBlock Text="CANAL" FontSize="12" FontFamily="Consolas" Foreground="{DynamicResource Muted}"/>
+         <Viewbox Name="ChannelFrame" Height="100" StretchDirection="DownOnly" HorizontalAlignment="Left">
+          <TextBlock Name="Channel" Text="01" FontSize="102" FontWeight="SemiBold" Foreground="{DynamicResource Accent}"/>
+         </Viewbox>
+        </StackPanel>
+        <local:StationGrille x:Name="Speaker" Grid.Column="1" Margin="10,0,0,0" IsHitTestVisible="False"/>
+       </Grid>
+       <TextBlock Name="RadioTitle" FontSize="29" FontWeight="Bold" TextWrapping="Wrap" MaxHeight="82"/>
+       <TextBlock Name="RadioHost" Foreground="{DynamicResource Muted}" FontSize="13" FontFamily="Consolas" Margin="0,6,0,0"/>
+      </StackPanel>
+     </Border>
+     <Button Name="LeftSleeve" Visibility="Collapsed" Padding="0" HorizontalAlignment="Center" VerticalAlignment="Center" Click="JumpSleeve">
+      <Image Name="LeftCover" Stretch="UniformToFill"/>
+     </Button>
+     <Button Name="RightSleeve" Visibility="Collapsed" Padding="0" HorizontalAlignment="Center" VerticalAlignment="Center" Click="JumpSleeve">
+      <Image Name="RightCover" Stretch="UniformToFill"/>
+     </Button>
      <Border Name="ArtFrame" CornerRadius="10" VerticalAlignment="Center" HorizontalAlignment="Center" Background="{DynamicResource Surface}" ClipToBounds="True">
       <Grid>
        <Grid Name="Placeholder">
@@ -113,23 +190,53 @@
      </Border>
     </Grid>
     <StackPanel Grid.Row="2">
-     <DockPanel>
-      <Button Name="Heart" DockPanel.Dock="Right" FontFamily="Segoe MDL2 Assets" FontSize="19" Content="&#xEB51;" Click="LikeNow" Padding="6,5" AutomationProperties.Name="Favoritas"/>
-      <TextBlock Name="PlayingTitle" Text="Ondia" FontSize="22" FontWeight="Bold"/>
-     </DockPanel>
-     <TextBlock Name="Artist" Margin="0,4,0,12" Foreground="{DynamicResource Muted}" Text="Elige música para empezar"/>
-     <Slider Name="Seek" Maximum="1" IsMoveToPointEnabled="True" PreviewMouseLeftButtonDown="SeekStart" PreviewMouseLeftButtonUp="SeekEnd" PreviewKeyUp="SeekKeyboard" AutomationProperties.Name="Posición"/>
-     <DockPanel Margin="2,2,2,9">
-      <TextBlock Name="Total" DockPanel.Dock="Right" Foreground="{DynamicResource Muted}" FontSize="12" Text="0:00"/>
-      <TextBlock Name="Elapsed" Foreground="{DynamicResource Muted}" FontSize="12" Text="0:00"/>
-     </DockPanel>
-     <UniformGrid Name="Transport" Rows="1" Height="54">
-      <Button FontFamily="Segoe MDL2 Assets" Content="&#xE8B1;" Click="Shuffle" AutomationProperties.Name="Aleatorio" ToolTip="Aleatorio"/>
-      <Button FontFamily="Segoe MDL2 Assets" FontSize="20" Content="&#xE892;" Click="PreviousClick" AutomationProperties.Name="Anterior"/>
-      <Button Name="Play" FontFamily="Segoe MDL2 Assets" FontSize="22" Content="&#xE768;" Click="Toggle" Background="{DynamicResource Accent}" Foreground="{DynamicResource OnAccent}" AutomationProperties.Name="Reproducir o pausar"/>
-      <Button FontFamily="Segoe MDL2 Assets" FontSize="20" Content="&#xE893;" Click="NextClick" AutomationProperties.Name="Siguiente"/>
-      <Button Name="Repeat" FontFamily="Segoe MDL2 Assets" Content="&#xE8EE;" Click="RepeatClick" ToolTip="Repetición" AutomationProperties.Name="Repetir"/>
-     </UniformGrid>
+     <StackPanel Name="TrackConsole">
+      <DockPanel>
+       <Button Name="Heart" DockPanel.Dock="Right" FontFamily="Segoe MDL2 Assets" FontSize="19" Content="&#xEB51;" Click="LikeNow" Padding="6,5" Width="44" AutomationProperties.Name="Favoritas"/>
+       <TextBlock Name="PlayingTitle" Text="Ondia" FontSize="24" FontWeight="Bold" VerticalAlignment="Center"/>
+      </DockPanel>
+      <TextBlock Name="Artist" Margin="0,2,0,10" Foreground="{DynamicResource Muted}" Text="Elige música para empezar"/>
+      <Grid Name="Timeline" Margin="0,0,0,12">
+       <Grid.ColumnDefinitions><ColumnDefinition Width="36*"/><ColumnDefinition Width="64*"/></Grid.ColumnDefinitions>
+       <Button Name="ClockKey" Click="ToggleClock" Padding="0" Margin="0,0,10,0" HorizontalContentAlignment="Stretch" ToolTip="Alternar tiempo transcurrido y restante">
+        <StackPanel>
+         <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Height="49">
+          <TextBlock Name="Elapsed" FontSize="48" Text="0:00" Typography.NumeralAlignment="Tabular"/>
+         </Viewbox>
+         <DockPanel Margin="1,2,0,0">
+          <Ellipse Name="ModeLight" Fill="{DynamicResource Accent}" Width="6" Height="6" Margin="0,0,6,0" VerticalAlignment="Center"/>
+          <TextBlock Name="Mode" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource Muted}" Text="EN PAUSA"/>
+         </DockPanel>
+        </StackPanel>
+       </Button>
+       <DockPanel Grid.Column="1">
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,1,0,0">
+         <TextBlock Name="Total" DockPanel.Dock="Right" FontFamily="Consolas" FontSize="12" Foreground="{DynamicResource Muted}" Text="–:––"/>
+         <TextBlock FontFamily="Consolas" FontSize="12" Text="0:00" Foreground="{DynamicResource Muted}"/>
+        </DockPanel>
+        <local:DialStrip x:Name="Seek" MinHeight="44" Maximum="1" IsEnabled="False" AutomationProperties.Name="Posición de la canción"/>
+       </DockPanel>
+      </Grid>
+     </StackPanel>
+     <StackPanel Name="Tuning" Visibility="Collapsed" Margin="0,0,0,17">
+      <DockPanel>
+       <TextBlock Name="BankSize" DockPanel.Dock="Right" FontFamily="Consolas" Foreground="{DynamicResource Muted}" VerticalAlignment="Center"/>
+       <TextBlock Name="StationPreview" FontSize="16" FontWeight="SemiBold" Text="Mi dial" Margin="0,0,8,0"/>
+      </DockPanel>
+      <local:DialStrip x:Name="StationDial" Height="72" Margin="0,7,0,0" AutomationProperties.Name="Sintonizar emisora"/>
+     </StackPanel>
+     <Grid Name="Transport" Height="55" Margin="-2,0">
+      <Grid.ColumnDefinitions>
+       <ColumnDefinition/><ColumnDefinition/><ColumnDefinition Width="1.85*"/><ColumnDefinition/><ColumnDefinition/>
+      </Grid.ColumnDefinitions>
+      <Button Name="ShuffleKey" Style="{StaticResource DeckKey}" Content="&#xE8B1;" Click="Shuffle" AutomationProperties.Name="Aleatorio" ToolTip="Aleatorio"/>
+      <Button Name="StationHeart" Visibility="Collapsed" Style="{StaticResource DeckKey}" Click="LikeNow" AutomationProperties.Name="Emisora favorita"/>
+      <Button Name="BackKey" Grid.Column="1" Style="{StaticResource DeckKey}" FontSize="20" Content="&#xE892;" Click="PreviousClick" AutomationProperties.Name="Anterior"/>
+      <Button Name="Play" Grid.Column="2" Style="{StaticResource DeckKey}" Tag="Primary" FontSize="24" Content="&#xE768;" Click="Toggle" Background="{DynamicResource PlayFace}" Foreground="{DynamicResource OnAccent}" AutomationProperties.Name="Reproducir o pausar"/>
+      <Button Name="ForwardKey" Grid.Column="3" Style="{StaticResource DeckKey}" FontSize="20" Content="&#xE893;" Click="NextClick" AutomationProperties.Name="Siguiente"/>
+      <Button Name="Repeat" Grid.Column="4" Style="{StaticResource DeckKey}" Content="&#xE8EE;" Click="RepeatClick" ToolTip="Repetición" AutomationProperties.Name="Repetir"/>
+      <Button Name="SoundOutput" Grid.Column="4" Style="{StaticResource DeckKey}" Visibility="Collapsed" Content="&#xE7F5;" Click="OutputClick" ToolTip="Salida de audio de Windows" AutomationProperties.Name="Salida de audio de Windows"/>
+     </Grid>
      <Grid Name="Wheel" HorizontalAlignment="Center" Width="178" Height="178" Visibility="Collapsed" PreviewMouseWheel="Spin">
       <Ellipse Fill="#FFF" Stroke="#8D949E" StrokeThickness="2"/>
       <Button Content="MENU" Foreground="#464E58" VerticalAlignment="Top" Margin="0,7,0,0" Click="QueueClick"/>
@@ -140,7 +247,8 @@
        <Ellipse Width="66" Height="66" Fill="#D4D9DF" Stroke="#83878E"/>
       </Button>
      </Grid>
-     <UniformGrid Rows="1" Margin="0,14,0,9">
+     <Button Name="ChangeStation" Visibility="Collapsed" Margin="0,10,0,9" Click="StationListClick" Content="Cambiar de emisora"/>
+     <UniformGrid Name="MusicTools" Rows="1" Margin="0,10,0,9">
       <Button Content="Letra" Click="LyricsClick"/>
       <Button Content="Mezcla" Click="MixClick"/>
       <Button Content="Mi DJ" Click="DjClick"/>

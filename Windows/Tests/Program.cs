@@ -68,3 +68,67 @@ var annotations=await Lyrics.Translate(many,target,(_,input,_)=>{
 },default);
 Check(batches==3&&Enumerable.Range(0,151).All(i=>annotations[i]=="(Text "+(i+1)+")"),"Alineación de tres lotes");
 Console.WriteLine($"OK · {checks} comprobaciones de letras bilingües de Windows");
+
+checks=0;
+Check(DialScale.Clock(3601001)=="1:00:01"&&DialScale.Clock(999,true)=="0:01","Reloj, horas y redondeo del restante");
+Check(DialScale.Clock(double.NaN)=="0:00"&&DialScale.Seek(1,2,1)==null,"Datos imposibles");
+Check(DialScale.Seek(3,106,1200)==0&&DialScale.Seek(103,106,1200)==1200&&DialScale.Seek(53,106,1200)==600,"Correspondencia entre aguja y toque");
+Check(DialScale.Seek(-6,132,540)==0&&DialScale.Seek(450,132,540)==540,"Límites del gesto");
+Check(DialScale.Fraction(1500,1000)==1&&DialScale.Fraction(-10,3000)==0&&DialScale.Fraction(10,0)==0,"Sin duración ni valores fuera de escala");
+foreach(double duration in new[]{.5,999,17000,175300,7142000,1333000000}){
+    var ticks=DialScale.Ticks(180,duration).ToArray();
+    Check(ticks[0]==(0,true)&&ticks[^1]==(180,true)&&ticks.Length<=37,"Marcas del dial");
+    Check(ticks.Zip(ticks.Skip(1)).All(t=>t.First.x<t.Second.x),"Marcas sin duplicar");
+}
+var silence=new TrackEnergy(600);
+silence.Add(new float[1200],2);
+Check(silence.Finish().Length==0,"Silencio sin onda artificial");
+var partial=new TrackEnergy(2000);
+partial.Add(new float[]{1,1},2);
+Check(partial.Finish().Length==0,"No representar una lectura incompleta");
+var song=new TrackEnergy(512);
+song.Add(new float[512],2);
+song.Add(Enumerable.Range(0,512).Select(i=>i%2==0?1f:-1f).ToArray(),2);
+var bars=DialScale.Columns(song.Finish(),32);
+Check(bars.Take(16).All(b=>b==0)&&bars.Skip(16).All(b=>b==255)&&bars.Length==32,"Lectura estéreo real hasta el final, sin cancelar canales opuestos");
+Check(DialScale.Columns(new byte[]{1,130,4,0,2},2).SequenceEqual(new byte[]{130,4}),"Retener picos al reducir columnas");
+var channels=Enumerable.Range(0,12).Select(i=>new Preset("s"+i,"Canal "+i.ToString("D2"),"https://radio.example/"+i)).ToList();
+var bank=new StationBank(channels.AsEnumerable().Reverse().Concat(channels).Append(new Preset("extra","Prueba","http://example.test/")));
+Check(bank.Count==12&&bank.Channels.SequenceEqual(channels),"Dial por nombre, sin duplicados ni emisiones inseguras");
+Check(bank.Neighbor("s0",-1)==null&&bank.Neighbor("s11",1)==null&&bank.Neighbor("s5",-1)==channels[4],"Extremos y emisora vecina");
+Check(StationBank.Window(12,5,260)==(3,5)&&StationBank.Window(12,11,260)==(7,5),"Cinco memorias y recentrado");
+Check(StationBank.Select(12,5,260,0)==3&&StationBank.Select(12,5,260,260)==7,"Seleccionar al soltar");
+Check(StationBank.Select(0,-1,260,1)==null&&StationBank.Select(1,0,260,23)==null&&StationBank.Select(4,1,0,23)==null,"Dial sin selección");
+static bool IsStation(string id)=>id.StartsWith("s",StringComparison.Ordinal);
+var queue=new[]{"s0"}.ToList();
+var single=new StationBank(channels.Take(1));
+Check(single.Transport(queue,0,IsStation,"s0",1,1)==(-1,null),"Una emisora sola no tiene siguiente canal");
+Check(bank.Transport(queue,0,IsStation,"s0",1,0)==(-1,channels[1]),"En radio las teclas recorren las memorias");
+queue.Add("B");
+Check(single.Transport(queue,0,IsStation,"s0",1,0)==(1,null),"Escuchar a continuación funciona con una sola emisora");
+Check(bank.Transport(queue,0,IsStation,"s0",-1,0)==(-1,null),"Al principio de la cola mixta sin repetición");
+Check(bank.Transport(queue,0,IsStation,"s0",-1,1)==(1,null),"Repetir cola mixta permite volver a la última pista");
+queue.Insert(0,"A");
+Check(bank.Transport(queue,1,IsStation,"s0",-1,2)==(0,null)&&bank.Transport(queue,1,IsStation,"s0",1,2)==(2,null),
+    "Los controles respetan las dos pistas vecinas de una emisora con repetición de tema");
+Check(StationBank.Tune(queue,1,IsStation,"s3")==1&&queue.SequenceEqual(new[]{"A","s3","B"}),
+    "Sintonizar en la cola mixta solo sustituye la emisora activa");
+queue.RemoveAt(2);
+Check(bank.Transport(queue,1,IsStation,"s3",1,0)==(-1,null),"El último directo de la cola no salta al canal contiguo");
+queue.RemoveAt(0);
+Check(bank.Transport(queue,0,IsStation,"s3",-1,0)==(-1,channels[2]),"Al quitar la música se vuelve al dial");
+Check(StationBank.Tune(queue,0,IsStation,"s2")==0&&queue.SequenceEqual(new[]{"s2"}),"La sintonización independiente conserva una emisora");
+Console.WriteLine($"OK · {checks} comprobaciones del dial, energía real y radio");
+
+checks=0;
+string[] shuffled={"D","B","A","C"};
+Check(shuffled[SleeveOrder.Neighbor(4,1,-1,0)]=="D"&&shuffled[SleeveOrder.Neighbor(4,1,1,0)]=="A","Las fundas siguen la cola barajada");
+Check(SleeveOrder.Neighbor(4,0,-1,0)==-1&&SleeveOrder.Neighbor(4,3,1,0)==-1,"Sin funda al terminar sin repetición");
+Check(SleeveOrder.Neighbor(4,0,-1,1)==3&&SleeveOrder.Neighbor(4,3,1,1)==0,"Repetir cola enlaza los dos extremos");
+Check(SleeveOrder.Neighbor(4,2,1,2)==3&&SleeveOrder.Neighbor(4,3,1,2)==-1,"Repetir tema respeta los saltos manuales");
+Check(SleeveOrder.Neighbor(0,0,1,1)==-1&&SleeveOrder.Neighbor(1,0,-1,1)==-1&&SleeveOrder.Neighbor(1,0,1,1)==-1,"Sin fundas con un solo tema");
+string[] repeated={"A","C","A","D"};
+Check(repeated[SleeveOrder.Neighbor(4,2,-1,1)]=="C"&&repeated[SleeveOrder.Neighbor(4,2,1,1)]=="D","Dos posiciones del mismo tema conservan vecinos diferentes");
+(repeated[1],repeated[3])=(repeated[3],repeated[1]);
+Check(repeated[SleeveOrder.Neighbor(4,2,-1,1)]=="D"&&repeated[SleeveOrder.Neighbor(4,2,1,1)]=="C","Reordenación sin cambiar la posición actual");
+Console.WriteLine($"OK · {checks} comprobaciones de las portadas vecinas");
