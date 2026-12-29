@@ -26,26 +26,49 @@ enum Backup {
         return SymmetricKey(data: output)
     }
 
+    // La copia y el historial usan la misma envoltura autenticada. El llamante
+    // elige el tipo de contenido y coordina el acceso a la URL correspondiente.
+    static func seal(password: String, payload: () throws -> Data) throws -> Data {
+        var salt = [UInt8](repeating: 0, count: 16)
+        guard SecRandomCopyBytes(kSecRandomDefault, 16, &salt) == errSecSuccess else {
+            throw Notice("No se pudo crear la copia.")
+        }
+        let key = try derive(password, salt: Data(salt))
+        let nonce = AES.GCM.Nonce()
+        let header = magic + Data(salt) + nonce.withUnsafeBytes { Data($0) }
+        var plain = try payload()
+        defer { plain.resetBytes(in:plain.indices) }
+        guard plain.count <= limit - 52 else { throw Notice("La copia supera los 32 MB.") }
+        let box = try AES.GCM.seal(plain, using: key, nonce: nonce, authenticating: header)
+        return header + box.ciphertext + box.tag
+    }
+
+    static func openPayload(_ url: URL, password: String) throws -> Data {
+        let handle = try FileHandle(forReadingFrom: url)
+        defer { try? handle.close() }
+        guard try handle.seekToEnd() <= UInt64(limit) else { throw Notice("La copia supera los 32 MB.") }
+        try handle.seek(toOffset: 0)
+        guard let data = try handle.read(upToCount: limit + 1), data.count <= limit,
+              data.count > 52, data.starts(with: magic) else {
+            throw Notice("Este archivo no es una copia válida de Ondia.")
+        }
+        let key = try derive(password, salt: data.subdata(in: 8..<24))
+        do {
+            let box = try AES.GCM.SealedBox(combined: data.dropFirst(24))
+            return try AES.GCM.open(box, using: key, authenticating: data.prefix(36))
+        } catch { throw invalid }
+    }
+
     static func export(_ db: Library, keys: Keys, password: String) async throws -> URL {
         try await Task.detached(priority: .userInitiated) {
-            var salt = [UInt8](repeating: 0, count: 16)
-            guard SecRandomCopyBytes(kSecRandomDefault, 16, &salt) == errSecSuccess else {
-                throw Notice("No se pudo crear la copia.")
-            }
-            let key = try derive(password, salt: Data(salt))
-            let nonce = AES.GCM.Nonce()
-            let header = magic + Data(salt) + nonce.withUnsafeBytes { Data($0) }
-            var plain = try BackupPayload.encode(db, keys: keys)
-            defer { plain.resetBytes(in: 0..<plain.count) }
-            guard plain.count <= limit - 52 else { throw Notice("La copia supera los 32 MB.") }
-            let box = try AES.GCM.seal(plain, using: key, nonce: nonce, authenticating: header)
+            let encrypted = try seal(password:password) { try BackupPayload.encode(db,keys:keys) }
             let url = FileManager.default.temporaryDirectory
                 .appendingPathComponent("Ondia-\(UUID().uuidString).ondia")
             var options: Data.WritingOptions = [.atomic]
             #if os(iOS)
             options.insert(.completeFileProtection)
             #endif
-            try (header + box.ciphertext + box.tag).write(to: url, options: options)
+            try encrypted.write(to: url, options: options)
             return url
         }.value
     }
@@ -55,21 +78,8 @@ enum Backup {
             guard url.isFileURL else { throw invalid }
             let granted = url.startAccessingSecurityScopedResource()
             defer { if granted { url.stopAccessingSecurityScopedResource() } }
-            let handle = try FileHandle(forReadingFrom: url)
-            defer { try? handle.close() }
-            guard try handle.seekToEnd() <= UInt64(limit) else { throw Notice("La copia supera los 32 MB.") }
-            try handle.seek(toOffset: 0)
-            guard let data = try handle.read(upToCount: limit + 1), data.count <= limit,
-                  data.count > 52, data.starts(with: magic) else {
-                throw Notice("Este archivo no es una copia válida de Ondia.")
-            }
-            let key = try derive(password, salt: data.subdata(in: 8..<24))
-            var plain: Data
-            do {
-                let box = try AES.GCM.SealedBox(combined: data.dropFirst(24))
-                plain = try AES.GCM.open(box, using: key, authenticating: data.prefix(36))
-            } catch { throw invalid }
-            defer { plain.resetBytes(in: 0..<plain.count) }
+            var plain = try openPayload(url,password:password)
+            defer { plain.resetBytes(in:plain.indices) }
             return try BackupPayload.decode(plain)
         }.value
     }

@@ -1,6 +1,8 @@
-# Ondia 2.4.3
+# Ondia 2.4.4
 
 Una emisora privada con la música del móvil, la de tu servidor y un DJ en español. Esta versión se ha preparado para Android 8 o posterior. Conviene tener Android System WebView actualizado.
+
+En la versión 2.4.4, el diseño **Original** muestra a la izquierda la carátula de la pista anterior y a la derecha la de la siguiente. Las dos siguen el orden de la cola aunque actives el modo aleatorio o muevas una canción.
 
 ## Biblioteca y emisoras en 2.4
 
@@ -19,7 +21,7 @@ Una emisora privada con la música del móvil, la de tu servidor y un DJ en espa
 
 ## Actualizar desde una versión anterior
 
-Instala el APK sobre la aplicación existente. La versión 2.4.3 conserva la base de escuchas de la 2.4.2 y admite la actualización desde la 2.4.0 y la 2.4.1. No necesitas importar una copia para actualizar. Si desinstalas Ondia o borras sus datos del sistema, perderás el historial local.
+Instala el APK sobre la aplicación existente. La versión 2.4.4 conserva el historial de escuchas y admite la actualización desde las versiones anteriores de la serie 2.4. No necesitas importar una copia para actualizar. Si desinstalas Ondia o borras sus datos del sistema, perderás el historial local.
 
 Las compilaciones propias solo pueden actualizar una instalación con la misma firma e identificador. El repositorio no incluye claves de firma. Una compilación de desarrollo utiliza su propio certificado. Conserva tus datos antes de cambiar de firma. Para escuchar tu música local basta el móvil. Si tienes el servidor 1.5 puedes seguir utilizándolo. El nuevo motor de voz y la sincronización se ejecutan desde Android. Para recuperar las letras de un ordenador con una versión anterior a 1.5, actualiza el servidor y pulsa **Actualizar biblioteca** en el móvil.
 
@@ -78,7 +80,7 @@ El selector escucha cambios de sesiones mientras está abierto. Al elegir una, e
 
 Toca el logotipo de Ondia en **En el aire** o abre **Ajustes → Personalizar**. Verás cómo queda cada uno de los diez diseños. Al elegir una cambia también la navegación, la biblioteca, el minirreproductor, la cola, las letras, Mi DJ y los ajustes. Puedes hacerlo mientras escuchas música.
 
-- **Original** deja ver las carátulas de los próximos temas detrás de la actual. Puedes cambiar la forma de la portada.
+- **Original** deja ver las carátulas de la pista anterior y la siguiente. En los extremos de la cola, el lado sin pista queda libre salvo que actives **Repetir cola**. Puedes cambiar la forma de la portada.
 - **Surco** permite frenar el plato y girar el vinilo con la mano. Los álbumes se presentan como una colección de discos.
 - **Pulso** muestra los BPM o el número de pista sobre un cartel con la regla de tiempo.
 - **Prisma** llena el reproductor con la imagen, anticipa el próximo título si hay espacio y presenta la biblioteca como un mosaico.
@@ -478,6 +480,8 @@ El módulo `app` usa Java, un servicio Android para el audio y una vista WebView
 Desde esta carpeta ejecuta `python3 extras/fetch_sherpa.py` para descargar y comprobar la biblioteca de voz. Si quieres incluir OmniVoice, compila también el [módulo ARM64](extras/omnivoice/README.md) con `bash extras/omnivoice/build.sh` en Linux con NDK r29 antes de construir el APK. El resto de los motores funciona sin ese módulo.
 
 Abre esta carpeta en Android Studio con SDK 36 y JDK 17. El lanzador de Gradle descarga la distribución 8.11.1. El proyecto usa Android Gradle Plugin 8.10.1. Para compilar la versión de desarrollo desde la raíz, ejecuta `sh gradlew :app:assembleDebug` en macOS o Linux, o `gradlew.bat :app:assembleDebug` en Windows. El APK de desarrollo utiliza su propia firma. Para actualizar sobre la instalación entregada, firma una versión de distribución con el almacén privado correspondiente e incrementa `versionCode`.
+
+Para comprobar las carátulas desde esta carpeta, ejecuta `node --test extras/test-sleeves/*.test.cjs`. Las pruebas cubren la posición de cada lado, los cambios de orden, las pistas repetidas y los extremos de la cola.
 
 - [Pruebas del motor](extras/test-dj/README.md)
 - [Pruebas de voz directa](extras/test-dj/VOZ-DIRECTA.md)

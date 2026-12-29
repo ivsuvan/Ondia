@@ -8,7 +8,7 @@ trap 'rm -rf "$work"' EXIT
 # Sustituir solo las API de Apple. El almacenamiento JSON y sus escrituras asíncronas son reales.
 sed '/^import Combine$/d' App/Radio.swift > "$work/Radio.swift"
 { echo 'import Foundation'; sed -n '/^enum Store/,$p' App/Storage.swift; } > "$work/Store.swift"
-swiftc -swift-version 5 Core/{Programming,Host,Models}.swift Core/Source*.swift App/Sources.swift \
+swiftc -swift-version 5 Core/{Programming,Host,Models,HistoryExchange}.swift Core/Source*.swift App/Sources.swift \
     Tests/Radio/{Mocks,Behavior}.swift "$work/Radio.swift" "$work/Store.swift" -o "$work/check"
 cd "$work"
 export HOME="$work" XDG_DATA_HOME="$work/data" XDG_CACHE_HOME="$work/cache" TMPDIR="$work/tmp"

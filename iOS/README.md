@@ -1,8 +1,14 @@
 # Ondia para iPhone y iPad
 
-**2.5.0 beta 1 · Compilación 4 · iOS y iPadOS 17 o posterior · Xcode 26.2 o posterior**
+**2.5.0 beta 2 · Compilación 5 · iOS y iPadOS 17 o posterior · Xcode 26.2 o posterior**
 
 El paquete incluye el proyecto y las bibliotecas de Rust. Consulta las [pruebas y notas para TestFlight](TestFlight.md) antes de firmar y enviar esta compilación desde el Mac.
+
+## Novedades de la beta 2
+
+- **Ondia** muestra las carátulas anterior y siguiente de la cola. Cambian al reordenar y al activar el modo aleatorio. El primer y el último tema se enlazan si repites la cola.
+- **Surco** comparte el motor de scratch de Android. En la paleta puedes elegir 33⅓ o 45 rpm. Con música en reproducción, mantén el dedo en el disco para frenarlo, gira hacia delante o hacia atrás y suelta para retomar la pista. El motor trabaja con las muestras de la canción en una ventana de ocho segundos a cada lado. En streaming, el sonido del scratch necesita que la pista esté disponible en el dispositivo. Durante las mezclas y la voz del DJ el gesto está desactivado.
+- En **Biblioteca → Estadísticas → Sincronizar escuchas** elige la misma carpeta de iCloud Drive y contraseña que en el Mac. Es opcional. Se comprueba al abrir Ondia y cada dos minutos en primer plano. Se pueden combinar escuchas sin duplicarlas y recuperar copias compatibles sin eliminar las actuales. [Cómo funciona el historial](../docs/copias.md).
 
 ## Apoyar a Ondia
 
@@ -55,7 +61,7 @@ En horizontal y en ventanas anchas los mandos pasan a la derecha. Si necesitas l
 
 ### Controles del reproductor
 
-Desliza la portada hacia un lado para ver el tema adyacente y suéltala para cambiar. Si el contenido cabe en la pantalla, desliza hacia abajo para volver a la última pestaña. En Surco, gira el borde del vinilo para mover la aguja o mantén pulsado para frenarlo. Usa la etiqueta central o el título para pasar de tema. El retroceso del disco usa saltos cortos en el audio.
+Desliza la portada hacia un lado para ver el tema adyacente y suéltala para cambiar. Si el contenido cabe en la pantalla, desliza hacia abajo para volver a la última pestaña. En Surco, gira el borde del vinilo para mover la aguja o mantén pulsado para frenarlo. Usa la etiqueta central o el título para pasar de tema. La aguja recorre el fragmento de audio en ambos sentidos.
 
 La imagen y el título siguen el progreso del fundido. La barra de tiempo muestra la energía medida en la canción cuando se completa el análisis. Puedes pulsar una línea de letra sincronizada para escucharla desde ese punto o desplazarte y pulsar **Seguir la letra** para volver a la voz.
 
@@ -113,7 +119,7 @@ Para comprobar solo la compilación de dispositivo, usa `bash Subir-a-TestFlight
 
 1. Confirma la activación del Apple Developer Program y el acceso a App Store Connect. Usa el equipo de pago asociado a la ficha. No hace falta compartir contraseñas ni certificados con nadie.
 2. Registra el identificador de la app en tu equipo si aún no existe. En [App Store Connect](https://appstoreconnect.apple.com/apps) crea una app de iOS con el mismo identificador, nombre disponible y español de España. Puedes usar **ONDIA-IOS-001** como SKU si está libre en la cuenta.
-3. Sigue las [pruebas de la beta](TestFlight.md) en un dispositivo real y revisa la [configuración de las propinas](Propinas.md). Comprueba que el archivo corresponda a la versión 2.5.0 y a la compilación 4 prevista.
+3. Sigue las [pruebas de la beta](TestFlight.md) en un dispositivo real y revisa la [configuración de las propinas](Propinas.md). Comprueba que el archivo corresponda a la versión 2.5.0 y a la compilación 5 prevista.
 4. Para la primera subida elige **Ondia** y **Any iOS Device (arm64)**. Usa **Product → Archive**. En Organizer selecciona **Validate App** y después **Distribute App → App Store Connect → Upload**. Si quieres invitar a participantes externos, evita la opción **TestFlight Internal Only**. El archivo firmado también se puede crear desde Terminal con **iOS/Tools/archive.sh**, indicando TEAM_ID y, si hiciera falta, BUNDLE_ID y BUILD_NUMBER. El script no sube la app.
 5. Tras el procesamiento, abre **TestFlight** en App Store Connect. Resuelve el cuestionario de cifrado según el binario real, que incluye HTTPS, llavero y copias cifradas. Revisa las declaraciones de privacidad, los permisos de los recursos y la licencia antes de distribuir. Completa la información de beta y el correo de contacto. Para la prueba interna crea el grupo y asigna la compilación. Para pruebas externas usa un grupo externo y envía la compilación a revisión beta cuando lo solicite Apple.
 6. Incrementa el número de compilación en cada envío de la misma versión. Comprueba que coincida en las configuraciones de archivo.

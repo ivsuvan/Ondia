@@ -1,6 +1,6 @@
-# Ondia 2.5.0 beta 1 · Pruebas de TestFlight
+# Ondia 2.5.0 beta 2 · Pruebas de TestFlight
 
-**Compilación 4 · iOS y iPadOS 17 o posterior · Xcode 26.2 o posterior**
+**Compilación 5 · iOS y iPadOS 17 o posterior · Xcode 26.2 o posterior**
 
 Consulta la [validación en Mac](README.md#abrir-en-el-mac) y la [guía de propinas](Propinas.md). Los textos siguientes son una propuesta para la ficha de pruebas.
 
@@ -9,6 +9,10 @@ Consulta la [validación en Mac](README.md#abrir-en-el-mac) y la [guía de propi
 Ondia convierte tu colección de música en una radio personal. Puedes escuchar las tres maquetas incluidas, añadir archivos y conectar tu servidor de música. El DJ prepara sus entradas con antelación y la mezcla adapta el ritmo y el volumen. Para escuchar sin cobertura puedes guardar una sesión completa con las intervenciones del DJ.
 
 ## Qué probar
+
+- En **Ondia**, crea una cola con temas repetidos, muévelos y prueba el orden aleatorio. Compara los laterales con la cola, incluidos los extremos con y sin repetición.
+- En **Surco**, sujeta el disco a mitad de una canción local. Comprueba el freno, el sonido en ambos sentidos y el impulso al soltar. Repite a 33⅓ y 45 rpm. Prueba la pausa, un cambio de pista y la desconexión de auriculares durante el gesto.
+- Con una carpeta de prueba en iCloud Drive, conecta Mac y iPhone, escucha en ambos, sincroniza dos veces y comprueba los totales. Intenta conectar con contraseña errónea y verifica que no se sustituya ningún archivo. Desconecta, reinicia y verifica que sigue el historial local.
 
 - Alterna **En el aire**, **Mi DJ**, **Biblioteca**, **Radio FM** y **Ajustes**. Al volver al reproductor comprueba que la canción sigue en su posición y que la cola conserva el orden.
 - Abre la paleta mientras suena una pista. Compara los once diseños, gira la pantalla y activa letra grande. En Prisma, comprueba los créditos con una portada blanca. En Cyberpunk, prueba los botones laterales. En 8 bits, prueba las cuatro direcciones.
@@ -40,7 +44,7 @@ Tras añadir las maquetas, **Biblioteca → Temas** muestra un banner propio de 
 
 ## Comprobaciones antes de enviar
 
-- [ ] En Xcode 26.2 o posterior, compilar **Ondia** y **Ondia CarPlay** para simulador. Archivar **Ondia** para dispositivo. Comprobar el equipo, la versión 2.5.0, la compilación 4, los recursos, la firma y la validación de Organizer.
+- [ ] En Xcode 26.2 o posterior, compilar **Ondia** y **Ondia CarPlay** para simulador. Archivar **Ondia** para dispositivo. Comprobar el equipo, la versión 2.5.0, la compilación 5, los recursos, la firma y la validación de Organizer.
 - [ ] Probar los dos consumibles en **Ondia Propinas**. Verificar por separado el cierre con **×**, la retirada gratuita sin conexión y la ocultación tras una compra verificada. Confirmar que **Ondia** y **Ondia CarPlay** tienen desactivada la configuración local de StoreKit.
 - [ ] Probar la navegación en iOS 17, la barra lateral en iPadOS 18 o posterior, los menús Liquid Glass en iOS 26 y el minirreproductor integrado a partir de iOS 26.1. Comprobar que solo aparece un minirreproductor y que los gestos cambian de canción o abren el reproductor.
 - [ ] Verificar iPhone pequeño y grande, iPad en multitarea, horizontal, letras grandes, VoiceOver, Reducir movimiento, Reducir transparencia y Aumentar contraste. Probar los once diseños en claro y oscuro con portadas reales y ausentes. Revisar títulos largos, transiciones y controles de Surco.

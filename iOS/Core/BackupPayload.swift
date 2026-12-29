@@ -87,6 +87,7 @@ enum BackupPayload {
             "length":["Larga":"long","Breve":"short"][s.length] ?? "auto",
             "blockMode":s.grouping ? "style" : "mix", "rate":s.rate,
             "keepStreams":s.keepCache, "streamCache":s.preload, "skinId":skin,
+            "platterSpeed":s.platterSpeed == "45" ? "45" : "33",
             "theme":["Claro":"light","Oscuro":"dark"][s.appearance] ?? "system"
         ]
     }
@@ -241,6 +242,9 @@ enum BackupPayload {
             try portable(root, db: &result, keys: &keys)
             if platform == "ios", let native = root["native"] as? Object, let extra = native["ios"] as? Object {
                 try iosExtensions(extra, db: &result, keys: &keys)
+            } else if let native = root["native"] as? Object, let rows = native["listeningV1"] {
+                guard let array = rows as? [Any] else { throw invalid }
+                result.listens = try HistoryExchange.decodeVisits(JSONSerialization.data(withJSONObject:array))
             }
         default: throw invalid
         }
@@ -475,6 +479,7 @@ enum BackupPayload {
         s.keepCache = o["keepStreams"] as? Bool ?? s.keepCache
         s.preload = o["streamCache"] as? Int ?? s.preload
         s.appearance = ["light":"Claro","dark":"Oscuro"][text("theme")] ?? s.appearance
+        if ["33","45"].contains(text("platterSpeed")) { s.platterSpeed = text("platterSpeed") }
         s.skin = ["surco":"Surco","pulso":"Pulso","prisma":"Prisma","cinta":"Cinta","cyber":"Cyberpunk",
                   "brisa":"Brisa","pixel":"8 bits","linde":"Linde","ipod":"iPod Classic","winamp":"Winamp"][text("skinId")] ?? s.skin
         return s

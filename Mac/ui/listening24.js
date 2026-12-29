@@ -32,24 +32,79 @@ window.Listening24=(function(){
    const payload={mode,page,request,clear};
    if(android)send('listeningStats',payload);else Collection24.query(payload);
  }
+ function syncLine(){
+   if(android)return '';
+   const info=data.sync||{};
+   const warning=data.warning||info.issue;
+   return `<div class="historyLine">${button('sync','Sincronizar y recuperar','alt')}<small>${esc(info.enabled?(info.busy?'Sincronizando…':'Carpeta · '+info.name):'Solo en este Mac')}</small></div>`+
+     (warning?`<p role="alert">${esc(warning)}</p>`:'');
+ }
+ function syncPanel(info,note=''){
+  const last=info.last?'Última sincronización el '+date(info.last):'La sincronización se actualiza al abrir Ondia y cada dos minutos.';
+  const password=(id,name)=>`<label>${name}<input type="password" id="${id}" maxlength="1024" autocomplete="off"></label>`;
+  open('c24Sync','Sincronizar y recuperar',`<div class="c24 sync24">
+   ${button('back','‹ Estadísticas','toStats')}
+   <p role="status">${esc(note||info.issue||'')}</p>
+   <h3>${info.enabled?'Carpeta · '+esc(info.name):'Compartir escuchas'}</h3>
+   ${info.enabled?`<p>${esc(last)} Al desconectar se conservan los datos en ambos sitios.</p>
+     ${button('runSync',info.busy?'Sincronizando…':'Sincronizar ahora','cta',info.busy?'disabled':'')}
+     ${button('disconnect','Desconectar','alt')}`:`
+     <p>Elige la misma carpeta de iCloud Drive y la misma contraseña en el Mac y el iPhone. Solo se comparten las escuchas cifradas. Ondia guarda la contraseña en el llavero.</p>
+     ${password('syncPassword','Contraseña de 8 caracteres o más')}${password('syncAgain','Repite la contraseña')}
+     ${button('connect','Elegir carpeta…','cta')}
+     ${info.configured?button('disconnect','Olvidar conexión','alt'):''}`}
+   <section><h3>Recuperar escuchas</h3>
+    <p>Si usabas una versión anterior, selecciona una copia de la carpeta Ondia de Application Support, por ejemplo de Time Machine. Se añadirán solo las escuchas que falten.</p>
+    ${button('fromProfile','Buscar en un perfil anterior…','alt')}
+    <p>También puedes abrir un archivo historial.json o una copia .ondia que incluya escuchas. Tu biblioteca y tus listas se mantendrán intactas.</p>
+    ${password('restorePassword','Contraseña (solo para archivos .ondia)')}
+    ${button('fromFile','Abrir una copia…','alt')}
+   </section>
+  </div>`);
+ }
+ async function syncAction(action){
+   const view=host().querySelector('.sync24');
+   if(!view||view.ariaBusy==='true')return;
+   const field=id=>view.querySelector('#'+id)?.value;
+   const status=view.querySelector('[role=status]');
+   const password=field(action==='connect'?'syncPassword':'restorePassword');
+   if(action==='connect'&&(password.length<8||password!==field('syncAgain'))){
+     status.textContent=password.length<8?'Usa al menos ocho caracteres.':'Las contraseñas no coinciden.';
+     return;
+   }
+   view.ariaBusy='true';
+   view.querySelectorAll('button').forEach(b=>b.disabled=true);
+   status.textContent='Comprobando el historial…';
+   try{
+     await Collection24.saveHistory();
+     if(!view.isConnected)return;
+     const name={connect:'historySetup',runSync:'historyRun',disconnect:'historyDisconnect',fromProfile:'historyProfile',fromFile:'historyRestore'}[action];
+     const result=await api.call(name,action==='connect'||action==='fromFile'?{password}:{});
+     const info=await api.call('historyStatus');
+     if(view.isConnected)syncPanel(info,action==='disconnect'?'Carpeta desconectada.':
+       result?result.added?'Se han añadido '+times(result.added)+'.':'Historial al día.':'');
+   }catch(e){status.textContent=e.message;status.scrollIntoView({block:'nearest'})}
+   finally{view.ariaBusy='false';view.querySelectorAll('button').forEach(b=>b.disabled=false)}
+ }
  function stats(result){
    if(showing!=='c24Stats'||result.request!==request)return;
    request='';
    if(result.error)return open('c24Stats','Estadísticas',`<p>${esc(result.error)}</p>`);
    if(!result.page)data=result;
    const t=data.totals;
-   if(!t?.n)return open('c24Stats','Estadísticas',`<div class="c24"><h3>Tu primera escucha</h3><p>Al reproducir música verás aquí tu historial y podrás crear tu Wrapped. Ondia empieza a contar desde esta actualización.</p></div>`);
+   if(!t?.n)return open('c24Stats','Estadísticas',`<div class="c24"><h3>Tu primera escucha</h3><p>Al reproducir música verás aquí tu historial y podrás crear tu Wrapped.</p>${syncLine()}</div>`);
    rows.push(...result.rows);pages=result.page;
    const best=data.id[0];
    const nav=[['recent','Historial'],['id','Temas'],['artist','Artistas'],['genre','Géneros']];
    open('c24Stats','Estadísticas',`<div class="c24 log24">
     <div class="sum24"><div><small>Desde el ${esc(date(t.first,true))}</small><strong>${clock(t.ms)}</strong></div>${button('wrapped','Wrapped','cta')}</div>
     <div class="tally24">${[['Escuchas',t.n],['Temas',t.songs],['Artistas',t.artists],['Géneros',t.genres]].map(([k,n])=>`<div><b>${Number(n).toLocaleString('es-ES')}</b>${k}</div>`).join('')}</div>
+    ${syncLine()}
     <div class="best24"><small>La más escuchada · ${times(best.n)}</small><b>${esc(best.title)}</b>${esc(best.artist)}</div>
     <div class="tabs24">${nav.map(([m,l])=>btn('section',l,m,m===section)).join('')}</div>
     ${rows.map((r,i)=>`<div class="listen24"><small>${section==='recent'?esc(date(r.at)):(i+1).toString().padStart(2,'0')}</small><div><b>${esc(r.title)}</b>${r.artist?'<small>'+esc(r.artist)+'</small>':''}</div><div>${section==='recent'?'':times(r.n)}<small>${clock(r.ms)}</small></div></div>`).join('')}
     ${result.more?button('more','Ver más','alt'):''}
-    <p>Historial local de Ondia. Las escuchas empiezan a contar al superar un segundo de música. Las emisoras en directo quedan fuera.</p>
+    <p>Las escuchas empiezan a contar al superar un segundo de música. Las emisoras en directo quedan fuera.</p>
     ${button('erase','Borrar historial','alt')}</div>`,!!result.page);
  }
  let index=0,elapsed=0,start=0,raf=0,paused=false,bed,muted=false;
@@ -203,9 +258,11 @@ window.Listening24=(function(){
    e.stopPropagation();
    const i=el.dataset.i;
    switch(el.dataset.ls){
+    case 'sync':syncPanel(data.sync||{});break;
+    case 'connect':case 'runSync':case 'disconnect':case 'fromProfile':case 'fromFile':syncAction(el.dataset.ls);break;
     case 'section':show(i);break;
     case 'more':if(!request)show(section,pages+1);break;
-    case 'erase':open('c24Stats','¿Borrar todo el historial?',`<div class="c24"><p>Se eliminarán las estadísticas de este dispositivo. Se conservarán la música, las listas y las favoritas.</p>${button('confirmErase','Borrar historial','cta')} ${button('back','Cancelar','alt')}</div>`);break;
+    case 'erase':open('c24Stats','¿Borrar todo el historial?',`<div class="c24"><p>Se eliminarán las estadísticas y la copia local de este dispositivo. Se desconectará la sincronización. Las copias externas seguirán disponibles y pueden reponer las escuchas si vuelves a conectar la carpeta. Se conservarán la música, las listas y las favoritas.</p>${button('confirmErase','Borrar historial','cta')} ${button('back','Cancelar','alt')}</div>`);break;
     case 'confirmErase':show('recent',0,true);break;
     case 'wrapped':story();break;
     case 'prev':jump(-1);break;

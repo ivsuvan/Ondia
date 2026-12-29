@@ -19,6 +19,7 @@ enum Page: String, CaseIterable {
 struct OnAir: View {
     @EnvironmentObject private var r: Radio
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.scenePhase) private var phase
     @State private var page: Page = .playing
     @State private var last: Page = .library
     @State private var files = false
@@ -35,6 +36,13 @@ struct OnAir: View {
         tabs
             .tint(skin.accent).environment(\.skin,skin).fontDesign(skin.design)
             .preferredColorScheme(preferred)
+            .task(id:phase) {
+                guard phase == .active else { return }
+                while !Task.isCancelled {
+                    await HistorySync.shared.automatic(r)
+                    do { try await Task.sleep(for:.seconds(120)) } catch { return }
+                }
+            }
             .onChange(of:page) { old, new in
                 if new == .playing && old != .playing { last = old }
             }
@@ -148,18 +156,30 @@ private struct Start: View {
     }
 
     private var showcase: some View {
-        let collection = r.db.tracks.isEmpty ? Track.demos : Array(r.db.tracks.prefix(3))
+        // El abanico de ejemplo solo pertenece a la bienvenida. Si la cola
+        // ya ha arrancado, conservar los huecos sin vecino en cada extremo.
+        let selection: [Track?]
+        if let current = r.current, r.station == nil {
+            selection = [current, r.neighbor(-1), r.neighbor(1)]
+        } else if let station = r.station {
+            selection = [station.item]
+        } else {
+            let tracks = r.db.tracks.isEmpty ? Track.demos : Array(r.db.tracks.prefix(3))
+            selection = tracks.map { Optional($0) }
+        }
         return Color.clear.aspectRatio(1.11,contentMode:.fit).overlay {
             GeometryReader { geo in
                 let s = geo.size.height * 0.79
                 ZStack {
-                    ForEach(Array(collection.indices),id:\.self) { i in
-                        let step: CGFloat = i == 0 ? 0 : i == 1 ? -1 : 1
-                        NeighborArt(song:collection[i])
-                            .frame(width:s,height:s)
-                            .rotationEffect(.degrees(Double(step)*10))
-                            .offset(x:step*s*0.164,y:abs(step)*s*0.044)
-                            .zIndex(-Double(i))
+                    ForEach(Array(selection.indices),id:\.self) { i in
+                        if let song = selection[i], i == 0 || skin.name == "Ondia" {
+                            let step: CGFloat = i == 0 ? 0 : i == 1 ? -1 : 1
+                            NeighborArt(song:song).id(song.id)
+                                .frame(width:s,height:s)
+                                .rotationEffect(.degrees(Double(step)*10))
+                                .offset(x:step*s*0.164,y:abs(step)*s*0.044)
+                                .zIndex(-Double(i))
+                        }
                     }
                 }.frame(width:geo.size.width,height:geo.size.height)
             }

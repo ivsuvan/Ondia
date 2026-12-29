@@ -17,8 +17,9 @@ private struct Motor<Content: View>: View {
             .onChange(of:seconds,initial:true) { old,now in
                 let delta = now-old
                 let smooth = !manual && spinning && !reduce && delta > 0 && delta < 0.6
-                withAnimation(smooth ? .linear(duration:0.2) : nil) { angle = now * degreesPerSecond }
+                withAnimation(smooth ? .linear(duration:min(0.2, delta)) : nil) { angle = now * degreesPerSecond }
             }
+            .onChange(of:degreesPerSecond) { _,speed in angle = seconds * speed }
     }
 }
 
@@ -31,26 +32,27 @@ struct GroovedRecord<Cover: View>: View {
     let diameter: CGFloat
     let cover: Cover
 
-    @State private var contact = false
-    @State private var restore = false
-    @State private var hand = 0.0
-    @State private var angle: Double?
-    @State private var lastMove = Date.distantPast
-    @State private var lastSync = Date.distantPast
-    @State private var rate = 0.0
-    @State private var brake: Task<Void,Never>?
-    @State private var inertia: Task<Void,Never>?
+    @State private var owner = UUID()
+    @State private var session: UInt64?
+    @State private var turnState: VinylTurn?
+    @State private var rejected = false
+    @State private var press: Task<Void,Never>?
     @GestureState private var tracking = false
 
-    private var seconds: Double { live ? (contact ? hand : clock.second) : 0 }
+    private var period: Double { VinylTurn.seconds(r.settings.platterSpeed) }
+    private var contact: Bool { session != nil }
+    private var seconds: Double { live ? turnState?.position ?? clock.second : 0 }
     private var progress: Double { clock.duration > 0 ? min(1,max(0,seconds/clock.duration)) : 0 }
     private var d: CGFloat { max(0,diameter) }
-    private var ready: Bool {
-        live && r.current?.id == track && clock.duration > 0 && !r.loading && r.voice == nil && r.blend.fraction >= 1
+    private var visible: Bool {
+        live && r.current?.id == track && phase == .active && !r.loading && r.playing
     }
-    private var label: String {
-        if rate == 0 { return "FRENO" }
-        return "\(rate < 0 ? "−" : "")\(Int(abs(rate)*100/3)) rpm"
+    private var ready: Bool {
+        visible && clock.duration > 0 && r.voice == nil && r.blend.fraction >= 1
+    }
+    private func label(_ rate: Double) -> String {
+        let rpm = Int((abs(rate)*60/period).rounded())
+        return rpm == 0 ? "FRENO" : "\(rate < 0 ? "−" : "")\(rpm) rpm"
     }
 
     var body: some View {
@@ -61,12 +63,12 @@ struct GroovedRecord<Cover: View>: View {
                     .accessibilityElement(children:.ignore)
                     .accessibilityLabel("Plato de vinilo")
                     .accessibilityValue(seconds.clock)
-                    .accessibilityHint("Desliza hacia arriba o abajo para avanzar o retroceder una vuelta.")
+                    .accessibilityHint("Durante la reproducción desliza hacia arriba o abajo para avanzar o retroceder una vuelta.")
                     .accessibilityAdjustableAction { direction in
                         guard ready else { return }
                         switch direction {
-                        case .increment: r.seek(clock.second+1.8)
-                        case .decrement: r.seek(clock.second-1.8)
+                        case .increment: r.seek(clock.second+period)
+                        case .decrement: r.seek(clock.second-period)
                         @unknown default: break
                         }
                     }
@@ -74,18 +76,37 @@ struct GroovedRecord<Cover: View>: View {
                 platter.accessibilityHidden(true)
             }
             tonearm.allowsHitTesting(false).accessibilityHidden(true)
-            if contact {
-                Text(label).font(.system(size:d*0.042,weight:.bold,design:.monospaced))
+            if let state = turnState {
+                TimelineView(.periodic(from:.now,by:0.05)) { tick in
+                    Text(label(state.rate(at:tick.date.timeIntervalSinceReferenceDate)))
+                }.font(.system(size:d*0.042,weight:.bold,design:.monospaced))
                     .foregroundStyle(Color(ink:0xffc48b)).padding(.horizontal,d*0.035).padding(.vertical,d*0.012)
                     .background(Color(ink:0x151515),in:Capsule()).offset(y:0.32*d)
                     .allowsHitTesting(false).accessibilityHidden(true)
             }
         }
         .frame(width:d,height:d)
-        .onChange(of:tracking) { _,touching in if !touching { release(glide:false) } }
-        .onChange(of:phase) { _,state in if state != .active { release(glide:false); resetGlide() } }
-        .onChange(of:ready) { _,now in if !now { release(glide:false); resetGlide() } }
-        .onDisappear { release(glide:false); resetGlide() }
+        .onChange(of:visible,initial:true) { _,shown in
+            if shown { r.deck.showPlatter(owner,track:track) }
+            else { release(cancelled:true); r.deck.hidePlatter(owner) }
+        }
+        .onChange(of:tracking) { _,touching in if !touching { release(cancelled:true) } }
+        .onChange(of:ready) { _,now in if !now { release(cancelled:true) } }
+        .onChange(of:period) { _,_ in release(cancelled:true) }
+        .onDisappear { release(cancelled:true); r.deck.hidePlatter(owner) }
+        .task(id:session) {
+            guard let token = session else { return }
+            // Un dedo inmóvil sigue sujetando el disco. Una tarea cancelada
+            // deja caducar el gesto incluso si se perdió el final del toque.
+            while !Task.isCancelled {
+                do { try await Task.sleep(nanoseconds:400_000_000) } catch { return }
+                guard token == session, let state = turnState else { return }
+                guard tracking, ready, r.deck.movePlatter(owner,session:token,to:state.position) else {
+                    release(cancelled:true)
+                    return
+                }
+            }
+        }
     }
 
     private var platter: some View {
@@ -101,7 +122,7 @@ struct GroovedRecord<Cover: View>: View {
                 c.stroke(Path(ellipseIn:outer),with:.color(.white.opacity(0.38)),lineWidth:0.8)
             }
             Circle().fill(.black.opacity(0.64)).frame(width:d*0.444)
-            Motor(seconds:seconds,degreesPerSecond:200,spinning:r.playing && live,manual:contact,
+            Motor(seconds:seconds,degreesPerSecond:360/period,spinning:r.playing && live,manual:contact,
                   content:cover.frame(width:d*0.417,height:d*0.417).clipShape(Circle()))
             Circle().strokeBorder(.white.opacity(0.43),lineWidth:0.75).frame(width:d*0.417)
             Circle().fill(Color(ink:0x121212)).frame(width:d*0.047)
@@ -148,87 +169,61 @@ struct GroovedRecord<Cover: View>: View {
         DragGesture(minimumDistance:0,coordinateSpace:.local)
             .updating($tracking) { _,state,_ in state = true }
             .onChanged { value in
-                let center = d*0.455
-                let dx = Double(value.location.x-center), dy = Double(value.location.y-center)
-                guard ready, center > 0 else { return }
+                let radius = d*0.455
+                guard ready, radius > 0, !rejected else { return }
+                let sx = value.startLocation.x-radius, sy = value.startLocation.y-radius
+                let start = hypot(sx,sy)
+                guard start > radius*0.28 else { return }
+                let time = value.time.timeIntervalSinceReferenceDate
                 if !contact {
-                    let start = value.startLocation
-                    guard hypot(start.x-center,start.y-center) > center*0.28 else { return }
-                    resetGlide()
-                    contact = true
-                    restore = r.playing
-                    hand = clock.second
-                    lastMove = value.time
-                    lastSync = .distantPast
-                    if restore { r.deck.pause() }
+                    // Toque breve y barrido radial quedan libres. Capturamos
+                    // al girar el borde o al mantener el dedo durante 145 ms.
+                    let dx = value.translation.width, dy = value.translation.height
+                    let length = hypot(dx,dy)
+                    let angle = atan2(Double(sy),Double(sx))
+                    if length < 5 {
+                        if press == nil {
+                            press = Task { @MainActor in
+                                do { try await Task.sleep(nanoseconds:145_000_000) } catch { return }
+                                guard tracking, ready, !rejected else { return }
+                                begin(angle:angle,time:Date.timeIntervalSinceReferenceDate)
+                            }
+                        }
+                        return
+                    }
+                    press?.cancel()
+                    press = nil
+                    guard abs(dx*sy-dy*sx) >= 0.62*length*start else { rejected = true; return }
+                    begin(angle:angle,time:time-1.0/60)
                 }
-                guard hypot(dx,dy) > Double(center)*0.12 else {
-                    angle = nil
-                    return
+                guard let session, var state = turnState else { return }
+                let dx = value.location.x-radius, dy = value.location.y-radius
+                let angle = hypot(dx,dy) > radius*0.12 ? atan2(Double(dy),Double(dx)) : nil
+                state.move(angle:angle,at:time)
+                turnState = state
+                if !r.deck.movePlatter(owner,session:session,to:state.position) {
+                    release(cancelled:true)
+                    rejected = true
                 }
-                let current = atan2(dy,dx)
-                if let previous = angle {
-                    let delta = atan2(sin(current-previous),cos(current-previous))
-                    let interval = min(0.12,max(0.005,value.time.timeIntervalSince(lastMove)))
-                    let instant = min(5,max(-5,delta*1.8/(2*Double.pi*interval)))
-                    rate = instant*rate < 0 ? instant : 0.38*rate + 0.62*instant
-                    hand = min(max(0,clock.duration-0.05),max(0, hand+delta*1.8/(2*Double.pi)))
-                    updateAudio(at:value.time)
-                }
-                angle = current
-                lastMove = value.time
-            }.onEnded { _ in release(glide:true) }
-    }
-
-    private func updateAudio(at time: Date) {
-        // Durante el arrastre no se reprograma el motor en cada píxel.
-        if time.timeIntervalSince(lastSync) >= 0.055 {
-            if !r.playing || rate < 0 || abs(clock.second-hand) > 0.20 { r.seek(hand) }
-            if restore {
-                r.deck.scrubRate(min(2,max(0.25,abs(rate)/max(0.7,r.settings.speed))))
-                if !r.playing { r.deck.resume() }
             }
-            lastSync = time
-        }
-        brake?.cancel()
-        brake = Task { @MainActor in
-            do { try await Task.sleep(nanoseconds:95_000_000) } catch { return }
-            guard contact, ready else { return }
-            rate = 0
-            if restore && r.playing { r.deck.pause() }
-        }
+            .onEnded { v in release(cancelled:false,at:v.time.timeIntervalSinceReferenceDate) }
     }
 
-    private func resetGlide() {
-        guard inertia != nil else { return }
-        inertia?.cancel()
-        inertia = nil
-        r.deck.scrubRate(nil)
+    private func begin(angle: Double,time: Double) {
+        guard !contact, let hold = r.deck.holdPlatter(owner,track:track) else { rejected = true; return }
+        session = hold.session
+        turnState = VinylTurn(origin:hold.origin,duration:clock.duration,period:period,angle:angle,time:time)
     }
 
-    private func release(glide: Bool) {
-        guard contact else { return }
-        contact = false
-        brake?.cancel()
-        brake = nil
-        let moved = angle != nil && lastSync != .distantPast
-        angle = nil
-        let boost = min(2,rate/max(0.7,r.settings.speed))
-        rate = 0
-        if moved && ready { r.seek(hand) }
-        r.deck.scrubRate(nil)
-        guard ready, phase == .active else { return }
-        if restore && !r.playing { r.deck.resume() }
-        guard glide, restore, boost > 1.05 else { return }
-        inertia = Task { @MainActor in
-            defer { if !Task.isCancelled { resetGlide() } }
-            for step in 0..<18 {
-                guard r.playing, ready, !Task.isCancelled else { return }
-                let amount = 1 - Double(step)/18
-                r.deck.scrubRate(1+(boost-1)*amount*amount)
-                do { try await Task.sleep(nanoseconds:38_000_000) } catch { return }
-            }
-        }
+    private func release(cancelled: Bool,at time: Double = 0) {
+        press?.cancel()
+        press = nil
+        rejected = false
+        guard let token = session else { return }
+        let velocity = cancelled ? 0 : turnState?.rate(at:time) ?? 0
+        session = nil
+        turnState = nil
+        r.deck.releasePlatter(owner,session:token,velocity:velocity,cancelled:cancelled)
     }
 }
 

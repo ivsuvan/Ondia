@@ -91,6 +91,17 @@ import Foundation
             await wait { r.deck.next?.id == songs[2].id && r.db.queue == ["d1", "d3", "d2"] },
             "reordenar invalida la precarga anterior")
         check(r.neighbor(-1) == nil && r.neighbor(1) == songs[2] && r.neighbor(2) == songs[1], "fundas de la cola reordenada")
+        r.settings.loop = 1
+        check(r.neighbor(-1) == songs[1], "repetir cola deja la última portada a la izquierda")
+        r.settings.loop = 0
+        check(await wait { r.deck.next?.id == songs[2].id }, "se recupera la precarga al salir de repetir cola")
+        let before = r.history
+        r.deck.scratching = true
+        r.deck.onNeedle?(30,true)
+        r.tick(31,200)
+        check(r.meter.second == 30 && r.history == before, "la aguja manda sin inflar estadísticas")
+        r.deck.scratching = false
+        r.deck.onNeedle?(0,false)
         r.deck.blend = 0.04
         r.deck.transition()
         check(
@@ -162,7 +173,12 @@ import Foundation
         library.queue = ["d2", "d1"]
         library.second = 22
         library.favorites = ["d3"]
+        var past = Listen(track:"d2",title:"Dos",artist:"Artista",genre:"Pop",seconds:29)
+        loaded.mergeHistory([past,past])
+        past.seconds = 8
+        loaded.mergeHistory([past])
         try loaded.restore(library, keys: ["server": "fixture"])
+        check(loaded.history.filter { $0.id == past.id }.map(\.seconds) == [29], "restaurar sin borrar ni duplicar escuchas")
         check(
             loaded.current?.id == "d2" && loaded.password == "fixture" && loaded.meter.second == 22
                 && loaded.db.favorites.contains("d3"), "importar copia preserva canciones y repone ajustes")
@@ -197,7 +213,8 @@ import Foundation
         check(loaded.db.queue == ["new","d1","d1"] && loaded.db.index == 2 && loaded.meter.second == 18.5, "recuperar orden y posición de la cola completa")
         check(loaded.db.shelves.first?.ids == ["new","d1"] && loaded.db.favorites == ["new"], "reasociar favoritos y listas sin repetirlos")
         Store.writer.sync {}
-        let expected = 31 + 5 + 8 // Reproducción y copias, vista previa, almacenamiento.
+        check(loaded.neighbor(-1)?.id == "d1" && loaded.neighbor(1) == nil, "dos apariciones del mismo tema conservan sus posiciones")
+        let expected = 36 + 5 + 8 // Reproducción y copias, vista previa, almacenamiento.
         print("Pruebas", checks, "de", expected, "· Fallos", fails)
         if fails > 0 || checks != expected { exit(1) }
     }

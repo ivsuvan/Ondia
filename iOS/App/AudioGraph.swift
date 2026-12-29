@@ -11,6 +11,8 @@ final class AudioGraph {
     let a = AudioChannel()
     let b = AudioChannel()
     let voice = AudioChannel()
+    let scratch = AudioScratch()
+    private let scratchEQ = AVAudioUnitEQ(numberOfBands: 5)
 
     init() {
         let bus = AVAudioMixerNode()
@@ -22,6 +24,14 @@ final class AudioGraph {
         engine.attach(limiter)
         engine.connect(bus, to: limiter, format: format)
         engine.connect(limiter, to: engine.mainMixerNode, format: format)
+        // La aguja ya produce el cambio de tono. Evita la latencia de
+        // TimePitch pero conserva EQ, ganancia, limitador y salida común.
+        let mono = AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 1)!
+        let source = vinylNode(format: mono, render: scratch.render)
+        engine.attach(source)
+        engine.attach(scratchEQ)
+        engine.connect(scratchEQ, to: bus, format: mono)
+        engine.connect(source, to: scratchEQ, format: mono)
         for channel in [a, b, voice] {
             engine.attach(channel.player)
             engine.attach(channel.eq)
@@ -35,6 +45,10 @@ final class AudioGraph {
             }
         }
         for band in voice.eq.bands { band.bypass = true }
+    }
+
+    func prepareScratch(_ settings: Settings, channel: AudioChannel) {
+        channel.equalize(settings, using: scratchEQ)
     }
 
     func activate() throws {
@@ -51,6 +65,7 @@ final class AudioGraph {
     }
 
     func stop() {
+        scratch.clear()
         for channel in [a, b, voice] { channel.clear() }
         engine.stop()
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
@@ -208,7 +223,8 @@ final class AudioChannel {
         lastRate = value
     }
 
-    func equalize(_ settings: Settings) {
+    func equalize(_ settings: Settings, using target: AVAudioUnitEQ? = nil) {
+        let eq = target ?? self.eq
         let frequencies: [Float] = [60, 230, 910, 3_600, 12_000]
         for (index, band) in eq.bands.enumerated() {
             let db = index < settings.eq.count ? settings.eq[index] : 0

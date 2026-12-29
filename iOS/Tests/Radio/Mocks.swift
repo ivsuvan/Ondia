@@ -91,7 +91,8 @@ enum Vault {
     }
     func silence() { onVoice?(nil) }
     func configure(_ value: Settings) {}
-    func scrubRate(_ multiplier: Double?) {}
+    var onNeedle: ((Double, Bool) -> Void)?
+    var scratching = false
 }
 
 // Las pruebas de Radio usan los nombres de las demos con archivos vacíos.

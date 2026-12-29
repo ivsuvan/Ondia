@@ -2,8 +2,26 @@ import Foundation
 
 @main
 struct EngineTests {
+    static func checkScratch() {
+        var mailbox: UInt64 = 0
+        ondia_atomic_store(&mailbox, UInt64.max)
+        precondition(ondia_atomic_load(&mailbox) == UInt64.max)
+        var needle = OndiaNeedle(cursorMS: 33_500, speed: 0, amplitude: 0)
+        let clip = [Float](repeating: 0.5, count: 44_100)
+        var out = [Float](repeating: -1, count: 512)
+        clip.withUnsafeBufferPointer { pcm in
+            out.withUnsafeMutableBufferPointer { buffer in
+                precondition(ondia_ios_scratch(&needle, pcm.baseAddress, pcm.count, 44_100,
+                                               33_000, 33_850, 0.5, buffer.baseAddress, buffer.count))
+            }
+        }
+        precondition(needle.cursorMS > 33_500 && needle.speed > 0 && needle.amplitude > 0)
+        precondition(out.allSatisfy { $0 > 0 && $0 <= 0.25 })
+    }
+
     static func main() {
         precondition(RustEngine.abi == 200)
+        checkScratch()
         precondition(RustEngine.analyze([], sampleRate: -1).bpm == 0)
         precondition(RustEngine.gain([0.01], peak: 0.4) == 2)
         precondition(RustEngine.gain([], peak: 0.4) == 0)

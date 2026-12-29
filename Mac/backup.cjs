@@ -1,6 +1,7 @@
 'use strict';
 // V1 de Ondia compartido con Android e iOS. Este módulo solo se carga en el proceso
 // principal. Nunca se copian rutas locales ni se importan objetos sin filtrar.
+const history=require('./history.cjs');
 const src=require('./sources.cjs');
 const studio=require('./voice-studio.cjs');
 const {validateSoul}=require('./speech.cjs');
@@ -101,10 +102,11 @@ function songTags(input,remap=id){
   }
   return tags;
 }
-function capture({state:s,catalog,keys,lyrics,windowSize}){
+function capture({state:s,catalog,keys,lyrics,windowSize,listening}){
   const safe=credentials(keys);
   for(const name of ['subsonic','remote'])if(safe[name])delete safe[name].scope;
   const native=nativeState(s,id);
+  if(listening)native.listeningV1=history.visits(listening);
   if(lyrics)native.lyrics=lyricsOptions(lyrics);
   if(windowSize)native.window=dimensions(windowSize);
   return {format:'ondia',version:1,platform:'mac',createdAt:Date.now(),keys:safe,
@@ -249,7 +251,7 @@ function prepare(data,{catalog,state,keys}){
   integer(data.createdAt,8640000000000000);
   const added=credentials(record(data.keys)),allKeys={...keys,...added};
   const mac=data.platform==='mac',android=data.platform==='android';
-  const {tracks,pending,remap}=matchTracks(array(data.tracks),added,catalog,!mac);
+  const {tracks,pending,remap,mapped}=matchTracks(array(data.tracks),added,catalog,!mac);
   const q=record(data.queue),shelves=record(data.shelves),native=mac?record(data.native):{};
   const queue=array(q.ids).map(remap),index=integer(q.index,Math.max(0,queue.length-1));
   const options=preferences(record(data.options),allKeys,remap);
@@ -269,6 +271,7 @@ function prepare(data,{catalog,state,keys}){
   check(typeof q.shuffle==='boolean'&&new Set(next.lists.map(l=>l.id)).size===next.lists.length);
   preserveQueue(next,pending);
   const plan={state:next,added,tracks,pending,createdAt:data.createdAt,platform:data.platform};
+  plan.listening=history.localize(history.fromBackup(data).map(row=>({...row,id:mapped.get(row.id)||row.id})),tracks);
   if(native.lyrics)plan.lyrics=lyricsOptions(native.lyrics,remap);
   if(android&&(data.native?.lyrics||data.native?.['lyrics-sync'])){
     plan.lyrics=lyricsOptions({size:30,...data.native.lyrics,mode:data.native['lyrics-sync']?.mode||'all'},remap);
@@ -291,6 +294,7 @@ function describe(plan){
     count(s.favs.length,'favorito')+' · '+count(s.lists.length,'lista')+' · '+s.queue.length+' en cola · '+count(providers,'clave')+' de API',
     ...hosts,plan.pending.length===1?'1 canción local pendiente de vincular.':
       plan.pending.length?plan.pending.length+' canciones locales pendientes de vincular.':'',
+    plan.listening.length?'Se combinarán '+plan.listening.length+' registros con tu historial de escucha.':'Se conserva tu historial de escucha.',
     'Reemplazará los ajustes compatibles, las listas, los favoritos y la cola. Solo se actualizarán las claves y conexiones incluidas. Ondia volverá a cargar el reproductor.',
     'Importa únicamente copias de confianza. El DJ puede usar servicios de pago.'].filter(Boolean).join('\n');
 }

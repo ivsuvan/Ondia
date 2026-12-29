@@ -2,7 +2,11 @@
 
 Ondia convierte tu colección de música en una emisora de radio. Elige un disco, deja que el DJ monte una tanda o prepara varias horas de música para un viaje. Puedes escuchar tus archivos sin una cuenta de Ondia ni una clave de IA.
 
-## Descargas
+## En desarrollo
+
+Android 2.4.4, Mac 2.5 e iOS 2.5 beta 2 muestran las portadas contiguas de la cola en el diseño de serie. Surco para iOS usa el motor de scratch de Android. Mac incorpora la recuperación del historial y puede [sincronizar escuchas con iPhone y iPad](docs/copias.md) mediante una carpeta cifrada opcional.
+
+## Descargas publicadas
 
 | Plataforma | Descarga | Requisitos |
 |---|---|---|
@@ -13,7 +17,7 @@ Ondia convierte tu colección de música en una emisora de radio. Elige un disco
 
 [Notas de la versión](https://github.com/ivsuvan/Ondia/releases/tag/v2.4.3) · [Sumas SHA-256](https://github.com/ivsuvan/Ondia/releases/download/v2.4.3/SHA256SUMS.txt) · [Versiones anteriores](https://github.com/ivsuvan/Ondia/releases)
 
-## Qué hay de nuevo
+## Cambios de la última publicación
 
 En **Android**, abre **Biblioteca → Estadísticas → Wrapped**. Cada una de las cinco historias reproduce ocho segundos de tu música. Verás el título y el artista bajo la tarjeta. Los fragmentos quedan fuera de las estadísticas y puedes compartir la imagen sin el audio. Para conservar tus escuchas, instala el APK sobre la versión anterior. [Guía de Android](Ondia/README.md).
 

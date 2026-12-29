@@ -8,6 +8,11 @@ const src=require('./sources.cjs'),speech=require('./speech.cjs');
 const writerDesk=require('./writer.cjs').createWriter();
 const studioVoice=require('./voice-studio.cjs');
 const backup=require('./backup.cjs'),backupFiles=require('./backup-files.cjs');
+let listening;
+function historyService(){
+  if(!listening)throw Error('No se pudo abrir la base de escuchas. Se conserva el historial en disco. Revisa los permisos y el espacio disponible.');
+  return listening;
+}
 app.setName('Ondia');
 if (!app.isPackaged && process.env.ONDIA_TEST_DIR) app.setPath('userData',process.env.ONDIA_TEST_DIR);
 const home=app.getPath('userData');
@@ -228,7 +233,7 @@ async function transferBackup(exporting,password){
        defaultPath:'Ondia-'+new Date().toISOString().slice(0,10)+'.ondia',filters});
      if(out.canceled||!out.filePath)return false;
      const [width,height]=win.getSize();
-     const data=backup.capture({catalog,keys,state:{...state,...position},lyrics:await ls.preferences(),windowSize:{width,height}});
+     const data=backup.capture({catalog,keys,listening:historyService().store.all(),state:{...state,...position},lyrics:await ls.preferences(),windowSize:{width,height}});
      await backupFiles.writeFile(out.filePath,data,password);
      return true;
    }
@@ -257,7 +262,8 @@ async function transferBackup(exporting,password){
    const applied=await backup.seal(plan,{catalog:local,vault,encrypt});
    if(closing)return false;
    persist();
-   backupFiles.commit(home,applied);
+   if(plan.listening.length)historyService().store.merge(plan.listening,{beforeCommit:()=>backupFiles.commit(home,applied)});
+   else backupFiles.commit(home,applied);
    // No admitir los últimos eventos de guardado de la página anterior.
    reloading=true;loaded=false;
    state=applied.state;catalog=applied.catalog;vault=applied.vault;position={};playState={};
@@ -283,6 +289,7 @@ async function control(action,p){
  if(backupBusy&&['scan','remove','studioSave','key','lyricMode','lyricPrefs'].includes(action))
    throw Error('Espera a que termine la copia.');
 
+ if(action.startsWith('history'))return historyService().handle(action,p);
  if(action.startsWith('lab'))return studio.handle(action,p);
  if(action.startsWith('lyric'))return ls.handle(action,p);
  if(action.startsWith('model'))return models.handle(action,p);
@@ -316,7 +323,7 @@ async function control(action,p){
     for(const host of ['all','de1','fi1']){
       try{
         const result=await fetch('https://'+host+'.api.radio-browser.info/json/stations/search?'+filter+'&hidebroken=true&order=clickcount&reverse=true&limit=80',
-           {headers:{'User-Agent':'Ondia/2.4.1 macOS',Accept:'application/json'},signal:AbortSignal.timeout(6000)});
+           {headers:{'User-Agent':'Ondia/2.5.0 macOS',Accept:'application/json'},signal:AbortSignal.timeout(6000)});
         if(!result.ok)continue;
         const stations=await result.json();
         if(!Array.isArray(stations))continue;
@@ -374,6 +381,16 @@ ipcMain.handle('call',async(e,a,p={})=>{
   return {data:await control(a,p)}
  }catch(e){return {error:safeError(e)}}
 });
+ipcMain.on('history-final',(e,rows)=>{
+ let ok=false;
+ try{
+  if(e.sender===win?.webContents&&e.senderFrame?.url.startsWith('ondia://desk/')){
+   historyService().store.merge(rows,{live:true});
+   ok=true;
+  }
+ }catch{}
+ e.returnValue=ok;
+});
 ipcMain.on('drop',(e,f)=>{if(e.sender===win?.webContents&&Array.isArray(f)&&f.length)receive(f)});
 function showMain(){if(win&&!win.isDestroyed()){if(win.isMinimized())win.restore();win.show();win.focus()}}
 function setTray(show){
@@ -415,6 +432,8 @@ else{
  app.on('second-instance',showMain);
  app.on('before-quit',()=>writerDesk.cancel());
  app.on('activate',showMain);
+ app.on('before-quit',()=>listening?.sync.stop());
+ app.on('will-quit',()=>{try{listening?.store.close()}catch{}});
  app.on('window-all-closed',()=>{if(process.platform!=='darwin')app.quit()});
  app.on('before-quit',()=>{closing=true;cast.close();persist();libraryBusy?.abort();for(const c of renders.values())c.abort();ls?.close();models?.close();studio.close();src.close?.()});
  app.on('web-contents-created',(_,wc)=>{wc.setWindowOpenHandler(()=>({action:'deny'}));wc.on('will-navigate',e=>e.preventDefault());wc.on('will-attach-webview',e=>e.preventDefault())});
@@ -429,6 +448,11 @@ else{
   models=require('./models.cjs').createModels({dir:join(home,'voluntary-models'),emit});
   ls=openLyrics();
   refresh();
+  try{
+    listening=await require('./history-actions.cjs').createHistory({home,window:()=>win,tracks:()=>[...map.values()],
+      encrypt,decrypt:async secret=>JSON.parse((await safeStorage.decryptStringAsync(Buffer.from(secret,'base64'))).result),
+      notify:message=>emit('note',message)});
+  }catch{ /* La radio sigue funcionando y Estadísticas muestra el error. */ }
   const bounds=read('window.json',{width:1300,height:850});
   win=new BrowserWindow({title:'Ondia',width:bounds.width,height:bounds.height,minWidth:920,minHeight:654,show:false,titleBarStyle:'hiddenInset',trafficLightPosition:{x:19,y:21},backgroundColor:'#141416',webPreferences:prefs});
   win.webContents.on('render-process-gone',cast.close);

@@ -7,12 +7,23 @@
 | Contenido | Al restaurar |
 |---|---|
 | Favoritos, listas y cola | Se conserva el orden. Las referencias locales se vuelven a enlazar con archivos del destino. Si en Mac faltan canciones, puede aparecer «Cola restaurada» para recuperar el orden. |
+| Estadísticas | Mac 2.5 e iOS 2.5 beta 2 combinan las escuchas de copias compatibles de Mac, Android e iOS. Android 2.4.4 recupera las escuchas de sus propias copias. |
 | Archivos locales | La copia lleva referencias y metadatos. Vuelve a añadir la carpeta o los archivos originales. Las coincidencias ambiguas quedan pendientes. |
 | Servidores | La dirección, el puerto y las credenciales se interpretan juntos. Se reconstruyen las rutas de escucha a partir del servidor. iOS requiere HTTPS. |
 | Voces, guion y reproducción | Se trasladan las preferencias y las claves compatibles. Los ajustes propios de cada plataforma quedan en su bloque nativo. Cuando una opción no existe en el destino se usa un equivalente o el valor local. |
 | Descargas, cachés y binarios | Se quedan en el dispositivo original. Los viajes se preparan de nuevo y los modelos se instalan en el nuevo dispositivo si están disponibles. |
 
 Verifica en el resumen los servidores antes de aceptar. Conserva la contraseña en tu gestor de claves y nunca envíes un archivo real como caso de prueba. En iOS hay que volver a autorizar expresamente la IA externa tras la restauración.
+
+## Sincronización opcional de escuchas
+
+En Mac 2.5 abre **Estadísticas → Sincronizar y recuperar**. En iOS 2.5 beta 2 abre **Biblioteca → Estadísticas → Sincronizar escuchas**. Usa una carpeta privada dedicada en iCloud Drive y la misma contraseña de ocho caracteres o más en los dos. Con la sincronización desactivada, el historial sigue siendo local. No hace falta una cuenta de Ondia.
+
+Cada instalación guarda su propio archivo cifrado `Ondia-listening-….ondia`. Incluye los identificadores de escucha y de tema, fecha, duración, título, artista y género. Las claves de servicios, la música, las listas y las preferencias quedan fuera. Cuando dos archivos contienen la misma escucha, se conserva la duración mayor. Cada reproducción distinta recibe su propio identificador.
+
+Los dispositivos comprueban la carpeta al abrir y cada dos minutos mientras la app está activa. Puedes usar **Sincronizar ahora** para adelantar la comprobación. El tiempo de llegada depende del proveedor. Si aparece un error, descarga los archivos pendientes, comprueba los permisos y verifica la contraseña. No borres los originales. Se admiten hasta 32 archivos de 32 MiB cada uno con 128 MiB por carpeta y 150.000 escuchas combinadas.
+
+Desconectar conserva tanto el historial local como las copias externas. En Mac también se puede elegir **Abrir una copia** para combinar solo las escuchas de un archivo sin restaurar los ajustes. Las copias antiguas de Mac anteriores a la versión 2.5 no incluían estadísticas.
 
 ## Contrato de intercambio
 

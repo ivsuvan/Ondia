@@ -1079,7 +1079,7 @@ function preferences(){
  ])}
  <div id="prefNone" class="empty" hidden>Prueba con «voz», «BPM» o «letras».<button data-a="resetFind" class="under">Borrar búsqueda</button></div>
  </div>
- <button data-a="about" class="under ondiaAbout">Ondia 2.4.3 · Acerca de la app</button></div>`;
+ <button data-a="about" class="under ondiaAbout">Ondia 2.4.4 · Acerca de la app</button></div>`;
 }
 const prefHints={
  universal:'otras apps reproductor externo música sesión multimedia acceso notificaciones spotify apple music youtube yt music',
@@ -2233,7 +2233,7 @@ function sources(){
  ${flat('pair','server','Enlazar equipo','primary')}`}
  </section>
  <section class="block"><h3>Cómo empezar</h3>${rowbtn('guide','radio','Preparar la emisora') }${rowbtn('demo','music','Escuchar las tres muestras') }${rowbtn('timer','moon','Temporizador')}</section>
- <div class="empty"><small>Ondia · Versión 2.4.3</small></div></div>`;
+ <div class="empty"><small>Ondia · Versión 2.4.4</small></div></div>`;
 }
 function render(reset=false){
  if(!started||(!track()&&!(state.station&&page==='radio')&&page!=='fm'))return;

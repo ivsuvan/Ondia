@@ -7,6 +7,8 @@ import Foundation
 @MainActor
 final class AudioDeck {
     var onProgress: ((Double, Double) -> Void)?
+    var onNeedle: ((Double, Bool) -> Void)?
+    var scratching: Bool { graph.scratch.hold != nil }
     var onBlend: ((Double?) -> Void)?
     private(set) var blend: Double?
     private func showBlend(_ value: Double?) {
@@ -37,8 +39,11 @@ final class AudioDeck {
     private var planned: RustEngine.Mix?
     private var fading: RustEngine.Mix?
     private var tempoRatio = 1.0
+    private var platter: UUID?
+    private var launch: VinylLaunch?
     private var vinyl: Double?
-    private var speed: Double { min(1.4, max(0.7, settings.speed)) * (vinyl ?? 1) }
+    private var baseSpeed: Double { min(1.4, max(0.7, settings.speed)) }
+    private var speed: Double { baseSpeed * (vinyl ?? 1) }
 
     private var opening: AudioCue?
     private var manual: AudioCue?
@@ -89,6 +94,10 @@ final class AudioDeck {
             current.load(item, file: file, at: position)
             failedStreamAt = nil
             current.equalize(settings)
+            if let hold = graph.scratch.hold {
+                graph.prepareScratch(settings, channel: current)
+                graph.scratch.prepare(item.url, at: hold.origin, touching: true)
+            }
             plan()
             if playing { wake() }
         } catch { onError?(error.localizedDescription) }
@@ -110,6 +119,7 @@ final class AudioDeck {
     func pause() {
         interrupted = false
         playing = false
+        cancelScratch()
         clock?.cancel()
         clock = nil
         graph.pause()
@@ -136,6 +146,7 @@ final class AudioDeck {
 
     func seek(_ seconds: Double) {
         guard current.item != nil, seconds.isFinite else { return }
+        cancelScratch()
         other.clear()
         fading = nil
         showBlend(nil)
@@ -149,6 +160,7 @@ final class AudioDeck {
     }
 
     func speak(_ item: VoiceItem) {
+        cancelScratch()
         cancelSpeech()
         do {
             try graph.activate()
@@ -166,9 +178,14 @@ final class AudioDeck {
     func configure(_ value: Settings) {
         let previous = settings
         settings = value
+        if previous.speed != value.speed || previous.platterSpeed != value.platterSpeed || value.skin != "Surco" {
+            cancelScratch()
+            if value.skin != "Surco" { graph.scratch.clear() }
+        }
         graph.voice.eq.globalGain = Float(min(18, max(-24, value.djDB)))
         graph.a.equalize(value)
         graph.b.equalize(value)
+        if scratching { graph.prepareScratch(value, channel: current) }
         if previous.dj && !value.dj {
             next?.cue?.consume()
             cancelSpeech()
@@ -179,10 +196,85 @@ final class AudioDeck {
         }
     }
 
-    func scrubRate(_ multiplier: Double?) {
-        vinyl = multiplier.map { min(2, max(0.25, $0)) }
-        current.setSpeed(speed * tempoRatio, vinyl: vinyl)
-        if vinyl == nil { plan() }
+    // MARK: - Surco
+
+    func showPlatter(_ owner: UUID, track: String) {
+        guard current.item?.id == track, settings.skin == "Surco" else { return }
+        if platter != owner { cancelScratch() }
+        platter = owner
+        warmPlatter()
+    }
+
+    func hidePlatter(_ owner: UUID) {
+        guard platter == owner else { return }
+        platter = nil
+        cancelScratch()
+        graph.scratch.clear()
+        if playing { wake() }
+    }
+
+    private func warmPlatter() {
+        guard platter != nil, settings.skin == "Surco", playing, current.started, !scratching,
+              fading == nil, speaking == nil, let item = current.item, item.url.isFileURL else { return }
+        graph.scratch.prepare(item.url, at: current.position)
+    }
+
+    func holdPlatter(_ owner: UUID, track: String) -> AudioScratch.Hold? {
+        guard owner == platter, settings.skin == "Surco", let item = current.item, item.id == track,
+              playing, current.started, !current.finished, current.duration > 0, !scratching,
+              fading == nil, speaking == nil, manual == nil, opening == nil else { return nil }
+        resetLaunch()
+        current.pause()
+        let origin = current.position
+        tempoRatio = 1
+        planned = nil
+        graph.prepareScratch(settings, channel: current)
+        graph.scratch.prepare(item.url, at: origin, touching: true)
+        let held = graph.scratch.begin(at: origin, now: ProcessInfo.processInfo.systemUptime)
+        onNeedle?(origin, true)
+        guard scratching else { return nil }
+        wake()
+        return held
+    }
+
+    func movePlatter(_ owner: UUID, session: UInt64, to seconds: Double) -> Bool {
+        guard owner == platter,
+              graph.scratch.move(session: session, to: seconds, now: ProcessInfo.processInfo.systemUptime),
+              let point = graph.scratch.hold?.position else { return false }
+        onNeedle?(point, true)
+        return scratching
+    }
+
+    func releasePlatter(_ owner: UUID, session: UInt64, velocity: Double, cancelled: Bool) {
+        guard owner == platter, session == graph.scratch.hold?.session else { return }
+        finishScratch(velocity: velocity, cancelled: cancelled)
+        if playing { wake() }
+    }
+
+    private func finishScratch(velocity: Double, cancelled: Bool) {
+        guard let held = graph.scratch.end() else { return }
+        let target = cancelled ? held.origin : min(held.position, current.end)
+        if target != held.origin { current.seek(target) }
+        if playing && !cancelled {
+            launch = VinylLaunch(base: baseSpeed, velocity: velocity, now: ProcessInfo.processInfo.systemUptime)
+            vinyl = launch?.multiplier(at: ProcessInfo.processInfo.systemUptime)
+        }
+        if launch == nil { plan() }
+        lastProgress = 0
+        onNeedle?(target, false)
+    }
+
+    private func resetLaunch() {
+        guard launch != nil else { return }
+        launch = nil
+        vinyl = nil
+        current.setSpeed(speed * tempoRatio, vinyl: nil)
+        plan()
+    }
+
+    private func cancelScratch() {
+        if scratching { finishScratch(velocity: 0, cancelled: true) }
+        resetLaunch()
     }
 
     private func open(_ url: URL) throws -> AVAudioFile {
@@ -201,6 +293,8 @@ final class AudioDeck {
         clock = nil
         interrupted = false
         failedStreamAt = nil
+        graph.scratch.clear()
+        launch = nil
         cancelSpeech()
         current.clear()
         other.clear()
@@ -304,6 +398,7 @@ final class AudioDeck {
         fading = ended ? nil : planned
         if fading == nil { current.clear() }
         first.toggle()
+        graph.scratch.clear()
         self.next = nil
         planned = nil
         current.load(next.item, file: next.file, at: 0)
@@ -360,6 +455,18 @@ final class AudioDeck {
         let now = ProcessInfo.processInfo.systemUptime
         let elapsed = min(0.3, now - lastTick)
         lastTick = now
+        if let held = graph.scratch.hold {
+            if now - held.lastTouch < 1.6 {
+                onNeedle?(held.position, true)
+                return 200_000_000
+            }
+            // Una cancelación del gesto sin onEnded no deja la mesa frenada.
+            cancelScratch()
+        }
+        if let launch {
+            vinyl = launch.multiplier(at: now)
+            if vinyl == nil || current.finished { resetLaunch() }
+        }
         if speaking != nil {
             if graph.voice.finished { finishVoice() }
             else { graph.voice.play() }
@@ -400,12 +507,14 @@ final class AudioDeck {
         duck += (target - duck) * min(1, elapsed / (speaking == nil ? 0.23 : 0.075))
         applyMix(elapsed: elapsed)
         if !current.finished { current.play() }
-        if fading == nil { advance(from: current.position) }
+        if fading == nil && launch == nil { advance(from: current.position) }
         guard playing else { return 0 }
-        if now - lastProgress >= 0.2 {
+        if now - lastProgress >= (launch == nil ? 0.2 : 0.035) {
+            warmPlatter()
             onProgress?(current.position, current.duration)
             lastProgress = now
         }
+        if launch != nil { return 20_000_000 }
         if fading != nil || speaking != nil || abs(duck - target) > 0.003 ||
             abs(tempoRatio - 1) > 0.0005 || (planned?.start ?? current.end) - current.position < speed {
             return 16_000_000

@@ -15,3 +15,5 @@ cp iOS/Resources/vocal.bin "$temp/vocal.bin"
 swiftc -warnings-as-errors -import-objc-header iOS/Bridge/Ondia.h \
     iOS/Core/RustEngine.swift iOS/Core/VocalDetector.swift iOS/Tests/EngineSwift.swift "$lib" -o "$temp/check-swift"
 "$temp/check-swift"
+swiftc -swift-version 5 -import-objc-header iOS/Bridge/Ondia.h iOS/Core/Vinyl*.swift iOS/App/AudioScratch.swift iOS/Tests/VinylTests.swift "$lib" -o "$temp/check-vinyl"
+"$temp/check-vinyl"

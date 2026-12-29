@@ -33,7 +33,7 @@ class Probe {
     final JSONObject options=new JSONObject().put("skinId","surco");
     final List<String> queue=Arrays.asList("x","y");
     final Object stream=null,cache=null,sub=null,attrs=null,address=null,token=null;
-    Object deck;
+    Object deck,station;
     Probe store=this,sound=this,view=this,dj=this,cross=this;
     float gainDb=0,volume=1,rate=1,normal=1;
     Runnable restore=()->{};
@@ -67,7 +67,8 @@ class Probe {
         hold();Handler.advance(1800);assert player.playing && !v.held();
         hold();visible=false;v.refresh();assert player.playing && !v.audio.open;
         visible=true;live=true;hold();assert !v.held();
-        live=false;deck=this;hold();assert !v.held();
+        live=false;station=this;hold();assert !v.held() && !v.audio.open;
+        station=null;deck=this;hold();assert !v.held();
         deck=null;hold();wantsPlay=false;v.clear();send("release",1000,1);assert !player.playing;
         wantsPlay=true;player.start();hold();player=new MediaPlayer();send("release",1000,1);assert player.starts==0;
         hold();index=1;v.clear();player=new MediaPlayer();send("release",1000,1);assert player.starts==0;

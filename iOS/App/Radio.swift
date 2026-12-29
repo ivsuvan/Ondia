@@ -49,10 +49,22 @@ import AVFoundation
     var history: [Listen] {
         var rows = db.listens ?? []
         if let run = listening.run {
-            if rows.last?.id == run.id { rows[rows.count-1] = run }
+            if let i = rows.lastIndex(where:{ $0.id == run.id }) {
+                rows[i].seconds = max(rows[i].seconds,run.seconds)
+            }
             else { rows.append(run) }
         }
         return rows
+    }
+    var canSyncHistory: Bool { allowedToSave }
+    func mergeHistory(_ rows: [Listen]) {
+        guard allowedToSave else { return }
+        // La descarga puede coincidir con una escucha activa o un cambio de pista.
+        let local = history
+        let merged = HistoryExchange.merge(local,rows,tracks:db.tracks)
+        guard merged != local else { return }
+        db.listens = merged
+        persist()
     }
     private func finishRun() {
         if listening.run != nil { db.listens = history }
@@ -188,6 +200,7 @@ import AVFoundation
     private var marks = Set<Int>()
     private var lastSave = -1
     private var lastBroadcast = -1
+    private var lastNeedleUpdate: TimeInterval?
     private var reserved: Int?
     private var scanning = Set<String>()
     var travel: Task<Void,Never>?
@@ -230,6 +243,21 @@ import AVFoundation
         meter.duration = current?.duration ?? 0
         deck.configure(settings)
         deck.onProgress = { [weak self] time,length in self?.tick(time,length) }
+        deck.onNeedle = { [weak self] seconds, active in
+            guard let self, self.station == nil, seconds.isFinite else { return }
+            self.meter.second = max(0,seconds)
+            self.listening.anchor(self.meter.second)
+            if let end = self.sleepUntil, Date() >= end {
+                self.sleepUntil = nil
+                self.deck.pause()
+            }
+            let now = ProcessInfo.processInfo.systemUptime
+            if !active || self.lastNeedleUpdate.map({ now - $0 >= 0.5 }) != false {
+                self.lastNeedleUpdate = active && self.deck.scratching ? now : nil
+                self.broadcast()
+            }
+            if !active { self.saveSoon() }
+        }
         deck.onBlend = { [weak self] progress in self?.blend.update(progress) }
         deck.onPlaying = { [weak self] flag in
             guard let self else { return }
@@ -304,7 +332,7 @@ import AVFoundation
     }
 
     func tick(_ second: Double,_ length: Double) {
-        guard second.isFinite, length.isFinite, second < 1e9 else { return }
+        guard !deck.scratching, second.isFinite, length.isFinite, second < 1e9 else { return }
         if playing, station == nil, let song = current { listening.sample(song,position:second) }
         meter.second = max(0,second)
         meter.duration = length > 0 ? length : current?.duration ?? 0
@@ -317,7 +345,7 @@ import AVFoundation
             system.update(station.item,artwork:nil,position:0,duration:0,rate:playing ? 1 : 0)
             return
         }
-        system.update(current,artwork:artwork,position:meter.second,duration:meter.duration,rate:playing ? settings.speed : 0)
+        system.update(current,artwork:artwork,position:meter.second,duration:meter.duration,rate:playing && !deck.scratching ? settings.speed : 0)
     }
     func toggle() {
         #if canImport(AVFoundation)
@@ -341,6 +369,7 @@ import AVFoundation
         test?.cancel()
         test = nil
         testingVoice = false
+        lastNeedleUpdate = nil
         deck.stop()
         reserved = nil
         loading = false
@@ -756,6 +785,7 @@ import AVFoundation
         new.cloudAllowed = false
         new.settings.onlineLyrics = false
         new.reconcileQueue()
+        new.listens = HistoryExchange.merge(history,new.listens ?? [],tracks:new.tracks)
         stop()
         delayedSave?.cancel()
         try Store.replace(new,keys:restored)

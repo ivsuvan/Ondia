@@ -38,6 +38,7 @@ struct SongLayers: View {
     let song: Track
     let drag: Double
     var caption = false
+    var showsNeighbors = false
 
     private var style: Font {
         switch skin.name {
@@ -84,13 +85,13 @@ struct SongLayers: View {
         let blending = previous != nil && drag == 0
         let progress = blending ? 1-blend.fraction : drag
         ZStack {
-            if drag != 0, let preview = r.neighbor(drag < 0 ? 1 : -1) {
+            if drag != 0, !showsNeighbors, let preview = r.neighbor(drag < 0 ? 1 : -1) {
                 Group {
                     if caption { words(preview) }
                     else { NeighborArt(song:preview) }
                 }.modifier(transform(drag + (drag < 0 ? 1 : -1)))
                     .accessibilityHidden(true).allowsHitTesting(false)
-            } else if let last = previous {
+            } else if drag == 0, let last = previous {
                 Group {
                     if caption { words(last) }
                     else { Art(song:last,url:blend.artwork,interactive:false) }
@@ -108,6 +109,61 @@ struct SongLayers: View {
     }
 }
 
+/// Las portadas laterales son las de la cola efectiva, incluido su orden
+/// aleatorio y el salto entre extremos cuando se repite la cola.
+private struct QueueSleeves: View {
+    @EnvironmentObject private var r: Radio
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    @ObservedObject var blend: BlendReadout
+    let song: Track
+    let drag: Double
+    let side: CGFloat
+
+    var body: some View {
+        let previous = r.neighbor(-1), next = r.neighbor(1)
+        let pair = previous != nil || next != nil
+        let size = side * (pair ? 0.785 : 0.96)
+        ZStack {
+            if let previous { sleeve(previous, direction:-1, size:size) }
+            if let next { sleeve(next, direction:1, size:size) }
+            SongLayers(blend:blend,song:song,drag:drag,showsNeighbors:pair && !reduce)
+                .frame(width:size,height:size)
+                .shadow(color:.black.opacity(0.16),radius:side*0.024,y:side*0.013)
+        }
+        .frame(width:side,height:side)
+        .accessibilityElement(children:.ignore)
+        .accessibilityLabel("Portada de \(song.title), de \(song.artist)")
+        .accessibilityActions {
+            if let previous {
+                Button("Anterior, \(previous.title), de \(previous.artist)") { play(-1,previous) }
+            }
+            if let next {
+                Button("Siguiente, \(next.title), de \(next.artist)") { play(1,next) }
+            }
+        }
+    }
+
+    private func play(_ offset: Int,_ target: Track) {
+        guard song.id == r.current?.id, target.id == r.neighbor(offset)?.id,
+              let index = r.neighborIndex(offset) else { return }
+        r.jump(index)
+    }
+
+    private func sleeve(_ track: Track,direction: Double,size: CGFloat) -> some View {
+        let distance = direction + (reduce ? 0 : drag)
+        let focus = max(0,1-abs(distance))
+        // Al mezclar, SongLayers ya dibuja la pista saliente en movimiento.
+        // Esperar al último tramo evita verla duplicada en el lado izquierdo.
+        let reveal = blend.previous == nil || drag != 0 ? 1 : max(0,4*blend.fraction-3)
+        return NeighborArt(song:track).id(track.id)
+            .frame(width:size,height:size)
+            .scaleEffect(0.925 + 0.075 * focus)
+            .offset(x:size*distance)
+            .opacity(reveal * (0.72 + 0.28 * focus) * (reduce ? 1-abs(drag) : 1))
+            .accessibilityHidden(true).allowsHitTesting(false)
+    }
+}
+
 struct Stage: View {
     @EnvironmentObject private var r: Radio
     @Environment(\.skin) private var skin
@@ -119,11 +175,17 @@ struct Stage: View {
     var body: some View {
         GeometryReader { geo in
             let d = min(geo.size.width,geo.size.height)
-            let floating = skin.name == "Ondia" || skin.name == "Brisa"
+            let floating = skin.name == "Brisa"
             let side = d * (floating ? 0.96 : 1)
-            SongLayers(blend:r.blend,song:song,drag:drag)
-                .frame(width:side,height:side)
-                .shadow(color:.black.opacity(floating ? 0.16 : 0),radius:d*0.024,y:d*0.013)
+            Group {
+                if skin.name == "Ondia" {
+                    QueueSleeves(blend:r.blend,song:song,drag:drag,side:d)
+                } else {
+                    SongLayers(blend:r.blend,song:song,drag:drag)
+                        .frame(width:side,height:side)
+                        .shadow(color:.black.opacity(floating ? 0.16 : 0),radius:d*0.024,y:d*0.013)
+                }
+            }
                 .frame(width:d,height:d)
                 .scaleEffect(reduce ? 1 : max(0.62,1-drop/(2*d+1)))
                 .offset(y:reduce ? 0 : drop*0.6)

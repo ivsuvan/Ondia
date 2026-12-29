@@ -1,4 +1,4 @@
-//! ABI síncrona de Ondia para Swift. Tiempos de archivo en segundos.
+//! ABI síncrona de Ondia para Swift. Tiempos en segundos salvo la aguja (ms).
 //! Cada búfer pertenece al llamador durante una sola llamada.
 #![deny(unsafe_op_in_unsafe_fn)]
 
@@ -8,7 +8,12 @@ pub mod audio;
 pub mod beat;
 #[path = "../../src/mix.rs"]
 pub mod mix;
+mod scratch;
+#[path = "../../src/vinyl.rs"]
+mod vinyl;
 mod vocal;
+pub use scratch::ondia_ios_scratch;
+pub use vinyl::Needle as OndiaNeedle;
 
 #[repr(C)]
 #[derive(Default, Clone, Copy)]

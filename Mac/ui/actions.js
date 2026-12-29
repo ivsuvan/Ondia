@@ -183,7 +183,7 @@ document.addEventListener('submit',async e=>{
       form.querySelector('[role=alert]').textContent='Las contraseñas no coinciden.';
       form.elements.confirmation.select();return;
     }
-    form.reset();dismiss();await p.saveNow();
+    form.reset();dismiss();await p.saveNow();await Collection24.saveHistory();
     const done=await api.call(action,{password:fields.password});
     if(done&&exporting)toast('Copia cifrada guardada.');
   }else if(form.id==='newlist'){

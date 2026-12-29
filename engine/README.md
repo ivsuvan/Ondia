@@ -41,6 +41,18 @@ rustup target add wasm32-unknown-unknown
 bash engine/build-mac.sh
 ```
 
+### iOS y iPadOS
+
+El plato de Surco comparte la aguja, el frenado y la interpolación de `src/vinyl.rs` con Android. La función `ondia_ios_scratch` recibe un fragmento mono Float32 de hasta 30 segundos y produce audio mono a 48 kHz. La posición de la aguja, el inicio del fragmento y el destino se expresan en milisegundos absolutos. El hilo de renderizado conserva el estado entre llamadas y mantiene vivos los búferes. Fuera del fragmento la aguja sigue moviéndose en silencio.
+
+La compilación genera una biblioteca arm64 para dispositivos y otra universal para el simulador. Necesita `lipo` de Xcode o `llvm-lipo` en Linux. Las pruebas de Rust, C y Swift se pueden ejecutar sin dispositivo con los tres compiladores instalados. Incluyen avance, inversión, frenado y comparación muestra a muestra con el motor PCM16.
+
+```sh
+rustup target add aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios
+bash iOS/Tools/build-rust.sh
+bash iOS/Tests/EngineTests.sh
+```
+
 ## Verificación
 
 Para ensayar ambas variantes usa un JDK 17 o posterior, Node 24, Python 3 y el destino Rust para WebAssembly. El archivo opcional org.json activa además las pruebas del plato y de los cambios de tema del servicio.

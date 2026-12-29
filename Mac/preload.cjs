@@ -3,6 +3,7 @@ const {contextBridge,ipcRenderer,webUtils}=require('electron');
 const events=new Map();
 ipcRenderer.on('event',(_,name,payload)=>{for(const cb of events.get(name)||[])cb(payload)});
 contextBridge.exposeInMainWorld('api',{
+  flushHistory:rows=>ipcRenderer.sendSync('history-final',rows),
   async call(name,args={}){
     const r=await ipcRenderer.invoke('call',name,args);
     if(r.error)throw new Error(r.error);

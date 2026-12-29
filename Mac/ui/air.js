@@ -23,10 +23,18 @@ window.Air=(()=>{
    const t=song(items[(at+step)%n]);
    return t&&t.id!==items[at]?t:null;
  }
- function sleeves(){
-   const a=after(1),b=after(2);
-   if(!a)return '';
-   return '<span class="sleeveStack" aria-hidden="true">'+(b?cover(b,'laterSleeve'):'')+cover(a,'nextSleeve')+'</span>';
+ // Las fundas reflejan posiciones de la cola, incluso con temas repetidos.
+ // El temporizador y repetir tema solo afectan al avance automático.
+ function sleeves(t){
+   const items=catalog(),n=items.length,repeat=phone?queue.repeat:player.repeat;
+   let at=slot();
+   // Al reordenar puede llegar la cola nueva antes que la posición actualizada.
+   if(phone&&items[at]!==t?.id)at=queue.index;
+   if(!t||n<2||items[at]!==t.id)return '';
+   const prev=at>0?song(items[at-1]):repeat===1?song(items[n-1]):null;
+   const next=at+1<n?song(items[at+1]):repeat===1?song(items[0]):null;
+   if(!prev&&!next)return '';
+   return '<span class="sleeveStack" aria-hidden="true">'+(prev?cover(prev,'prevSleeve'):'')+(next?cover(next,'nextSleeve'):'')+'</span>';
  }
  function number(){
    const n=catalog().length;
@@ -70,11 +78,11 @@ window.Air=(()=>{
    const html=scope(t,key);
    update(container,html);
    const stack=document.querySelector('.stackPlace');
-   if(stack&&key==='classic')update(stack,sleeves());
+   if(stack&&key==='classic')update(stack,sleeves(t));
  }
  function entry(t,key){return '<div class="airContext">'+scope(t,key)+'</div>'}
  function art(t,key){
-   const sides=key==='classic'?'<span class="stackPlace">'+sleeves()+'</span>':'';
+   const sides=key==='classic'?'<span class="stackPlace">'+sleeves(t)+'</span>':'';
    return cover(t,phone?'heroArt':'').replace('loading="lazy"','loading="eager" fetchpriority="high"')+
      sides+Scenes.art(key,t,slot(),phone?styleOf(t):style(t),cover);
  }

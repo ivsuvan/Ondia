@@ -185,7 +185,12 @@ struct BackupTests {
          "queue":{"ids":["l1","s1"],"index":1,"position":17298,"repeat":1,"shuffle":true},"native":{}}
         """#
         for platform in ["mac","android"] {
-            let bytes = Data(fixture.replacingOccurrences(of: "mac", with: platform).utf8)
+            let portable = fixture.replacingOccurrences(of: "mac", with: platform)
+            let visits = #"{"listeningV1":[{"visit":"153a201d-e783-4d35-a3b6-a48a73ed4e92","title":"A","artist":"B","genre":"C","id":"l1","at":1720010191000,"ms":6450}]}"#
+            let history = portable.replacingOccurrences(of: #""native":{}"#, with:#""native":"# + visits)
+            let (withHistory,_) = try BackupPayload.decode(Data(history.utf8))
+            precondition(withHistory.listens?.first?.seconds == 6.45)
+            let bytes = Data(portable.utf8)
             let (lib, tokens) = try BackupPayload.decode(bytes)
             precondition(lib.server.url == "https://music.example.org:8443" && tokens["server"] == "test-server")
             precondition(lib.settings.skin == "Winamp" && !lib.settings.dj && lib.settings.elevenID == "example")

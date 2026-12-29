@@ -148,7 +148,7 @@ def install_app(project, payload, icon, cache):
     shutil.copytree(project, target, ignore=ignored, symlinks=True)
     if not (target / package["main"]).is_file():
         raise ValueError("Falta el fichero principal de Ondia.")
-    for module in ("backup.cjs", "backup-files.cjs", "backup-codec.cjs"):
+    for module in ("backup.cjs", "backup-files.cjs", "backup-codec.cjs", "history.cjs", "history-sync.cjs", "history-recovery.cjs", "history-actions.cjs"):
         if not (target / module).is_file():
             raise ValueError(f"Falta el componente de copias {module}.")
     for name in package.get("dependencies", {}):
@@ -202,7 +202,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", type=Path, default=PROJECT)
     parser.add_argument("--cache", type=Path, default=HERE / "cache")
-    parser.add_argument("--dest", type=Path, default=PROJECT.parent / "Ondia-Mac-2.4.1-arm64.zip")
+    parser.add_argument("--dest", type=Path, default=PROJECT.parent / "Ondia-Mac-2.5.0-arm64.zip")
     parser.add_argument("--new-icon", action="store_true", help="Regenerar el icono con Inkscape")
     args = parser.parse_args()
     cache = args.cache.resolve()

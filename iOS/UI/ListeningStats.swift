@@ -14,6 +14,7 @@ private func durationLabel(_ seconds: Double) -> String {
 struct ListeningStats: View {
     @EnvironmentObject private var r: Radio
     @Environment(\.skin) private var skin
+    @ObservedObject private var sync = HistorySync.shared
     @State private var summary = ListeningSummary([])
     @State private var story = false
     @State private var period = 0
@@ -35,6 +36,14 @@ struct ListeningStats: View {
             } footer: {
                 Text("Se registra el tiempo real de escucha. Los saltos, las pausas y las emisoras en directo no cuentan.")
             }
+            Section {
+                NavigationLink { HistorySyncView() } label: {
+                    Label("Sincronizar escuchas",systemImage:"icloud")
+                }
+            } footer: {
+                if sync.errorText != nil { Text("Revisa la sincronización de tus escuchas.") }
+                else if let folder = sync.folder { Text("Carpeta conectada · " + folder) }
+            }
             if summary.history.isEmpty {
                 ContentUnavailableView("Sin escuchas en este periodo",systemImage:"headphones")
             } else {
@@ -54,7 +63,9 @@ struct ListeningStats: View {
                 }
             }
         }.deskSurface().navigationTitle("Estadísticas")
-            .onChange(of:period,initial:true) { _,_ in refresh() }
+            .onChange(of:period) { _,_ in refresh() }
+            .onChange(of:sync.lastSync) { _,_ in refresh() }
+            .onAppear { refresh() }
             .fullScreenCover(isPresented:$story,onDismiss:refresh) { Wrapped(summary:summary) }
     }
     private func refresh() {

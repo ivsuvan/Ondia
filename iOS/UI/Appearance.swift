@@ -48,6 +48,7 @@ struct AppearanceView: View {
                     VStack(spacing:compact ? 12 : 20) {
                         navigation
                         if !type.isAccessibilitySize { strip }
+                        if r.settings.skin == "Surco" { turntable }
                         mode
                         if type.isAccessibilitySize { largeChoices }
                     }.frame(maxWidth:split ? 470 : 560)
@@ -222,6 +223,32 @@ struct AppearanceView: View {
         .accessibilityLabel(name)
         .accessibilityValue(look.previewDescription)
         .accessibilityAddTraits(active ? .isSelected : [])
+    }
+
+    private var turntable: some View {
+        let speed = Binding<String>(
+            get:{ r.settings.platterSpeed == "45" ? "45" : "33" },
+            set:{ r.settings.platterSpeed = $0 }
+        )
+        let choices = Picker("Giro del plato",selection:speed) {
+            Text("33⅓ rpm").tag("33")
+                .accessibilityLabel("33 y un tercio revoluciones por minuto")
+            Text("45 rpm").tag("45")
+                .accessibilityLabel("45 revoluciones por minuto")
+        }
+        return VStack(alignment:.leading,spacing:8) {
+            Text("Giro del plato").font(.headline).foregroundStyle(skin.ink)
+            if type >= .xxLarge {
+                choices.pickerStyle(.menu).labelsHidden().frame(minHeight:44)
+            } else {
+                choices.pickerStyle(.segmented)
+            }
+            Text(speed.wrappedValue == "45" ? "Cada vuelta recorre 1,33 s de música." : "Cada vuelta recorre 1,8 s de música.")
+            Text("Mantén el dedo en el borde para frenar. Gira en ambos sentidos y suelta con impulso para acelerar.")
+        }
+        .font(.footnote).foregroundStyle(skin.muted)
+        .fixedSize(horizontal:false,vertical:true)
+        .frame(maxWidth:.infinity,alignment:.leading)
     }
 
     @ViewBuilder private var mode: some View {

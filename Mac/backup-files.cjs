@@ -29,7 +29,7 @@ async function readFile(path,password){
   catch{throw Error('El contenido de la copia no se puede leer.')}
   finally{plain.fill(0)}
 }
-async function writeFile(path,data,password){
+async function writeFile(path,data,password,check){
   validName(path);
   const bytes=Buffer.from(JSON.stringify(data),'utf8');
   let encrypted;
@@ -38,6 +38,7 @@ async function writeFile(path,data,password){
   const temp=join(dirname(path),'.ondia-'+randomUUID());
   try{
     await fs.promises.writeFile(temp,encrypted,{flag:'wx',mode:0o600,flush:true});
+    if(check)await check(encrypted.length);
     await fs.promises.rename(temp,path);
   }catch{
     await fs.promises.rm(temp,{force:true}).catch(()=>{});

@@ -9,7 +9,7 @@ trap 'rm -rf "$work"' EXIT
 work="$(cd "$work" && pwd -P)"
 if [ -z "${EXCHANGE_SWIFT:-}" ]; then
   swiftc -swift-version 5 -import-objc-header iOS/Apple/Ondia.h \
-    iOS/Core/{Models,Host,BackupPayload}.swift iOS/App/Backup.swift tools/interop/Exchange.swift -o "$work/exchange"
+    iOS/Core/{Models,Host,HistoryExchange,BackupPayload}.swift iOS/App/Backup.swift tools/interop/Exchange.swift -o "$work/exchange"
   EXCHANGE_SWIFT="$work/exchange"
 fi
 node tools/interop/exchange.cjs "$work" create

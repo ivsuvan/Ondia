@@ -92,6 +92,7 @@ struct Settings: Codable, Equatable, Sendable {
     var keepCache = true
     var onlineLyrics = false
     var skin = "Ondia"
+    var platterSpeed: String? // Las bibliotecas anteriores reproducen a 33⅓ rpm.
     var appearance = "Sistema"
     var shuffle = false
     var loop = 0
