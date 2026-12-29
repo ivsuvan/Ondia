@@ -5,6 +5,7 @@ struct LibraryView: View {
     @EnvironmentObject var r: Radio
     @Environment(\.skin) private var skin
     @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.verticalSizeClass) private var height
     @Binding var page: Page
     @Binding var files: Bool
     @State private var supporting = false
@@ -15,10 +16,12 @@ struct LibraryView: View {
     @State private var query = ""
     @State private var selectedGroup: MusicGroupID?
     @State private var newList = false
+    @State private var askList = false
     @State private var server = false
     @State private var name = ""
     @State private var requested: LibrarySelection?
     @State private var matches = MusicMatches()
+    @State private var totalSeconds = 0.0
 
     private var request: LibrarySelection {
         LibrarySelection(tracks:section.catalog ? r.db.tracks : [],
@@ -33,8 +36,19 @@ struct LibraryView: View {
         case .rows: return false
         case .theme:
             if section.grouped { return !["Winamp","Cinta","Pulso"].contains(skin.name) }
+            if skin.name == "Ondia" && matches.songs.count <= 4 && query.isEmpty { return true }
             return ["Prisma","Brisa","Surco","8 bits"].contains(skin.name)
         }
+    }
+
+    private var home: Bool {
+        section == .songs && query.isEmpty && origin == .all && !matches.songs.isEmpty
+    }
+
+    private var showRecent: Bool {
+        home && order == .original && layout == .theme && !useGrid && height != .compact &&
+        !type.isAccessibilitySize && matches.songs.count > 4 &&
+        !["Winamp","Cinta","iPod Classic"].contains(skin.name)
     }
 
     var body: some View {
@@ -63,6 +77,7 @@ struct LibraryView: View {
                     try? await Task.sleep(nanoseconds:100_000_000)
                 }
                 guard !Task.isCancelled, let result = await selection.calculate(), !Task.isCancelled else { return }
+                totalSeconds = durationOfSongs(result.songs)
                 matches = result
                 requested = selection
             }
@@ -79,9 +94,13 @@ struct LibraryView: View {
             .navigationTitle("Biblioteca")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { tools }
-            .onChange(of:r.station?.id) { _,station in if station != nil { page = .playing } }
-            .searchable(text:$query,placement:.navigationBarDrawer(displayMode:.always),prompt:prompt)
+            .onChange(of:section) { old,next in
+                if !old.catalog || !next.catalog { query = "" }
+            }
+            .searchable(text:$query,placement:.navigationBarDrawer(displayMode:height == .compact ? .automatic : .always),prompt:prompt)
+            .autocorrectionDisabled()
             .navigationDestination(isPresented:$server) { ConnectionView() }
+            .navigationDestination(isPresented:$askList) { AskPlaylist() }
             .navigationDestination(item:$selectedGroup) { id in
                 MusicGroupView(key:id,origin:origin,page:$page)
             }
@@ -105,13 +124,32 @@ struct LibraryView: View {
     private var prompt: Text {
         if section == .lists { return Text("Buscar una lista") }
         if section == .trips { return Text("Buscar un viaje") }
-        return Text("Tema, artista, estilo o etiqueta")
+        return Text("Canción, artista, álbum o etiqueta")
+    }
+
+    @ViewBuilder private var activeFilters: some View {
+        let source = origin == .all ? nil : origin.rawValue
+        let sort = section.grouped || order == .original ? nil : order.rawValue
+        if source != nil || sort != nil {
+            Button {
+                origin = .all
+                if !section.grouped { order = .original }
+            } label: {
+                HStack(spacing:8) {
+                    Text([source,sort].compactMap { $0 }.joined(separator:" · "))
+                        .font(.subheadline.weight(.medium)).multilineTextAlignment(.leading)
+                    Image(systemName:"xmark.circle.fill")
+                }.foregroundStyle(skin.accent).frame(minHeight:44).contentShape(Rectangle())
+            }.buttonStyle(.plain).accessibilityHint("Quitar filtros y ordenación")
+        }
     }
 
     @ToolbarContentBuilder private var tools: some ToolbarContent {
-        ToolbarItem(placement:.principal) {
-            Text("Biblioteca").font(skin.heading(20)).lineLimit(1)
-                .foregroundStyle(skin.ink).accessibilityAddTraits(.isHeader)
+        if !type.isAccessibilitySize {
+            ToolbarItem(placement:.principal) {
+                Text("Biblioteca").font(skin.heading(skin.name == "8 bits" ? 15 : 21)).lineLimit(1)
+                    .minimumScaleFactor(0.75).foregroundStyle(skin.ink).accessibilityAddTraits(.isHeader)
+            }
         }
         if section.catalog {
             ToolbarItem(placement:.topBarLeading) {
@@ -135,8 +173,12 @@ struct LibraryView: View {
                         ForEach(MusicLayout.allCases,id:\.self) { Text($0.rawValue).tag($0) }
                     }
                 } label: {
-                    Image(systemName:origin == .all && order == .original ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
+                    Image(systemName:origin == .all && (section.grouped || order == .original) && layout == .theme ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
                 }.accessibilityLabel("Filtrar, ordenar y cambiar vista")
+            }
+        } else if section == .lists {
+            ToolbarItem(placement:.topBarLeading) {
+                Button("Pedir una lista al DJ",systemImage:"mic") { askList = true }
             }
         }
         ToolbarItem(placement:.topBarTrailing) {
@@ -145,9 +187,8 @@ struct LibraryView: View {
         }
         ToolbarItem(placement:.topBarTrailing) {
             Menu {
-                NavigationLink { StationDirectory() } label: { Label("Radio en directo",systemImage:"dot.radiowaves.left.and.right") }
-                NavigationLink { AskPlaylist() } label: { Label("Pedir una lista al DJ",systemImage:"mic") }
-                Button("Añadir desde Archivos",systemImage:"folder") { files = true }
+                Button("Pedir una lista al DJ",systemImage:"mic") { askList = true }
+                Button("Añadir desde Archivos",systemImage:"folder") { files = true }.disabled(r.importing)
                 Button("Nueva lista",systemImage:"music.note.list") { newList = true }
                 Button("Viajes sin conexión",systemImage:"airplane") { section = .trips; query = "" }
                 Section {
@@ -169,7 +210,7 @@ struct LibraryView: View {
         if let progress = r.travelProgress {
             HStack {
                 ProgressView()
-                Marquee(label:progress)
+                Text(progress).frame(maxWidth:.infinity,alignment:.leading)
                 Button("Cancelar") { r.travel?.cancel() }.frame(minHeight:44)
             }.font(.subheadline).padding(.horizontal,16)
         }
@@ -177,7 +218,9 @@ struct LibraryView: View {
 
     private var empty: some View {
         ScrollView {
-            if r.db.tracks.isEmpty && query.isEmpty {
+            if r.db.tracks.isEmpty && query.isEmpty && (r.importing || r.connecting) {
+                Spacer()
+            } else if r.db.tracks.isEmpty && query.isEmpty {
                 ContentUnavailableView {
                     Label("Tu biblioteca",systemImage:"music.note.list")
                 } description: {
@@ -191,33 +234,48 @@ struct LibraryView: View {
                     }
                 }
             } else if query.isEmpty && origin == .all && section == .favorites {
-                ContentUnavailableView("Sin favoritos",systemImage:"heart",description:Text("Pulsa el corazón de una canción para guardarla aquí."))
+                ContentUnavailableView {
+                    Label("Sin favoritos",systemImage:"heart")
+                } description: {
+                    Text("Abre el menú de una canción y elige «Añadir a favoritos».")
+                } actions: {
+                    Button("Ver canciones") { section = .songs }.frame(minHeight:44)
+                }
             } else {
                 ContentUnavailableView {
                     Label("Sin coincidencias",systemImage:"magnifyingglass")
                 } description: {
                     if origin != .all { Text("Buscando en \(origin.rawValue.lowercased()).") }
                 } actions: {
-                    Button("Ver todo") { query = ""; origin = .all }.frame(minHeight:44)
+                    Button("Quitar filtros") { query = ""; origin = .all; order = .original }.frame(minHeight:44)
                 }
             }
         }.frame(maxWidth:.infinity,maxHeight:.infinity)
     }
 
     private var summary: some View {
-        VStack(spacing:4) {
-            TracksHeader(tracks:matches.songs,origin:origin,page:$page)
-            if section == .songs && query.isEmpty && origin == .all && !matches.songs.isEmpty {
-                CoffeeBanner { supporting = true }
+        VStack(alignment:.leading,spacing:10) {
+            if showRecent {
+                ReturnShelf(tracks:matches.songs,browse:{ selectedGroup = $0 },page:$page)
             }
+            activeFilters
+            TracksHeader(tracks:matches.songs,duration:totalSeconds,page:$page)
+            if home { CoffeeBanner { supporting = true } }
         }
+    }
+
+    private var columns: [GridItem] {
+        let wide = skin.name == "Surco" || skin.name == "Brisa"
+        let minimum: CGFloat = type >= .xxLarge ? 185 : wide ? 150 : 134
+        let gutter: CGFloat = skin.hardEdges || skin.name == "Prisma" ? 10 : 16
+        return [GridItem(.adaptive(minimum:minimum,maximum:255),spacing:gutter,alignment:.top)]
     }
 
     private var grid: some View {
         ScrollView {
-            VStack(spacing:8) {
+            VStack(spacing:16) {
                 summary
-                LazyVGrid(columns:[GridItem(.adaptive(minimum:134,maximum:224),spacing:16)],alignment:.leading,spacing:22) {
+                LazyVGrid(columns:columns,alignment:.center,spacing:skin.hardEdges ? 14 : 22) {
                     if section.grouped {
                         ForEach(matches.groups) { group in
                             groupButton(group,tile:true)
@@ -228,21 +286,22 @@ struct LibraryView: View {
                         }
                     }
                 }
-            }.padding(.horizontal,16).padding(.bottom,20)
+            }.padding(.horizontal,16).padding(.top,10).padding(.bottom,20)
         }.scrollDismissesKeyboard(.immediately)
     }
 
     private var rows: some View {
         List {
             summary.listRowBackground(Color.clear).listRowSeparator(.hidden)
+                .listRowInsets(EdgeInsets(top:10,leading:16,bottom:12,trailing:16))
             if section.grouped {
                 ForEach(matches.groups) { group in
                     groupButton(group,tile:false).listRowBackground(Color.clear)
                 }
             } else {
-                ForEach(Array(matches.songs.enumerated()),id:\.element.id) { index, song in
-                    SongRow(t:song,number:index + 1,browse:{ selectedGroup = $0 }) { start(song) }
-                        .librarySwipes(song)
+                ForEach(NumberedTracks(songs:matches.songs)) { item in
+                    SongRow(t:item.track,number:item.number,browse:{ selectedGroup = $0 }) { start(item.track) }
+                        .librarySwipes(item.track)
                 }
             }
         }.listStyle(.plain).scrollContentBackground(.hidden).scrollDismissesKeyboard(.immediately)
@@ -253,11 +312,11 @@ struct LibraryView: View {
             if tile {
                 VStack(alignment:.leading,spacing:8) {
                     CatalogCover(song:group.representative,round:section == .artists)
-                    groupInfo(group)
+                    groupInfo(group,centered:section == .artists)
                 }
             } else {
                 HStack(spacing:12) {
-                    if skin.name != "Winamp" {
+                    if skin.name != "Winamp" && !type.isAccessibilitySize {
                         CatalogCover(song:group.representative,round:section == .artists).frame(width:64,height:64)
                     }
                     groupInfo(group)
@@ -265,13 +324,18 @@ struct LibraryView: View {
                 }.frame(minHeight:46).contentShape(Rectangle())
             }
         }.buttonStyle(.plain)
+            .accessibilityLabel(group.title + ", " + group.subtitle)
+            .accessibilityHint("Ver canciones")
     }
 
-    private func groupInfo(_ group: MusicGroup) -> some View {
-        VStack(alignment:.leading,spacing:3) {
-            Marquee(label:group.title).font(skin.heading(18)).foregroundStyle(skin.ink)
-            Marquee(label:group.subtitle).font(.footnote).foregroundStyle(skin.muted)
-        }.frame(maxWidth:.infinity,alignment:.leading)
+    private func groupInfo(_ group: MusicGroup, centered: Bool = false) -> some View {
+        VStack(alignment:centered ? .center : .leading,spacing:3) {
+            Text(group.title).font(type.isAccessibilitySize ? .headline : skin.heading(skin.name == "8 bits" ? 14 : 18))
+                .foregroundStyle(skin.ink).lineLimit(type.isAccessibilitySize ? nil : 2)
+            Text(group.subtitle).font(.footnote).foregroundStyle(skin.muted).lineLimit(type.isAccessibilitySize ? nil : 2)
+        }.frame(maxWidth:.infinity,alignment:centered ? .center : .leading)
+            .multilineTextAlignment(centered ? .center : .leading)
+            .fixedSize(horizontal:false,vertical:true)
     }
 
     private func start(_ song: Track) {
@@ -283,19 +347,31 @@ struct LibraryView: View {
 private struct MusicTabs: View {
     @Environment(\.skin) private var skin
     @Environment(\.accessibilityReduceMotion) private var reduce
+    @Environment(\.dynamicTypeSize) private var type
     @Binding var section: MusicSection
 
     private var keys: Bool { ["Cinta","8 bits","Winamp","iPod Classic","Cyberpunk"].contains(skin.name) }
+    private let sections: [MusicSection] = [.songs,.favorites,.albums,.artists,.lists,.styles,.trips]
 
     var body: some View {
+        if type.isAccessibilitySize {
+            Picker("Sección",selection:$section) {
+                ForEach(sections,id:\.self) { Text($0.rawValue).tag($0) }
+            }.pickerStyle(.menu).frame(maxWidth:.infinity,minHeight:44,alignment:.leading).padding(.horizontal,12)
+        } else {
+            tabs
+        }
+    }
+
+    private var tabs: some View {
         ScrollViewReader { reader in
             ScrollView(.horizontal,showsIndicators:false) {
-                HStack(spacing:keys ? 3 : 18) {
-                    ForEach(MusicSection.allCases,id:\.self) { tab in
+                HStack(spacing:keys ? 3 : 21) {
+                    ForEach(sections,id:\.self) { tab in
                         let chosen = section == tab
                         Button { section = tab } label: {
                             Text(tab.rawValue)
-                                .font(skin.heading(keys ? 14 : 16))
+                                .font(skin.heading(skin.name == "8 bits" ? 13 : keys ? 15 : 18))
                                 .italic(chosen && ["Surco","Brisa","Linde"].contains(skin.name))
                                 .foregroundStyle(chosen ? (keys ? skin.paper : skin.accent) : skin.muted)
                                 .fixedSize().padding(.horizontal,keys ? 10 : 0)
@@ -314,39 +390,81 @@ private struct MusicTabs: View {
                             .accessibilityAddTraits(chosen ? .isSelected : [])
                     }
                 }.padding(.horizontal,16)
-            }.onChange(of:section) { _,item in
+            }.onAppear { reader.scrollTo(section,anchor:.center) }
+            .onChange(of:section) { _,item in
                 withAnimation(reduce ? nil : .easeInOut(duration:0.22)) { reader.scrollTo(item,anchor:.center) }
             }
         }
     }
 }
 
+// Conservar el identificador de la canción y el número de fila sin copiar todo el catálogo.
+private struct NumberedTracks: RandomAccessCollection {
+    struct Element: Identifiable {
+        let number: Int
+        let track: Track
+        var id: String { track.id }
+    }
+    let songs: [Track]
+    var startIndex: Int { songs.startIndex }
+    var endIndex: Int { songs.endIndex }
+    subscript(position: Int) -> Element {
+        Element(number:position+1,track:songs[position])
+    }
+}
+
+private func durationOfSongs(_ tracks: [Track]) -> Double {
+    tracks.reduce(0) { total,song in
+        total + (song.duration.isFinite && song.duration > 0 ? song.duration : 0)
+    }
+}
+
 private struct TracksHeader: View {
     @EnvironmentObject private var r: Radio
     @Environment(\.skin) private var skin
+    @Environment(\.dynamicTypeSize) private var type
     let tracks: [Track]
-    let origin: MusicOrigin
+    let duration: Double
     @Binding var page: Page
 
+    private var length: String {
+        let seconds = Int(min(duration,1e12))
+        if seconds < 60 { return "\(seconds) s" }
+        let minutes = seconds / 60
+        if minutes < 60 { return "\(minutes) min" }
+        return minutes % 60 == 0 ? "\(minutes / 60) h" : "\(minutes / 60) h \(minutes % 60) min"
+    }
+
     var body: some View {
-        HStack(spacing:6) {
-            VStack(alignment:.leading,spacing:2) {
-                Text(themeCount(tracks.count)).font(.subheadline.weight(.semibold))
-                if origin != .all { Text(origin.rawValue).font(.caption) }
-            }.foregroundStyle(skin.muted)
-            Spacer(minLength:0)
-            HStack(spacing:0) {
+        let layout = type.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment:.leading,spacing:10)) : AnyLayout(HStackLayout(spacing:10))
+        layout {
+            VStack(alignment:.leading,spacing:1) {
+                Text(themeCount(tracks.count))
+                    .font(type.isAccessibilitySize ? .headline : skin.heading(skin.hardEdges ? 16 : 21))
+                    .foregroundStyle(skin.ink).accessibilityAddTraits(.isHeader)
+                if duration > 0 {
+                    Text(length).font(.subheadline.monospacedDigit()).foregroundStyle(skin.muted)
+                }
+            }.frame(maxWidth:.infinity,alignment:.leading)
+            HStack(spacing:8) {
                 Button {
                     r.play(tracks,shuffle:false)
                     page = .playing
-                } label: { Image(systemName:"play.fill").frame(width:48,height:44) }
-                    .accessibilityLabel("Reproducir en orden")
+                } label: {
+                    Image(systemName:"play.fill").frame(minWidth:56,minHeight:44)
+                        .foregroundStyle(skin.paper)
+                        .background(skin.accent,in:RoundedRectangle(cornerRadius:skin.hardEdges ? 2 : 22))
+                }.accessibilityLabel("Reproducir en orden")
                 Button {
                     r.play(tracks,shuffle:true)
                     page = .playing
-                } label: { Image(systemName:"shuffle").frame(width:48,height:44) }
-                    .accessibilityLabel("Mezclar")
-            }.buttonStyle(.borderless).ondiaGlass(skin.hardEdges ? 5 : 22)
+                } label: {
+                    Image(systemName:"shuffle").frame(minWidth:48,minHeight:44)
+                        .foregroundStyle(skin.accent)
+                        .background(skin.accent.opacity(0.10),in:RoundedRectangle(cornerRadius:skin.hardEdges ? 2 : 22))
+                }.accessibilityLabel("Mezclar")
+            }.buttonStyle(.plain).font(.headline)
         }
     }
 }
@@ -354,6 +472,9 @@ private struct TracksHeader: View {
 private struct MusicGroupView: View {
     @EnvironmentObject private var r: Radio
     @Environment(\.skin) private var skin
+    @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.horizontalSizeClass) private var width
+    @Environment(\.verticalSizeClass) private var height
     let key: MusicGroupID
     let origin: MusicOrigin
     @Binding var page: Page
@@ -363,16 +484,29 @@ private struct MusicGroupView: View {
         List {
             if let first = tracks.first {
                 let group = MusicGroup(id:key,tracks:tracks,first:first)
-                VStack(spacing:14) {
-                    CatalogCover(song:first,round:key.section == .artists).frame(maxWidth:200)
-                    Text(group.title).font(skin.heading(27)).multilineTextAlignment(.center)
-                    if key.section == .albums { Text(first.artist).foregroundStyle(skin.muted) }
-                    TracksHeader(tracks:tracks,origin:origin,page:$page)
+                let split = !type.isAccessibilitySize && (width == .regular || height == .compact)
+                let layout = split ? AnyLayout(HStackLayout(spacing:22)) : AnyLayout(VStackLayout(spacing:14))
+                layout {
+                    CatalogCover(song:first,round:key.section == .artists)
+                        .frame(maxWidth:height == .compact ? 128 : 212)
+                    VStack(alignment:split ? .leading : .center,spacing:7) {
+                        Text(group.title).font(type.isAccessibilitySize ? .title.bold() : skin.heading(skin.hardEdges ? 23 : 29))
+                            .multilineTextAlignment(split ? .leading : .center)
+                            .accessibilityAddTraits(.isHeader)
+                        if key.section == .albums && !first.artist.isEmpty {
+                            Text(first.artist).foregroundStyle(skin.muted)
+                        }
+                        TracksHeader(tracks:tracks,duration:durationOfSongs(tracks),page:$page).padding(.top,8)
+                    }
                 }
+                .padding(.vertical,8)
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
-                ForEach(Array(tracks.enumerated()),id:\.element.id) { i,song in
-                    SongRow(t:song,number:i+1) { r.play(tracks,from:song); page = .playing }.librarySwipes(song)
+                ForEach(NumberedTracks(songs:tracks)) { item in
+                    SongRow(t:item.track,number:item.number) {
+                        r.play(tracks,from:item.track)
+                        page = .playing
+                    }.librarySwipes(item.track)
                 }
             } else {
                 Text("Esta selección ya no está en la biblioteca.").listRowBackground(Color.clear)

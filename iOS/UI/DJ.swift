@@ -13,6 +13,7 @@ struct DJBoard: View {
     @EnvironmentObject private var r: Radio
     @Environment(\.skin) private var skin
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var section: Tab
     @State private var draft = Settings()
     @State private var original = Settings()
@@ -52,32 +53,47 @@ struct DJBoard: View {
     private var edits: Bool {
         draft != original || initialConsent != consent || secrets.values.contains { !$0.isEmpty }
     }
-    private var headline: String {
-        if let voice = r.voice { return voice }
-        if r.testingVoice { return "Preparando la prueba de voz…" }
+    private var status: String {
+        if r.voice != nil { return "Al micrófono" }
+        if r.testingVoice { return "Preparando la voz" }
+        if draft.dj != original.dj { return draft.dj ? "Activar DJ" : "Desactivar DJ" }
         if !draft.dj { return "Solo música" }
-        let name = Self.voiceName(consent ? draft.voice : "apple")
-        return "\(name) · \(Self.intervalName(draft.interval))"
+        if r.station != nil || !r.playing { return "DJ en espera" }
+        if let trip = r.trip, trip.cues.isEmpty { return "Solo música" }
+        return "DJ activo"
+    }
+
+    private var voiceProfile: String {
+        let provider = consent ? draft.voice : "apple"
+        let name: String?
+        switch provider {
+        case "apple": name = voices.first { $0.id == draft.appleID }?.name
+        case "openai": name = draft.openVoice.capitalized
+        case "eleven": name = choices.first { $0.id == draft.elevenID }?.name
+        case "magnific": name = choices.first { $0.id == draft.magID }?.name
+        default: name = nil
+        }
+        let source = Self.voiceName(provider)
+        if let name, !name.isEmpty { return "\(name) · \(source)" }
+        return source
+    }
+
+    private var direction: String {
+        if let voice = r.voice { return voice }
+        if r.testingVoice { return voiceProfile }
+        if !draft.dj { return voiceProfile }
+        if r.station != nil { return "El DJ presenta las canciones de tu biblioteca." }
+        if let trip = r.trip {
+            return trip.cues.isEmpty ? "Esta sesión no tiene locuciones." : "Locuciones descargadas · \(trip.name)"
+        }
+        return "\(voiceProfile) · \(Self.intervalName(draft.interval))"
     }
 
     var body: some View {
         Form {
+            studio
             Section {
-                Toggle(isOn: $draft.dj) {
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text("DJ de Ondia").font(.headline)
-                        Text(headline).font(.subheadline).foregroundStyle(skin.muted).lineLimit(3)
-                    }.padding(.vertical, 4)
-                }
-                NavigationLink { AskPlaylist() } label: { Label("Pedir una lista al DJ",systemImage:"music.note.list") }
-                    .disabled(edits)
-                testButton
-                if let message = r.djIssue {
-                    Text(message).font(.footnote).foregroundStyle(skin.muted)
-                }
-            }.listRowBackground(skin.panel)
-            Section {
-                if typeSize.isAccessibilitySize {
+                if typeSize >= .xxLarge {
                     tabs.pickerStyle(.menu)
                 } else {
                     tabs.pickerStyle(.segmented)
@@ -138,6 +154,63 @@ struct DJBoard: View {
         }
     }
 
+    private var studio: some View {
+        Section {
+            VStack(alignment:.leading,spacing:9) {
+                if typeSize.isAccessibilitySize {
+                    stateTitle
+                    switchDJ
+                } else {
+                    HStack(spacing:10) {
+                        Image(systemName:r.voice != nil ? "waveform" : draft.dj ? "mic.fill" : "mic.slash.fill")
+                            .font(.title2).foregroundStyle(draft.dj || r.voice != nil ? skin.accent : skin.muted)
+                            .symbolEffect(.variableColor,isActive:r.voice != nil && !reduceMotion)
+                            .accessibilityHidden(true)
+                        stateTitle
+                        Spacer(minLength:0)
+                        switchDJ.labelsHidden()
+                    }
+                }
+                Text(direction)
+                    .font(r.voice == nil ? .subheadline : .body)
+                    .foregroundStyle(r.voice == nil ? skin.muted : skin.ink)
+                    .lineLimit(typeSize.isAccessibilitySize ? nil : 3)
+                    .fixedSize(horizontal:false,vertical:true)
+                if edits {
+                    Label("Cambios sin guardar",systemImage:"pencil")
+                        .font(.footnote.weight(.semibold)).foregroundStyle(skin.accent)
+                }
+                testButton.padding(.top,4)
+                if let message = r.djIssue {
+                    Label(message,systemImage:"exclamationmark.triangle")
+                        .font(.footnote).foregroundStyle(skin.ink)
+                        .fixedSize(horizontal:false,vertical:true)
+                }
+            }
+            .padding(.vertical,4)
+            .listRowSeparator(.hidden)
+            NavigationLink { AskPlaylist() } label: {
+                Label("Pedir una lista al DJ",systemImage:"music.note.list")
+                    .font(.body.weight(.medium)).frame(minHeight:44)
+            }.disabled(edits)
+        }
+        .listRowBackground(skin.panel)
+    }
+
+    private var stateTitle: some View {
+        Text(status)
+            .font(skin.heading(skin.name == "8 bits" ? 17 : 28))
+            .foregroundStyle(skin.ink).fixedSize(horizontal:false,vertical:true)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private var switchDJ: some View {
+        Toggle("DJ de Ondia",isOn:$draft.dj)
+            .toggleStyle(.switch).tint(skin.accent).frame(minHeight:44)
+            .accessibilityLabel("DJ de Ondia")
+            .accessibilityHint("Guarda el cambio para aplicarlo a la emisión.")
+    }
+
     private var tabs: some View {
         Picker("Configurar", selection: $section) {
             ForEach(Tab.allCases, id: \.self) { Text($0.rawValue).tag($0) }
@@ -148,18 +221,22 @@ struct DJBoard: View {
         if r.testingVoice || r.voice != nil {
             Button { r.cancelVoiceTest() } label: {
                 HStack {
-                    if r.testingVoice { ProgressView() } else { Image(systemName: "stop.fill") }
+                    if r.testingVoice { ProgressView().accessibilityHidden(true) }
+                    else { Image(systemName:"stop.fill").accessibilityHidden(true) }
                     Text(r.testingVoice ? "Cancelar prueba" : "Interrumpir la voz")
                 }
-            }
+                .font(.headline).frame(maxWidth:.infinity,minHeight:36)
+                .fixedSize(horizontal:false,vertical:true)
+            }.glassAction().tint(skin.accent)
         } else {
             Button {
                 if apply() { r.tryVoice() }
             } label: {
-                Label(edits ? "Guardar y probar la voz" : "Probar voz", systemImage: "play.fill")
-                    .font(.subheadline.bold()).frame(maxWidth: .infinity, minHeight: 34)
+                Label(edits ? "Guardar y probar la voz" : "Probar voz",systemImage:"play.fill")
+                    .font(.headline).frame(maxWidth:.infinity,minHeight:36)
+                    .fixedSize(horizontal:false,vertical:true)
             }
-            .glassAction()
+            .glassPrimary().tint(skin.accent).foregroundStyle(skin.paper)
             .accessibilityHint(usesCloud && consent ? "El proveedor puede cobrar por esta prueba" : "Escucha una muestra de la voz")
         }
     }

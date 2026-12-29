@@ -4,11 +4,12 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 enum Page: String, CaseIterable {
-    case playing = "En el aire", library = "Biblioteca", dj = "Mi DJ", options = "Ajustes"
+    case playing = "En el aire", dj = "Mi DJ", library = "Biblioteca", fm = "Radio FM", options = "Ajustes"
     var glyph: String {
         switch self {
-        case .playing: return "dot.radiowaves.left.and.right"
-        case .library: return "books.vertical"
+        case .playing: return "waveform"
+        case .fm: return "dot.radiowaves.left.and.right"
+        case .library: return "music.note.list"
         case .dj: return "mic"
         case .options: return "gearshape"
         }
@@ -79,9 +80,10 @@ struct OnAir: View {
         Group {
             switch item {
             case .playing:
-                if let station = r.station { LiveStationPlayer(station:station) }
+                if let station = r.station { LiveStationPlayer(station:station,changeStation:{ page = .fm }) }
                 else if let song = r.current { Player(song:song) { page = last } }
                 else { Start(page:$page,files:$files) }
+            case .fm: NavigationStack { StationDirectory() }
             case .library: LibraryView(page:$page,files:$files)
             case .dj: DJView()
             case .options: Preferences()
@@ -121,14 +123,20 @@ private struct Start: View {
             GeometryReader { geo in
                 let split = geo.size.width > 660 && geo.size.width > geo.size.height
                 ScrollView {
-                    let layout = split ? AnyLayout(HStackLayout(spacing:32)) : AnyLayout(VStackLayout(spacing:24))
+                    let layout = split ? AnyLayout(HStackLayout(spacing:32)) : AnyLayout(VStackLayout(spacing:15))
                     layout {
-                        showcase.frame(maxWidth:split ? min(geo.size.width*0.42,415) : 410)
+                        showcase.frame(maxWidth:split ? min(geo.size.width*0.42,415) : min(410,max(150,geo.size.height-338)))
                         actions.frame(maxWidth:420)
                     }.padding(.horizontal,24).padding(.vertical,20)
                         .frame(maxWidth:.infinity,minHeight:geo.size.height)
                 }.scrollBounceBehavior(.basedOnSize)
-            }.ondiaScreen()
+            }
+            .background {
+                if r.db.tracks.isEmpty {
+                    PlayerBackdrop(song:Track.demos[0],url:Bundle.main.url(forResource:"demo1",withExtension:"jpg"))
+                        .ignoresSafeArea()
+                } else { StationPaper().ignoresSafeArea() }
+            }
             .toolbar {
                 ToolbarItem(placement:.topBarLeading) { Wordmark() }
                 ToolbarItem(placement:.topBarTrailing) {
@@ -160,10 +168,10 @@ private struct Start: View {
 
     private var actions: some View {
         VStack(alignment:.leading,spacing:13) {
-            Text(r.db.tracks.isEmpty ? "Tu primera sesión" : "Tu biblioteca")
+            Text(r.db.tracks.isEmpty ? "Tu música, en el aire" : "Tu biblioteca")
                 .font(skin.heading(skin.name == "8 bits" ? 23 : 36)).foregroundStyle(skin.ink)
             if r.db.tracks.isEmpty {
-                Text("Prueba el DJ con tres temas de Ondia o elige tu propia música.")
+                Text("Escucha una sesión de tres temas con el DJ o añade tu música.")
                     .foregroundStyle(skin.muted).fixedSize(horizontal:false,vertical:true)
             } else {
                 Text("\(r.db.tracks.count) temas").foregroundStyle(skin.muted)
@@ -176,7 +184,7 @@ private struct Start: View {
                     .font(.headline).frame(maxWidth:.infinity,minHeight:38)
             }.glassPrimary().tint(skin.accent).foregroundStyle(skin.paper)
             Button { files = true } label: { Label("Añadir desde Archivos",systemImage:"folder.badge.plus").frame(minHeight:44) }
-            NavigationLink { StationDirectory() } label: { Label("Radio en directo",systemImage:"dot.radiowaves.left.and.right").frame(minHeight:44) }
+            Button { page = .fm } label: { Label("Radio FM",systemImage:"dot.radiowaves.left.and.right").frame(minHeight:44) }
             NavigationLink { ConnectionView() } label: { Label("Conectar un servidor",systemImage:"externaldrive.connected.to.line.below").frame(minHeight:44) }
             if r.connecting { ProgressView("Leyendo el catálogo…") }
         }
@@ -214,9 +222,11 @@ private struct MiniPlayer: View {
     @EnvironmentObject private var r: Radio
     @Environment(\.skin) private var skin
     let t: Track
+    @Environment(\.dynamicTypeSize) private var type
     let embedded: Bool
     var inline = false
     let show: () -> Void
+    private var tight: Bool { inline || (embedded && type >= .xLarge) }
     var body: some View {
         HStack(spacing:0) {
             Button(action:show) {
@@ -225,14 +235,20 @@ private struct MiniPlayer: View {
                     else if !inline { Thumb(t:t,size:embedded ? 33 : 40) }
                     VStack(alignment:.leading,spacing:2) {
                         Marquee(label:t.title).font(skin.heading(skin.name == "8 bits" ? 11 : 15))
-                        if !inline { Text(t.artist).font(.caption).lineLimit(1).foregroundStyle(skin.muted) }
-                        if !embedded && t.source != "radio" { SeekBar(clock:r.meter,mini:true) }
+                            .dynamicTypeSize(...(embedded ? DynamicTypeSize.xxxLarge : .accessibility5))
+                        if !tight { Text(t.artist).font(.caption).lineLimit(1).foregroundStyle(skin.muted) }
+                        if !tight && t.source != "radio" {
+                            SeekBar(clock:r.meter,mini:true)
+                        }
                     }
                 }.frame(maxWidth:.infinity,minHeight:44,alignment:.leading).contentShape(Rectangle())
             }.accessibilityLabel("Abrir \(t.title), de \(t.artist)")
             Button { r.toggle() } label: {
-                Image(systemName:r.playing ? "pause.fill" : "play.fill").frame(width:44,height:44)
-            }.accessibilityLabel(r.playing ? "Pausar" : "Reproducir")
+                Group {
+                    if r.loading { ProgressView() }
+                    else { Image(systemName:r.playing ? "pause.fill" : "play.fill").contentTransition(.symbolEffect(.replace)) }
+                }.frame(width:44,height:44).contentShape(Rectangle())
+            }.accessibilityLabel(r.loading ? "Cancelar" : r.playing ? "Pausar" : "Reproducir")
             if !inline && t.source != "radio" && r.neighbor(1) != nil {
                 Button { r.next() } label: { Image(systemName:"forward.end.fill").frame(width:44,height:44) }
                     .accessibilityLabel("Siguiente")
@@ -242,7 +258,7 @@ private struct MiniPlayer: View {
             .simultaneousGesture(DragGesture(minimumDistance:25).onEnded { v in
                 if abs(v.translation.height) > abs(v.translation.width) {
                     if v.translation.height < -32 { show() }
-                } else if v.translation.width < -60 { r.next() }
+                } else if t.source != "radio", v.translation.width < -60, r.neighbor(1) != nil { r.next() }
                 else if t.source != "radio", v.translation.width > 60, let i = r.neighborIndex(-1) { r.jump(i) }
             })
     }

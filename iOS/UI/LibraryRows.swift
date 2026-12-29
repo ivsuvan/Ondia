@@ -9,6 +9,7 @@ private extension Skin {
         case "Surco": return 57
         case "Cinta","8 bits": return 39
         case "Cyberpunk","Brisa","Linde": return 51
+        case "Ondia": return 54
         default: return 46
         }
     }
@@ -43,6 +44,71 @@ struct CatalogCover: View {
             let online = r.trip == nil && r.travelProgress == nil
             guard let url = await r.cover(song,online:online), !Task.isCancelled else { return }
             coverURL = url
+        }
+    }
+}
+
+// Solo se resuelven las últimas visitas. Una copia puede contener referencias que
+// aún no se han vuelto a enlazar con archivos de este dispositivo.
+struct ReturnShelf: View {
+    @EnvironmentObject private var r: Radio
+    @Environment(\.skin) private var skin
+    @Environment(\.horizontalSizeClass) private var width
+    @Environment(\.dynamicTypeSize) private var type
+    let tracks: [Track]
+    let browse: (MusicGroupID) -> Void
+    @Binding var page: Page
+
+    private var recent: [Track] {
+        guard let log = r.db.listens else { return [] }
+        var seen = Set<String>()
+        let ids = log.suffix(80).reversed().compactMap { item in
+            item.seconds > 0 && seen.insert(item.track).inserted ? item.track : nil
+        }
+        return Array(r.tracks(ids).prefix(10))
+    }
+
+    private var side: CGFloat {
+        if width == .regular || type >= .xxLarge { return 172 }
+        return skin.name == "Pulso" ? 114 : 138
+    }
+
+    var body: some View {
+        let played = recent
+        let history = played.count >= 3
+        let songs = history ? played : Array(tracks.suffix(10).reversed())
+        VStack(alignment:.leading,spacing:9) {
+            Text(history ? "Vuelve a escuchar" : "Últimas incorporaciones")
+                .font(skin.heading(skin.name == "Pulso" ? 27 : 21)).foregroundStyle(skin.ink)
+                .accessibilityAddTraits(.isHeader)
+            ScrollView(.horizontal,showsIndicators:false) {
+                LazyHStack(alignment:.top,spacing:14) {
+                    ForEach(songs) { song in
+                        Button {
+                            r.play(songs,from:song,shuffle:false)
+                            page = .playing
+                        } label: {
+                            VStack(alignment:.leading,spacing:7) {
+                                CatalogCover(song:song,round:skin.name == "Pulso")
+                                    .frame(width:side,height:side)
+                                    .overlay(alignment:.bottomTrailing) {
+                                        Image(systemName:r.displayed?.id == song.id ? "waveform" : "play.fill")
+                                            .font(.subheadline.weight(.semibold))
+                                            .frame(width:32,height:32).foregroundStyle(.white)
+                                            .background(.black.opacity(0.74),in:Circle()).padding(8)
+                                    }
+                                VStack(alignment:.leading,spacing:2) {
+                                    Text(song.title).font(.subheadline.weight(.semibold)).foregroundStyle(skin.ink)
+                                    Text(song.artist).font(.footnote).foregroundStyle(skin.muted)
+                                }.lineLimit(1)
+                            }.frame(width:side,alignment:.leading).contentShape(Rectangle())
+                        }.buttonStyle(.plain)
+                            .contextMenu { SongActions(song:song,browse:browse) }
+                            .accessibilityLabel("Reproducir \(song.title), de \(song.artist)")
+                            .accessibilityHint("Seguir con esta selección")
+                    }
+                }.scrollTargetLayout()
+            }.scrollTargetBehavior(.viewAligned)
         }
     }
 }
@@ -118,36 +184,44 @@ struct SongRow: View {
     var number: Int? = nil
     var browse: ((MusicGroupID) -> Void)? = nil
     let play: () -> Void
+    private var active: Bool { r.station == nil && r.current?.id == t.id }
+    private var loved: Bool { r.db.favorites.contains(t.id) }
+    private var details: String {
+        var parts = [String]()
+        if active { parts.append(r.playing ? "En el aire" : "Tema actual") }
+        if loved { parts.append("Favorito") }
+        if t.duration > 0 { parts.append(t.duration.clock) }
+        return parts.joined(separator:", ")
+    }
 
     var body: some View {
         HStack(spacing:0) {
             Button(action:play) {
-                LibraryTrackLabel(t:t,position:number,active:r.current?.id == t.id,
-                                  loved:r.db.favorites.contains(t.id),hasCue:false)
+                LibraryTrackLabel(t:t,position:number,active:active,loved:loved,hasCue:false)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("\(t.title), \(t.artist)")
-            .accessibilityValue(r.current?.id == t.id ? "Tema actual" : t.duration.clock)
+            .accessibilityValue(details)
             .accessibilityHint("Reproducir")
             if editing?.wrappedValue.isEditing != true {
-                SongOptions(song:t,browse:browse).foregroundStyle(skin.name == "Winamp" || (skin.name == "iPod Classic" && r.current?.id == t.id) ? Color(ink:0xd9dcec) : skin.muted)
+                SongOptions(song:t,browse:browse).foregroundStyle(skin.name == "Winamp" || (skin.name == "iPod Classic" && active) ? Color(ink:0xd9dcec) : skin.muted)
             }
         }
         .listRowBackground(rowBackground)
-        .listRowSeparator(skin.name == "Winamp" || skin.name == "Cinta" ? .hidden : .visible)
+        .listRowSeparator(["Winamp","Cinta","Ondia","Brisa"].contains(skin.name) ? .hidden : .visible)
         .listRowSeparatorTint(skin.ink.opacity(0.15))
         .listRowInsets(EdgeInsets(top:skin.name == "Winamp" ? 0 : 6,leading:16,bottom:skin.name == "Winamp" ? 0 : 6,trailing:6))
     }
 
     private var rowBackground: Color {
         if skin.name == "Winamp" {
-            return r.current?.id == t.id ? Color(ink:0x263e85) : Color(ink:0x101217)
+            return active ? Color(ink:0x263e85) : Color(ink:0x101217)
         }
         if skin.name == "iPod Classic" {
-            return r.current?.id == t.id ? Color(ink:0x0757bb) : skin.panel
+            return active ? Color(ink:0x0757bb) : skin.panel
         }
-        if skin.name == "Cyberpunk" && r.current?.id == t.id { return skin.panel }
-        if skin.name == "8 bits" && r.current?.id == t.id { return skin.accent.opacity(0.10) }
+        if skin.name == "Cyberpunk" && active { return skin.panel }
+        if skin.name == "8 bits" && active { return skin.accent.opacity(0.10) }
         return .clear
     }
 }
@@ -188,11 +262,18 @@ struct LibraryTrackLabel: View {
                     if small {
                         Text(t.title).font(.headline).multilineTextAlignment(.leading).foregroundStyle(primary)
                         Text(t.artist).font(.subheadline).multilineTextAlignment(.leading).foregroundStyle(secondary)
+                        if active || loved || hasCue {
+                            HStack {
+                                if active { Image(systemName:"waveform").accessibilityLabel("Tema actual") }
+                                if loved { Image(systemName:"heart.fill").accessibilityLabel("Favorito") }
+                                if hasCue { Image(systemName:"mic.fill").accessibilityLabel("Incluye DJ") }
+                            }.font(.caption).foregroundStyle(primary)
+                        }
                     } else {
                         Marquee(label:skin.name == "Pulso" ? t.title.uppercased() : t.title)
                             .font(titleFont).foregroundStyle(primary)
                         HStack(spacing:4) {
-                            if loved { Image(systemName:"heart.fill").font(.caption2).foregroundStyle(skin.accent).accessibilityLabel("Favorito") }
+                            if loved { Image(systemName:"heart.fill").font(.caption2).foregroundStyle(active ? primary : skin.accent).accessibilityLabel("Favorito") }
                             if hasCue { Image(systemName:"mic.fill").font(.caption).foregroundStyle(skin.accent).accessibilityLabel("Incluye DJ") }
                             Marquee(label:t.artist).foregroundStyle(secondary)
                         }.font(.subheadline)
@@ -249,7 +330,7 @@ struct CoverTrack: View {
             Button(action:play) {
                 CatalogCover(song:song)
                     .overlay(alignment:.topTrailing) {
-                        if r.current?.id == song.id {
+                        if r.displayed?.id == song.id {
                             Image(systemName:"waveform")
                                 .font(.subheadline.bold()).padding(8)
                                 .foregroundStyle(.white).background(.black.opacity(0.78),in:Circle()).padding(6)
@@ -258,11 +339,14 @@ struct CoverTrack: View {
             }
             .accessibilityLabel("Reproducir \(song.title), de \(song.artist)")
             .contextMenu { SongActions(song:song,browse:browse) }
-            HStack(spacing:0) {
+            HStack(alignment:.top,spacing:0) {
                 VStack(alignment:.leading,spacing:1) {
-                    Marquee(label:song.title).font(skin.heading(16)).foregroundStyle(skin.ink)
-                    Marquee(label:song.artist).font(.footnote).foregroundStyle(skin.muted)
-                }
+                    Text(song.title).font(skin.heading(skin.name == "8 bits" ? 13 : 16))
+                        .foregroundStyle(r.displayed?.id == song.id ? skin.accent : skin.ink)
+                        .lineLimit(2)
+                    Text(song.artist).font(.footnote).foregroundStyle(skin.muted).lineLimit(1)
+                }.frame(maxWidth:.infinity,alignment:.leading).fixedSize(horizontal:false,vertical:true)
+                    .accessibilityHidden(true)
                 SongOptions(song:song,browse:browse).foregroundStyle(skin.ink)
             }
         }.buttonStyle(.plain)

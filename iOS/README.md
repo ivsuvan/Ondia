@@ -1,6 +1,6 @@
 # Ondia para iPhone y iPad
 
-**2.4.0 beta 1 · Compilación 3 · iOS y iPadOS 17 o posterior · Xcode 26.2 o posterior**
+**2.5.0 beta 1 · Compilación 4 · iOS y iPadOS 17 o posterior · Xcode 26.2 o posterior**
 
 El paquete incluye el proyecto y las bibliotecas de Rust. Consulta las [pruebas y notas para TestFlight](TestFlight.md) antes de firmar y enviar esta compilación desde el Mac.
 
@@ -12,16 +12,42 @@ En **Biblioteca → Temas** verás una sugerencia de Ondia cuando tengas al meno
 
 Para simular las compras en Xcode, elige el esquema **Ondia Propinas**. Para archivar usa **Ondia**. Consulta la [guía de StoreKit y validación](Propinas.md).
 
-## Novedades de la beta
+## Qué cambia en 2.5
 
-- **Radio en directo** se abre desde el menú **+** de Biblioteca. Busca una emisora en Radio Browser o pega la URL HTTPS de la emisión. Puedes guardar favoritas y recuperar las recientes. Sal de la radio para volver a tu cola.
-- **Estadísticas** está en la barra superior de Biblioteca. El reloj comienza con esta versión. Los saltos, las pausas y la radio en directo quedan fuera de los totales. Abre Wrapped para ver cinco pantallas y compartirlas como imágenes. Durante la historia se mantiene la reproducción actual o se usa música local, con una maqueta de reserva.
+**En el aire · Mi DJ · Biblioteca · Radio FM · Ajustes**. Cada pestaña conserva su propia navegación. Abre el reproductor desde la barra inferior o toca el minirreproductor para volver a la canción.
+
+### Elige un diseño desde la canción
+
+Toca la paleta junto al álbum. Desliza la portada o elige una miniatura para cambiar el diseño mientras escuchas. Selecciona **Sistema**, **Claro** u **Oscuro**. También puedes hacerlo en **Ajustes → Personalizar**.
+
+| Diseño | Qué probar en el iPhone |
+| --- | --- |
+| Ondia | La portada tiñe el fondo. Desliza a izquierda y derecha para cambiar de tema. |
+| Surco | Gira el disco para cambiar la posición o sujétalo para frenar. La aguja sigue el tiempo. |
+| Pulso | El título va arriba. La portada muestra el tempo medido o el número de pista. |
+| Prisma | Los créditos se superponen a la imagen en vertical si hay espacio suficiente. |
+| Cinta | Las bobinas giran durante la escucha. Las teclas quedan encima de la barra de tiempo. |
+| Cyberpunk | En vertical, aleatorio y repetición se sitúan a la derecha de la portada. |
+| Brisa | La carátula forma parte de una postal. Debajo de los mandos se ve el tiempo. |
+| 8 bits | Pulsa la cruceta para cambiar de pista, repetir o activar la reproducción aleatoria. |
+| Linde | El título precede al arco ilustrado. Los controles siguen ese mismo dibujo. |
+| Winamp | La pantalla de texto, la forma de onda y los botones se agrupan en una consola. |
+| iPod Classic | Gira la rueda para buscar una posición. Toca **MENU** para recorrer la cola y pulsa el centro para seleccionar. |
+
+En horizontal y en ventanas anchas los mandos pasan a la derecha. Si necesitas letra grande, la pantalla permite desplazarse. Cuando hay contenido que desplazar, usa el botón superior izquierdo para minimizar.
+
+### Biblioteca, radio y letras
+
+- **Biblioteca** adapta las filas y las portadas al diseño. En la vista de lista de Ondia, con más de cuatro temas, puedes recuperar escuchas recientes o las últimas incorporaciones. El menú de filtros permite forzar la lista o las portadas.
+- **Radio FM** tiene pestaña propia. Busca una emisora de internet, revisa tus favoritas o añade la URL HTTPS de la emisión. Sal de la radio para volver a la cola.
+- **Letra** incluye pausa, avance y progreso. Desliza para leer otra estrofa y toca **Seguir la letra** para volver al verso actual.
+- **Estadísticas** está en la barra superior de Biblioteca. Wrapped busca un fragmento de ocho segundos para cada una de sus cinco historias en la música local, los viajes o la caché. Si la pista no está disponible, la historia puede continuar en silencio. Compartir crea una imagen sin sonido. Al cerrar, solo se recupera una cola que Wrapped haya pausado y que siga intacta.
+
+### Más funciones
+
 - En **Mi DJ → Pedir una lista al DJ** puedes describir el ambiente, un artista o un estilo. Configura y guarda el guionista en **Guion** y autoriza el servicio. Las peticiones incluyen títulos, artistas, géneros, etiquetas, hora y personalidad. Las bibliotecas grandes se consultan por lotes y el proveedor puede cobrar por cada petición. Revisa la selección antes de guardarla o reproducirla.
 - **Letra → Traducir** envía las líneas al guionista tras elegir un idioma. Vuelve al texto original con un toque. El reloj conserva las marcas de tiempo de cada línea.
 - En el menú de una canción, **Editar etiquetas** permite añadir hasta 16 nombres. Usa el buscador o el menú de filtros para localizarlos. Las etiquetas y emisoras favoritas se guardan en la copia común. El historial de escucha se conserva en la extensión de iOS.
-- En **iPod Classic**, desliza el dedo en círculo para buscar una posición. Pulsa **MENU** para recorrer la cola con la rueda y selecciona la pista pulsando el centro. En **Surco**, la aguja recorre una sola banda hasta el borde de la etiqueta.
-
-- **Once diseños para toda la app.** En **Ajustes → Personalizar**, compara la canción actual en Ondia, Surco, Pulso, Prisma, Cinta, Cyberpunk, Brisa, 8 bits, Linde, Winamp e iPod Classic. La elección cambia la presentación de las portadas, las transiciones, la tipografía, la biblioteca y los paneles. Puedes seguir el aspecto del sistema o fijar el modo claro u oscuro.
 - **Navegación y controles.** Desde iOS 26, los menús y los controles usan Liquid Glass. Desde iOS 26.1, el minirreproductor se integra en la barra de pestañas. En versiones anteriores aparece en su propia banda. Desliza sobre él hacia arriba para volver a la canción o hacia los lados para cambiar de tema. En iPad, desde iPadOS 18, las pestañas pueden convertirse en barra lateral.
 - **Biblioteca.** Busca combinando palabras del título, artista, álbum o estilo. El menú de filtros permite elegir la fuente, ordenar los temas y cambiar entre lista y portadas. Mantén pulsada una canción para abrir su álbum, añadirla a una lista o elegir entre reproducirla después y dejarla al final de la cola.
 - **Mi DJ.** En **Emisión** elige la frecuencia de las intervenciones. En **Guion** ajusta la personalidad. En **Voz** selecciona el proveedor y prueba el resultado. Puedes buscar estos ajustes y los de sonido desde **Ajustes**.
@@ -29,7 +55,7 @@ Para simular las compras en Xcode, elige el esquema **Ondia Propinas**. Para arc
 
 ### Controles del reproductor
 
-Desliza la portada hacia un lado para ver el tema adyacente y suéltala para cambiar. Al deslizar hacia abajo vuelves a la última pestaña. En Surco, gira el borde del vinilo para mover la aguja o mantén pulsado para frenarlo. Usa la etiqueta central o el título para pasar de tema. El retroceso del disco usa saltos cortos en el audio.
+Desliza la portada hacia un lado para ver el tema adyacente y suéltala para cambiar. Si el contenido cabe en la pantalla, desliza hacia abajo para volver a la última pestaña. En Surco, gira el borde del vinilo para mover la aguja o mantén pulsado para frenarlo. Usa la etiqueta central o el título para pasar de tema. El retroceso del disco usa saltos cortos en el audio.
 
 La imagen y el título siguen el progreso del fundido. La barra de tiempo muestra la energía medida en la canción cuando se completa el análisis. Puedes pulsar una línea de letra sincronizada para escucharla desde ese punto o desplazarte y pulsar **Seguir la letra** para volver a la voz.
 
@@ -47,7 +73,7 @@ De izquierda a derecha, tratamiento de la imagen de origen con Ondia, 8 bits, Br
 ## Abrir en el Mac
 
 1. Descomprime el paquete completo. Abre Xcode 26.2 o posterior una primera vez para instalar el SDK de iOS y los componentes que pida.
-2. En la raíz del proyecto ejecuta **Preparar-Ondia.command**. También puedes abrir Terminal en esa carpeta y escribir `bash Preparar-Ondia.command`. La comprobación compila las pruebas portables, las dos configuraciones de simulador y la versión de dispositivo sin firma. Al terminar abre el proyecto. El registro queda en **iOS/.build/Comprobacion.log**.
+2. En la raíz del proyecto ejecuta **Preparar-Ondia.command**. También puedes abrir Terminal en esa carpeta y escribir `bash Preparar-Ondia.command`. La comprobación compila las pruebas portables, los tres esquemas de simulador y la versión de dispositivo sin firma. Al terminar abre el proyecto. El registro queda en **iOS/.build/Comprobacion.log**.
 3. También puedes abrir **iOS/Ondia.xcodeproj** directamente. Elige el esquema **Ondia**, un simulador de iPhone y pulsa ⌘R. En **En el aire → Probar la radio** hay tres maquetas del proyecto. No se requiere cuenta de Ondia, servidor, clave de IA ni instalación de Rust.
 4. Para probar en un dispositivo real añade tu cuenta en **Xcode → Settings → Apple Accounts**. En **Ondia → Signing & Capabilities** selecciona el equipo de Apple en todas las configuraciones que vayas a utilizar. Si compilas una variante propia, usa un identificador de app de tu equipo. La firma es automática. El paquete se distribuye sin certificados ni perfiles.
 
@@ -87,7 +113,7 @@ Para comprobar solo la compilación de dispositivo, usa `bash Subir-a-TestFlight
 
 1. Confirma la activación del Apple Developer Program y el acceso a App Store Connect. Usa el equipo de pago asociado a la ficha. No hace falta compartir contraseñas ni certificados con nadie.
 2. Registra el identificador de la app en tu equipo si aún no existe. En [App Store Connect](https://appstoreconnect.apple.com/apps) crea una app de iOS con el mismo identificador, nombre disponible y español de España. Puedes usar **ONDIA-IOS-001** como SKU si está libre en la cuenta.
-3. Sigue las [pruebas de la beta](TestFlight.md) en un dispositivo real y revisa la [configuración de las propinas](Propinas.md). Comprueba que el archivo corresponda a la versión 2.4.0 y a la compilación 3 prevista.
+3. Sigue las [pruebas de la beta](TestFlight.md) en un dispositivo real y revisa la [configuración de las propinas](Propinas.md). Comprueba que el archivo corresponda a la versión 2.5.0 y a la compilación 4 prevista.
 4. Para la primera subida elige **Ondia** y **Any iOS Device (arm64)**. Usa **Product → Archive**. En Organizer selecciona **Validate App** y después **Distribute App → App Store Connect → Upload**. Si quieres invitar a participantes externos, evita la opción **TestFlight Internal Only**. El archivo firmado también se puede crear desde Terminal con **iOS/Tools/archive.sh**, indicando TEAM_ID y, si hiciera falta, BUNDLE_ID y BUILD_NUMBER. El script no sube la app.
 5. Tras el procesamiento, abre **TestFlight** en App Store Connect. Resuelve el cuestionario de cifrado según el binario real, que incluye HTTPS, llavero y copias cifradas. Revisa las declaraciones de privacidad, los permisos de los recursos y la licencia antes de distribuir. Completa la información de beta y el correo de contacto. Para la prueba interna crea el grupo y asigna la compilación. Para pruebas externas usa un grupo externo y envía la compilación a revisión beta cuando lo solicite Apple.
 6. Incrementa el número de compilación en cada envío de la misma versión. Comprueba que coincida en las configuraciones de archivo.

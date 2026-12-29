@@ -15,7 +15,7 @@ struct Skin {
     let accent: Color
     let design: Font.Design
     let radius: CGFloat
-    static let names = ["Ondia","Surco","Pulso","Prisma","Cinta","Cyberpunk","Brisa","8 bits","Linde","Winamp","iPod Classic"]
+    static let names = PlayerLayout.Edition.allCases.map(\.rawValue)
     init(_ name: String = "Ondia", dark: Bool = false) {
         self.name = name
         self.dark = dark
@@ -31,7 +31,7 @@ struct Skin {
         case "Linde": p = (0x0c2928,0xebcb88,0xf4e9c9,0x784910,.serif,3)
         case "iPod Classic": p = (0x15191e,0x96cfff,0xeceff1,0x0757bb,.default,5)
         case "Winamp": p = (0x191b2b,0x96ff5a,0xe1e4ed,0x185323,.monospaced,1)
-        default: p = (0x141415,0xffb653,0xf9f7f3,0xa14310,.default,18)
+        default: p = (0x151312,0xff806b,0xfff9f2,0xbe3526,.default,18)
         }
         paper = Color(ink:dark ? p.0 : p.2)
         accent = Color(ink:dark ? p.1 : p.3)
@@ -40,6 +40,7 @@ struct Skin {
     }
     var ink: Color {
         switch name {
+        case "Ondia": return Color(ink:dark ? 0xfcf8f3 : 0x201b19)
         case "Linde","Surco": return Color(ink:dark ? 0xfff3d9 : 0x271e16)
         case "Brisa": return Color(ink:dark ? 0xf3f6eb : 0x142b37)
         case "Winamp": return Color(ink:dark ? 0xf6f6ff : 0x13182c)
@@ -59,7 +60,7 @@ struct Skin {
         case "Pulso": return Color(ink:dark ? 0x112f29 : 0xf6fff9)
         case "Prisma": return Color(ink:dark ? 0x2b2148 : 0xfdfaff)
         case "8 bits": return Color(ink:dark ? 0x211b4d : 0xf6f1ff)
-        default: return Color(ink:dark ? 0x252528 : 0xffffff)
+        default: return Color(ink:dark ? 0x272322 : 0xffffff)
         }
     }
     var displayFace: String {
@@ -76,7 +77,18 @@ struct Skin {
         }
     }
     func heading(_ size: CGFloat) -> Font {
-        if name == "iPod Classic" { return .system(size:size,weight:.semibold) }
+        if name == "Ondia" || name == "iPod Classic" {
+            let style: Font.TextStyle
+            switch size {
+            case ..<16: style = .subheadline
+            case ..<19: style = .headline
+            case ..<22: style = .title3
+            case ..<26: style = .title2
+            case ..<32: style = .title
+            default: style = .largeTitle
+            }
+            return .system(style,design:.default,weight:name == "Ondia" ? .bold : .semibold)
+        }
         return .custom(displayFace,size:size,relativeTo:size >= 26 ? .title : .headline)
     }
     var hardEdges: Bool { ["8 bits","Winamp","Cinta","Cyberpunk"].contains(name) }

@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import SwiftUI
 import AVFoundation
+import UIKit
+import Combine
 
 private func durationLabel(_ seconds: Double) -> String {
     let n = Int(max(0,min(seconds,1e12)))
     if n < 60 { return "\(n) s" }
+    if n < 3600 { return "\(n/60) min \(n%60) s" }
     return "\(n / 3600) h \((n / 60) % 60) min"
 }
 
@@ -30,7 +33,7 @@ struct ListeningStats: View {
                 Button("Ver mi Wrapped",systemImage:"play.rectangle.fill") { story = true }
                     .disabled(summary.history.isEmpty)
             } footer: {
-                Text("Se registra el tiempo real de escucha desde esta versión. Los saltos, las pausas y las emisoras en directo no cuentan.")
+                Text("Se registra el tiempo real de escucha. Los saltos, las pausas y las emisoras en directo no cuentan.")
             }
             if summary.history.isEmpty {
                 ContentUnavailableView("Sin escuchas en este periodo",systemImage:"headphones")
@@ -85,18 +88,16 @@ private struct StoryPage {
     var ink: Int
 }
 
-private struct Wrapped: View {
+@MainActor private struct Wrapped: View {
     @EnvironmentObject private var r: Radio
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduce
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     let summary: ListeningSummary
-    @State private var page = 0
-    @State private var paused = false
-    @State private var music: AVAudioPlayer?
-    @State private var shared: UIImage?
-    @State private var muted = false
-    @State private var inherited = false
+    @Environment(\.scenePhase) private var scene
+    @State private var sound = WrappedSound()
+    @State private var shared: WrappedPicture?
+    private var page: Int { sound.page }
 
     private var pages: [StoryPage] {
         let top = summary.songs.first
@@ -117,75 +118,190 @@ private struct Wrapped: View {
         ]
     }
     var body: some View {
-        VStack(spacing:12) {
-            HStack(spacing:6) {
-                ForEach(pages.indices,id:\.self) { i in
-                    Capsule().fill(.white.opacity(i <= page ? 1 : 0.24)).frame(height:4)
+        VStack(spacing:8) {
+            HStack(spacing:8) {
+                WrappedProgress(sound:sound)
+                control("Cerrar","xmark") {
+                    sound.close(active:scene == .active)
+                    dismiss()
                 }
-                Button("Cerrar",systemImage:"xmark") { dismiss() }.labelStyle(.iconOnly).frame(width:44,height:44)
             }
             GeometryReader { geo in
                 let scale = min(geo.size.width/360,geo.size.height/640)
                 card.scaleEffect(scale).position(x:geo.size.width/2,y:geo.size.height/2)
                     .id(page).transition(.opacity)
+                    .animation(reduce ? nil : .easeInOut(duration:0.25),value:page)
                     .gesture(DragGesture(minimumDistance:28).onEnded { v in
-                        if abs(v.translation.width) > abs(v.translation.height) { move(v.translation.width < 0 ? 1 : -1) }
+                        if abs(v.translation.width) > abs(v.translation.height) {
+                            sound.move(v.translation.width < 0 ? 1 : -1)
+                        }
                     })
             }
-            HStack(spacing:18) {
-                Button("Anterior",systemImage:"backward.end.fill") { move(-1) }.disabled(page == 0)
-                Button(paused ? "Continuar" : "Pausar",systemImage:paused ? "play.fill" : "pause.fill") { paused.toggle() }
-                Button("Siguiente",systemImage:"forward.end.fill") { move(1) }.disabled(page == pages.count-1)
-                Button(muted ? "Activar música" : "Silenciar música",systemImage:muted ? "speaker.slash" : "speaker.wave.2") {
-                    muted.toggle()
-                    if inherited { r.toggle() }
-                    else { music?.volume = muted ? 0 : 0.38 }
-                }
-                if let shared {
-                    let picture = Image(uiImage:shared)
-                    ShareLink(item:picture,preview:SharePreview("Mi Wrapped en Ondia",image:picture)) {
-                        Label("Compartir esta pantalla",systemImage:"square.and.arrow.up")
-                    }.simultaneousGesture(TapGesture().onEnded { paused = true })
-                }
-            }.labelStyle(.iconOnly).font(.title2).frame(minHeight:50)
-        }.padding(.horizontal,16).background(Color.black.ignoresSafeArea()).foregroundStyle(.white).tint(.white)
-            .onChange(of:page,initial:true) { _,_ in
+            HStack(spacing:8) {
+                Image(systemName:sound.muted ? "speaker.slash" : "music.note")
+                    .accessibilityHidden(true)
+                Text(sound.credit).lineLimit(1).truncationMode(.tail)
+                Spacer(minLength:4)
+                Text("\(page+1) / \(pages.count)").monospacedDigit().foregroundStyle(.secondary)
+            }.font(.subheadline)
+            controls
+        }
+        .padding(.horizontal,16).background(Color.black.ignoresSafeArea()).foregroundStyle(.white).tint(.white)
+        .onAppear {
+            sound.manual = reduce || voiceOver
+            sound.open(summary:summary,ids:Set(r.db.tracks.map(\.id)),output:StoryAudio(radio:r))
+            if scene != .active { sound.interrupt() }
+        }
+        .onChange(of:reduce || voiceOver) { _, flag in sound.manual = flag }
+        .onChange(of:scene) { _, phase in if phase != .active { sound.interrupt() } }
+        .onChange(of:r.playing) { _, playing in if playing { sound.interrupt() } }
+        .onChange(of:r.loading) { _, loading in if loading { sound.interrupt() } }
+        .onChange(of:r.current?.id) { _, _ in sound.interrupt() }
+        .onReceive(NotificationCenter.default.publisher(for:AVAudioSession.interruptionNotification).receive(on:RunLoop.main)) { note in
+            if (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt) == AVAudioSession.InterruptionType.began.rawValue {
+                sound.interrupt()
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for:AVAudioSession.routeChangeNotification).receive(on:RunLoop.main)) { note in
+            if (note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt) == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue {
+                sound.interrupt()
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for:AVAudioSession.mediaServicesWereResetNotification).receive(on:RunLoop.main)) { _ in
+            sound.interrupt()
+        }
+        .onDisappear { sound.close(active:scene == .active) }
+        .sheet(item:$shared) { item in WrappedShare(image:item.image) }
+    }
+
+    private var card: some View { StoryArt(data:pages[page],page:page).frame(width:360,height:640) }
+    private var controls: some View {
+        HStack(spacing:0) {
+            control("Anterior","backward.end.fill") { sound.move(-1) }.disabled(page == 0)
+            Spacer(minLength:0)
+            control(sound.paused ? (sound.ended ? "Repetir" : "Continuar") : "Pausar",
+                    sound.paused ? "play.fill" : "pause.fill") { sound.togglePause() }
+            Spacer(minLength:0)
+            control("Siguiente","forward.end.fill") { sound.move(1) }.disabled(page == pages.count-1)
+            Spacer(minLength:0)
+            control(sound.muted ? "Activar música" : "Silenciar música",
+                    sound.muted ? "speaker.slash" : "speaker.wave.2") { sound.toggleMute() }
+            Spacer(minLength:0)
+            control("Compartir esta pantalla","square.and.arrow.up") {
+                sound.pause()
                 let output = ImageRenderer(content:card)
                 output.scale = 3
-                shared = output.uiImage
+                if let image = output.uiImage { shared = WrappedPicture(image:image) }
             }
-            .task { await soundtrack() }
-            .task(id:"\(page)-\(paused)") {
-                guard !paused, !voiceOver, !reduce, page < pages.count-1 else { return }
-                try? await Task.sleep(nanoseconds:6_000_000_000)
-                if !Task.isCancelled { move(1) }
-            }
-            .onDisappear {
-                music?.stop()
-                if inherited && muted && !r.playing && !r.loading { r.toggle() }
-            }
+        }.frame(maxWidth:380,minHeight:50)
     }
-    private var card: some View { StoryArt(data:pages[page],page:page).frame(width:360,height:640) }
-    private func move(_ step: Int) {
-        let next = page + step
-        guard pages.indices.contains(next) else { return }
-        withAnimation(reduce ? nil : .easeInOut(duration:0.35)) { page = next }
+
+    private func control(_ title: String, _ symbol: String, action: @escaping () -> Void) -> some View {
+        Button(action:action) {
+            Image(systemName:symbol).font(.title2).frame(width:44,height:44).contentShape(Rectangle())
+        }.accessibilityLabel(Text(title))
     }
-    private func soundtrack() async {
-        if r.playing || r.loading { inherited = true; return }
-        let top = r.tracks(summary.songs.prefix(8).map(\.id))
-        for song in top + Array(Track.demos.prefix(1)) {
-            guard let url = await r.wrappedAudio(song), !Task.isCancelled,
-                  let player = try? AVAudioPlayer(contentsOf:url) else { continue }
-            do {
-                let session = AVAudioSession.sharedInstance()
-                try session.setCategory(.playback)
-                try session.setActive(true)
-                player.numberOfLoops = -1
-                player.volume = muted ? 0 : 0.38
-                if player.play() { music = player; return }
-            } catch { continue }
+}
+
+@MainActor private struct WrappedProgress: View {
+    let sound: WrappedSound
+    var body: some View {
+        HStack(spacing:5) {
+            ForEach(0..<WrappedClips.count,id:\.self) { i in
+                GeometryReader { geo in
+                    let part = i == sound.page ? sound.elapsed/WrappedClips.duration : (i < sound.page ? 1.0 : 0.0)
+                    Capsule().fill(.white.opacity(0.24))
+                        .overlay(alignment:.leading) {
+                            Capsule().fill(.white).frame(width:geo.size.width*CGFloat(part))
+                        }
+                }.frame(height:4)
+            }
+        }.accessibilityHidden(true)
+    }
+}
+
+private struct WrappedPicture: Identifiable {
+    let id = UUID()
+    let image: UIImage
+}
+
+private struct WrappedShare: UIViewControllerRepresentable {
+    let image: UIImage
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems:[image],applicationActivities:nil)
+    }
+    func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
+}
+
+@MainActor private final class StoryAudio: WrappedOutput {
+    private let radio: Radio
+    private var player: AVAudioPlayer?
+    private var activated = false
+    private var holdsDeck = false
+
+    init(radio: Radio) { self.radio = radio }
+
+    var busy: Bool {
+        radio.loading || radio.playing || radio.testingVoice || (!holdsDeck && radio.voice != nil)
+    }
+
+    var queue: WrappedQueue? {
+        guard radio.station == nil, radio.deck.hasItem, let id = radio.current?.id else { return nil }
+        return WrappedQueue(ids:radio.db.queue,index:radio.db.index,current:id,
+                            second:radio.meter.second,sleepUntil:radio.sleepUntil)
+    }
+
+    func pauseQueue() -> WrappedQueue? {
+        guard radio.playing, !radio.loading, !radio.testingVoice, let previous = queue else { return nil }
+        holdsDeck = true
+        radio.deck.pause()
+        return previous
+    }
+
+    func resumeQueue() { radio.deck.resume() }
+
+    func play(id: String, page: Int, elapsed: TimeInterval) async -> String? {
+        guard !busy, let song = radio.tracks([id]).first else { return nil }
+        let demo = song.source == "demo" && Track.demos.contains { $0.id == song.id && $0.file == song.file }
+        // El resolvedor solo admite archivos importados, de viaje, ya guardados
+        // en caché o maquetas que realmente se hayan escuchado en este periodo.
+        guard demo || SourceStorage.valid(song),
+              let url = await radio.wrappedAudio(song), url.isFileURL,
+              !Task.isCancelled, !busy, radio.tracks([id]).first == song,
+              let file = try? url.resourceValues(forKeys:[.isRegularFileKey,.isSymbolicLinkKey]),
+              file.isRegularFile == true, file.isSymbolicLink != true,
+              let preview = try? AVAudioPlayer(contentsOf:url),
+              preview.duration.isFinite, preview.duration >= 0.25 else { return nil }
+        do {
+            let session = AVAudioSession.sharedInstance()
+            try session.setCategory(.playback,mode:.default,policy:.longFormAudio,options:[])
+            try session.setActive(true)
+            activated = true
+            let start = WrappedClips.start(length:preview.duration,page:page,elapsed:elapsed)
+            let remaining = WrappedClips.duration-elapsed
+            preview.numberOfLoops = max(0,Int(ceil((start+remaining)/preview.duration))-1)
+            preview.volume = 0
+            preview.currentTime = start
+            guard preview.prepareToPlay(), preview.play() else { stop(); return nil }
+            let db = radio.settings.normalize ? (radio.db.measures[id]?.gainDB ?? 0) : 0
+            let gain = db.isFinite ? pow(10,min(12,max(-20,db))/20) : 1
+            preview.setVolume(Float(min(0.95,0.55*gain)),fadeDuration:min(0.26,remaining/2))
+            player = preview
+            return [song.title,song.artist].filter { !$0.isEmpty }.joined(separator:" · ")
+        } catch { stop(); return nil }
+    }
+
+    func fadeOut() { player?.setVolume(0,fadeDuration:WrappedClips.fade) }
+
+    func stop(keepSession: Bool = false) {
+        player?.stop()
+        player = nil
+        // Al pasar de tarjeta no dar paso un instante al audio de otra aplicación.
+        if keepSession { return }
+        if activated && !busy {
+            try? AVAudioSession.sharedInstance().setActive(false,options:.notifyOthersOnDeactivation)
         }
+        activated = false
     }
 }
 

@@ -16,53 +16,48 @@ struct Player: View {
     @State private var panel: Panel?
     @GestureState private var slide: CGSize = .zero
     @State private var width: CGFloat = 300
+    @State private var scrollable = false
 
     private var drag: Double {
         TransitionPlan.drag(slide,width:width,back:r.neighborIndex(-1) != nil,next:r.neighborIndex(1) != nil)
     }
-    private var drop: CGFloat { slide.height > abs(slide.width) ? slide.height : 0 }
+    private var drop: CGFloat { !scrollable && slide.height > abs(slide.width) ? slide.height : 0 }
     private var loved: Bool { r.db.favorites.contains(song.id) }
-    private var titleFirst: Bool { ["Pulso","Cyberpunk","Winamp"].contains(skin.name) }
     private var block: Bool { ["Cyberpunk","Cinta","Winamp"].contains(skin.name) }
 
     var body: some View {
         GeometryReader { geo in
-            let w = geo.size.width, h = geo.size.height
-            let split = w > 580 && (w > h * 1.12 || w > 900) && !type.isAccessibilitySize
-            let compact = h < 620
-            let padding: CGFloat = w < 360 ? 14 : 21
+            let viewport = geo.size.height
+            let layout = PlayerLayout(skin:skin.name,size:geo.size,largeType:type.isAccessibilitySize,speaking:r.voice != nil)
             ScrollView {
-                VStack(spacing:compact ? 5 : 12) {
+                VStack(spacing:layout.gap) {
                     header
-                    if skin.name == "iPod Classic" {
-                        ClassicConsole(clock:r.meter,song:song,split:split,compact:compact,
-                                       artwork:disc(side:compact ? 82 : 102),panel:$panel)
+                    if layout.edition == .wheel {
+                        ClassicConsole(clock:r.meter,song:song,split:layout.split,compact:layout.compact,
+                                       artwork:disc(side:layout.side),panel:$panel)
                         classicActions
                         tools
-                    } else if split {
-                        HStack(spacing:26) {
-                            disc(side:min(w*0.42,max(165,h-88),500))
-                            VStack(spacing:compact ? 3 : 16) {
+                    } else if layout.split {
+                        HStack(spacing:24) {
+                            disc(side:layout.side)
+                            VStack(spacing:layout.gap) {
                                 title
-                                console(compact:compact)
-                                if h > 505 { nextRow }
+                                console(layout)
+                                if layout.previewQueue { nextRow }
                             }.frame(maxWidth:510)
                         }
                     } else {
-                        if titleFirst { title }
-                        let reservation: CGFloat = skin.name == "8 bits" ? (compact ? 398 : 442) : (compact ? 326 : 374)
-                        disc(side:min(w-padding*2,max(164,h-reservation),516))
-                        if !titleFirst { title }
-                        console(compact:compact)
-                        if h > 847 { nextRow }
+                        portrait(layout)
+                        if layout.previewQueue { nextRow }
                     }
                 }
-                .frame(maxWidth:split ? 1080 : 560)
-                .padding(.horizontal,padding).padding(.vertical,compact ? 4 : 9)
-                .frame(maxWidth:.infinity,minHeight:h,alignment:.center)
+                .frame(maxWidth:layout.total)
+                .padding(.horizontal,layout.inset).padding(.vertical,layout.inset/3)
+                .onGeometryChange(for:Bool.self) { $0.size.height > viewport + 1 } action: { scrollable = $0 }
+                .frame(maxWidth:.infinity,minHeight:geo.size.height,alignment:.center)
             }.scrollBounceBehavior(.basedOnSize)
         }
-        .ondiaScreen()
+        .background { PlayerBackdrop(song:song,url:r.artwork).ignoresSafeArea() }
         .sheet(item:$panel) { item in
             if item == .appearance { AppearanceSheet() }
             else {
@@ -86,33 +81,94 @@ struct Player: View {
         .sensoryFeedback(.selection,trigger:loved)
     }
 
+    @ViewBuilder private func portrait(_ layout: PlayerLayout) -> some View {
+        switch layout.edition {
+        case .poster:
+            title
+            disc(side:layout.side)
+            console(layout)
+        case .prism where layout.overlayTitle:
+            ZStack(alignment:.bottom) {
+                disc(side:layout.side)
+                LinearGradient(colors:[.clear,.black.opacity(0.86)],startPoint:.top,endPoint:.bottom)
+                    .frame(height:layout.side*0.52).allowsHitTesting(false)
+                credits(overCover:true).environment(\.skin,Skin("Prisma",dark:true))
+                    .padding(.horizontal,16).padding(.bottom,16)
+            }.frame(width:layout.side)
+            .clipShape(RoundedRectangle(cornerRadius:skin.radius,style:.continuous))
+            console(layout)
+        case .signal:
+            title
+            HStack(spacing:8) {
+                disc(side:min(layout.side,max(0,layout.total-54)))
+                VStack(spacing:2) {
+                    shuffle
+                    repeatButton
+                }.frame(width:46)
+            }
+            console(layout)
+        case .rack:
+            VStack(spacing:6) {
+                disc(side:layout.side)
+                title
+                narration
+                timeline
+                buttons(layout)
+            }.padding(9).background(skin.panel)
+            .overlay(Rectangle().strokeBorder(skin.ink.opacity(0.4),lineWidth:1.5).allowsHitTesting(false))
+            tools
+        case .chapter:
+            title
+            disc(side:layout.side)
+            console(layout)
+        case .postcard:
+            disc(side:layout.side)
+            title
+            narration
+            buttons(layout)
+            timeline
+            tools
+        default:
+            disc(side:layout.side)
+            title
+            console(layout)
+        }
+    }
+
     private var classicActions: some View {
         HStack(spacing:18) {
-            Button { r.shuffleQueue() } label: { control("shuffle",active:r.settings.shuffle) }
-                .disabled(r.trip != nil).accessibilityLabel("Aleatorio")
-            Button { r.favorite(song) } label: { control(loved ? "heart.fill" : "heart",active:loved) }
-                .accessibilityLabel("Favorito")
+            shuffle
+            favorite(overCover:false)
             if r.voice != nil {
                 Button { r.deck.silence() } label: { control("speaker.slash") }.accessibilityLabel("Silenciar al DJ")
             }
-            Button { r.settings.loop = (r.settings.loop+1)%3 } label: {
-                control(r.settings.loop == 2 ? "repeat.1" : "repeat",active:r.settings.loop != 0)
-            }.accessibilityLabel("Repetir")
+            repeatButton
         }.buttonStyle(.plain)
     }
 
     private var header: some View {
-        HStack(spacing:5) {
-            Button(action:minimize) {
-                HStack(spacing:6) { Wordmark(); Image(systemName:"chevron.down").font(.caption.bold()) }
-                    .frame(minHeight:44).contentShape(Rectangle())
-            }.accessibilityLabel("Minimizar el reproductor")
-            Spacer(minLength:0)
-            HStack(spacing:1) {
-                AirPlay().frame(width:44,height:44)
+        PlayerGlassGroup {
+            HStack(spacing:8) {
+                Button(action:minimize) {
+                    Image(systemName:"chevron.down").frame(width:44,height:44).playingSurface()
+                }.accessibilityLabel("Minimizar el reproductor")
+                VStack(alignment:.leading,spacing:2) {
+                    HStack(spacing:5) {
+                        Image(systemName:r.trip != nil ? "airplane" : r.settings.dj ? "mic.fill" : "waveform")
+                            .foregroundStyle(skin.accent).accessibilityHidden(true)
+                        Text(r.trip?.name ?? (r.settings.dj ? "Radio con DJ" : "En el aire"))
+                    }.font(.caption.weight(.medium)).foregroundStyle(skin.ink)
+                    Text(song.album.isEmpty ? song.artist : song.album).font(.subheadline.bold())
+                }
+                .frame(maxWidth:.infinity,alignment:.leading).padding(.leading,4)
+                .lineLimit(1).accessibilityElement(children:.combine)
+                Button { panel = .appearance } label: {
+                    Image(systemName:"paintpalette").frame(width:44,height:44).playingSurface()
+                }.accessibilityLabel("Personalizar").accessibilityValue(skin.name)
                 Menu {
+                    Button("A continuación",systemImage:"list.bullet") { panel = .queue }
                     Button("Personalizar",systemImage:"paintpalette") { panel = .appearance }
-                    Toggle(isOn:$r.settings.mix) { Label("Mezclar canciones",systemImage:"shuffle") }
+                    Toggle(isOn:$r.settings.mix) { Label("Mezclar canciones",systemImage:"waveform.path") }
                     if r.trip == nil {
                         Toggle(isOn:$r.settings.dj) { Label("DJ",systemImage:"mic") }
                     }
@@ -127,13 +183,11 @@ struct Player: View {
                     } label: { Label("Temporizador",systemImage:"moon.zzz") }
                     Section { SongActions(song:song) }
                 } label: {
-                    Image(systemName:r.sleepUntil == nil ? "ellipsis" : "moon.fill").frame(width:44,height:44)
-                }.accessibilityLabel("Opciones, aspecto y temporizador")
-                Button { panel = .queue } label: {
-                    Image(systemName:"text.line.first.and.arrowtriangle.forward").frame(width:44,height:44)
-                }.accessibilityLabel("A continuación")
-            }.padding(.horizontal,4).ondiaGlass(skin.hardEdges ? 8 : 24)
-        }.font(.title3).buttonStyle(.plain).foregroundStyle(skin.ink)
+                    Image(systemName:r.sleepUntil == nil ? "ellipsis" : "moon.fill").frame(width:44,height:44).playingSurface()
+                }.accessibilityLabel("Opciones y temporizador")
+            }
+            .font(.system(size:18,weight:.semibold)).buttonStyle(.plain).foregroundStyle(skin.ink)
+        }
     }
 
     private func disc(side: CGFloat) -> some View {
@@ -156,7 +210,7 @@ struct Player: View {
             }.onEnded { v in
                 guard !onDisc || accepts(v.startLocation,side:side) else { return }
                 let x = v.translation.width, y = v.translation.height
-                if y > 48 && y > abs(x) { minimize() }
+                if !scrollable && y > 48 && y > abs(x) { minimize() }
                 else if abs(x) > abs(y), abs(x) > 22, max(abs(x),abs(v.predictedEndTranslation.width)*0.45) > min(70,side*0.19),
                         let i = r.neighborIndex(x < 0 ? 1 : -1) { r.jump(i) }
             }
@@ -166,27 +220,23 @@ struct Player: View {
         return hypot(point.x-side/2,point.y-side/2) <= side*0.455*0.28
     }
 
-    private var title: some View {
+    private var title: some View { credits(overCover:false) }
+
+    private func credits(overCover: Bool) -> some View {
         let crt = skin.name == "Winamp"
         let stripe = skin.name == "Cyberpunk"
-        return VStack(spacing:5) {
+        let centered = ["Linde","Brisa","Surco"].contains(skin.name) && !type.isAccessibilitySize
+        return VStack(spacing:6) {
             if skin.name == "Linde" { Divider().overlay(skin.accent) }
-            HStack(spacing:7) {
-                Text("\(r.db.index+1) / \(r.db.queue.count)").monospacedDigit().layoutPriority(1)
-                if let bpm = r.db.measures[song.id]?.bpm, bpm.isFinite && bpm > 0 && bpm < 1000 {
-                    Text("·  \(Int(bpm.rounded())) BPM").layoutPriority(1)
-                }
-                Spacer(minLength:0)
-                Text(song.album).truncationMode(.tail)
-            }.font(.caption).lineLimit(1).foregroundStyle(skin.muted)
             HStack(spacing:8) {
                 if stripe { Rectangle().fill(skin.accent).frame(width:5,height:56) }
+                if centered {
+                    Text(String(format:"%02d",r.db.index+1)).monospacedDigit()
+                        .font(.subheadline).foregroundStyle(skin.muted).frame(width:44)
+                        .accessibilityLabel("Pista \(r.db.index+1)")
+                }
                 SongLayers(blend:r.blend,song:song,drag:drag,caption:true).clipped()
-                Button { r.favorite(song) } label: {
-                    Image(systemName:loved ? "heart.fill" : "heart").font(.title2).frame(width:44,height:44)
-                        .foregroundStyle(crt ? Color(ink:0x9efd62) : loved ? skin.accent : skin.ink)
-                        .symbolEffect(.bounce,value:reduce ? false : loved)
-                }.buttonStyle(.plain).accessibilityLabel(loved ? "Quitar de favoritos" : "Añadir a favoritos")
+                favorite(overCover:overCover)
             }.padding(crt ? 9 : 0)
                 .background(crt ? Color(ink:0x060b0a) : Color.clear)
                 .overlay { if crt { Rectangle().strokeBorder(skin.muted,lineWidth:2).allowsHitTesting(false) } }
@@ -194,95 +244,136 @@ struct Player: View {
         }.contentShape(Rectangle()).simultaneousGesture(swipe(side:width,onDisc:false))
     }
 
-    private func console(compact: Bool) -> some View {
-        VStack(spacing:compact ? 1 : 8) {
-            if let words = r.voice {
-                Button { r.deck.silence() } label: {
-                    HStack { Image(systemName:"waveform"); Marquee(label:words); Image(systemName:"speaker.slash") }
-                        .frame(minHeight:36)
-                }.font(.footnote).accessibilityLabel("Silenciar esta intervención").accessibilityValue(words)
-            }
-            if skin.name == "Cinta" { buttons(compact:compact) }
-            SeekBar(clock:r.meter).id(song.id)
-            if skin.name == "8 bits" {
-                tools
+    private func favorite(overCover: Bool) -> some View {
+        let palette = overCover ? Skin("Prisma",dark:true) : skin
+        return Button { r.favorite(song) } label: {
+            Image(systemName:loved ? "heart.fill" : "heart")
+                .font(.system(size:24,weight:.medium)).frame(width:44,height:44)
+                .foregroundStyle(skin.name == "Winamp" ? Color(ink:0x9efd62) : loved ? palette.accent : palette.ink)
+                .symbolEffect(.bounce,value:reduce ? false : loved)
+                .contentShape(Rectangle())
+        }.buttonStyle(.plain).accessibilityLabel(loved ? "Quitar de favoritos" : "Añadir a favoritos")
+    }
+
+    @ViewBuilder private var narration: some View {
+        if let words = r.voice {
+            Button { r.deck.silence() } label: {
+                HStack(spacing:10) {
+                    Image(systemName:"waveform").foregroundStyle(skin.accent)
+                    Marquee(label:words)
+                    Image(systemName:"speaker.slash")
+                }.font(.footnote.weight(.medium)).padding(.horizontal,15).frame(minHeight:44)
+                    .playingSurface()
+            }.buttonStyle(.plain).foregroundStyle(skin.ink)
+                .accessibilityLabel("Silenciar esta intervención").accessibilityValue(words)
+        }
+    }
+
+    private var timeline: some View { SeekBar(clock:r.meter).id(song.id) }
+
+    private func console(_ layout: PlayerLayout) -> some View {
+        VStack(spacing:layout.gap) {
+            narration
+            if layout.edition == .tape {
+                buttons(layout)
+                timeline
+            } else if layout.edition == .arcade {
+                timeline
                 ArcadeControls().frame(maxWidth:385)
             } else {
-                if skin.name != "Cinta" { buttons(compact:compact) }
-                tools
+                timeline
+                buttons(layout)
             }
+            tools
         }
     }
 
     private var tools: some View {
-        let rounded = skin.hardEdges ? CGFloat(5) : 26
-        return HStack(spacing:0) {
-            Button { panel = .lyrics } label: {
-                Label("Letra",systemImage:"text.quote").frame(maxWidth:.infinity,minHeight:44)
-            }.accessibilityLabel("Letra")
-            Button { r.settings.mix.toggle() } label: {
-                Label("Mezcla",systemImage:"shuffle")
-                    .foregroundStyle(r.settings.mix ? skin.accent : skin.muted)
-                    .frame(maxWidth:.infinity,minHeight:44)
-            }.accessibilityLabel("Mezcla").accessibilityValue(r.settings.mix ? "Activa" : "Inactiva")
-            Button { panel = .sound } label: {
-                Label("Sonido",systemImage:"slider.horizontal.3").frame(maxWidth:.infinity,minHeight:44)
-            }.accessibilityLabel("Sonido")
+        HStack(spacing:0) {
+            AirPlay().frame(width:44,height:44)
+            Spacer(minLength:0)
+            tool("quote.bubble","Letra") { panel = .lyrics }
+            Spacer(minLength:0)
+            tool("waveform.path","Mezclar canciones",active:r.settings.mix) { r.settings.mix.toggle() }
+                .accessibilityValue(r.settings.mix ? "Activa" : "Inactiva")
+            Spacer(minLength:0)
+            tool("slider.horizontal.3","Sonido") { panel = .sound }
+            Spacer(minLength:0)
+            tool("list.bullet","A continuación") { panel = .queue }
+                .accessibilityValue("Pista \(r.db.index+1) de \(r.db.queue.count)")
         }
-        .font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.74)
-        .buttonStyle(.plain).foregroundStyle(skin.ink).ondiaGlass(rounded)
+        .buttonStyle(.plain).foregroundStyle(skin.ink)
+        .padding(.horizontal,skin.hardEdges ? 5 : 10).frame(minHeight:48)
+        .ondiaGlass(skin.hardEdges ? 4 : 26)
     }
 
-    private func buttons(compact: Bool) -> some View {
-        let key = block
-        let side: CGFloat = key ? 49 : compact ? 54 : 67
-        let color = skin.name == "Brisa" ? Color(ink:skin.dark ? 0xffb48c : 0xb63c22) :
-            (skin.name == "Ondia" ? skin.ink : skin.accent)
-        return HStack(spacing:key ? 4 : 0) {
-            Button { r.shuffleQueue() } label: {
-                control("shuffle",active:r.settings.shuffle)
-            }.disabled(r.trip != nil).accessibilityLabel("Aleatorio").accessibilityValue(r.settings.shuffle ? "Activo" : "Inactivo")
-            if !key { Spacer(minLength:0) }
-            Button { r.previous() } label: { control("backward.end.fill") }.accessibilityLabel("Anterior")
-            if !key { Spacer(minLength:0) }
+    private func tool(_ icon: String,_ label: String,active: Bool = false,perform: @escaping () -> Void) -> some View {
+        Button(action:perform) {
+            Image(systemName:icon).font(.system(size:19,weight:.medium))
+                .frame(width:44,height:44).contentShape(Rectangle())
+                .foregroundStyle(active ? skin.accent : skin.ink)
+                .overlay(alignment:.bottom) {
+                    if active { Circle().fill(skin.accent).frame(width:4,height:4).padding(.bottom,3) }
+                }
+        }.accessibilityLabel(label)
+    }
+
+    private var shuffle: some View {
+        Button { r.shuffleQueue() } label: { control("shuffle",active:r.settings.shuffle) }
+            .buttonStyle(.plain).disabled(r.trip != nil).accessibilityLabel("Aleatorio")
+            .accessibilityValue(r.settings.shuffle ? "Activo" : "Inactivo")
+    }
+    private var repeatButton: some View {
+        Button { r.settings.loop = (r.settings.loop+1)%3 } label: {
+            control(r.settings.loop == 2 ? "repeat.1" : "repeat",active:r.settings.loop != 0)
+        }.buttonStyle(.plain).accessibilityLabel("Repetir")
+            .accessibilityValue(r.settings.loop == 0 ? "Desactivado" : r.settings.loop == 1 ? "Cola" : "Canción")
+    }
+
+    private func buttons(_ layout: PlayerLayout) -> some View {
+        let side = layout.play
+        let separate = layout.edition == .signal && !layout.split
+        return HStack(spacing:block ? 4 : 0) {
+            if !separate { shuffle }
+            if !block { Spacer(minLength:0) }
+            Button { r.previous() } label: { control("backward.fill") }.accessibilityLabel("Anterior")
+            if !block { Spacer(minLength:0) }
             Button { r.toggle() } label: {
                 ZStack {
-                    if r.loading { ProgressView().tint(skin.paper) }
-                    else { Image(systemName:r.playing ? "pause.fill" : "play.fill").font(.title).contentTransition(.symbolEffect(.replace)) }
-                }.frame(minWidth:side,maxWidth:key ? .infinity : side,minHeight:side)
-                    .foregroundStyle(skin.name == "Linde" ? skin.accent : skin.paper)
-                    .background {
-                        if skin.name == "Linde" {
-                            ChapterArch().stroke(skin.accent,lineWidth:1.6)
-                            ChapterArch().stroke(skin.accent,lineWidth:0.8).padding(4)
-                        } else if skin.name == "Cyberpunk" {
-                            RoundedRectangle(cornerRadius:2).fill(color)
-                        } else {
-                            RoundedRectangle(cornerRadius:skin.hardEdges ? 2 : side/2).fill(color)
-                        }
+                    if r.loading { ProgressView().tint(skin.name == "Linde" ? skin.accent : skin.paper) }
+                    else {
+                        Image(systemName:r.playing ? "pause.fill" : "play.fill")
+                            .font(.system(size:side*0.42,weight:.bold))
+                            .offset(x:r.playing ? 0 : 1)
+                            .contentTransition(.symbolEffect(.replace))
                     }
+                }
+                .frame(minWidth:side,maxWidth:block ? .infinity : side,minHeight:side)
+                .foregroundStyle(skin.name == "Linde" ? skin.accent : skin.paper)
+                .modifier(PlayFace(side:side))
             }.accessibilityLabel(r.loading ? "Cancelar" : r.playing ? "Pausar" : "Reproducir")
-            if !key { Spacer(minLength:0) }
-            Button { r.next() } label: { control("forward.end.fill") }
+            if !block { Spacer(minLength:0) }
+            Button { r.next() } label: { control("forward.fill") }
                 .accessibilityLabel("Siguiente").disabled(r.neighbor(1) == nil)
-            if !key { Spacer(minLength:0) }
-            Button { r.settings.loop = (r.settings.loop+1)%3 } label: {
-                control(r.settings.loop == 2 ? "repeat.1" : "repeat",active:r.settings.loop != 0)
-            }.accessibilityLabel("Repetir").accessibilityValue(r.settings.loop == 0 ? "Desactivado" : r.settings.loop == 1 ? "Cola" : "Canción")
+            if !block { Spacer(minLength:0) }
+            if !separate { repeatButton }
         }.buttonStyle(.plain)
     }
 
     private func control(_ glyph: String,active: Bool? = nil) -> some View {
         let edge = block
         let ink = active.map { $0 ? skin.accent : skin.muted } ?? skin.ink
-        return Image(systemName:glyph).font(active != nil || edge ? .title3 : .title)
+        return Image(systemName:glyph).font(.system(size:active != nil || edge ? 20 : 26,weight:.semibold))
             .foregroundStyle(ink)
-            .frame(minWidth:44,maxWidth:edge ? .infinity : 44,minHeight:edge ? 48 : 44)
+            .frame(minWidth:44,maxWidth:edge ? .infinity : 44,minHeight:edge ? 50 : 44)
             .background(edge ? skin.panel : Color.clear)
             .overlay {
                 if edge {
                     Rectangle().strokeBorder(skin.muted,lineWidth:1)
                     Rectangle().fill(skin.ink.opacity(0.22)).frame(height:4).frame(maxHeight:.infinity,alignment:.bottom)
+                }
+                if active == true {
+                    Circle().fill(ink).frame(width:4,height:4).frame(maxHeight:.infinity,alignment:.bottom).padding(.bottom,6)
                 }
             }.contentShape(Rectangle())
     }
@@ -299,6 +390,24 @@ struct Player: View {
                     Image(systemName:"chevron.right").font(.caption)
                 }.padding(.vertical,4).contentShape(Rectangle())
             }.buttonStyle(.plain).foregroundStyle(skin.ink)
+        }
+    }
+}
+
+private struct PlayFace: ViewModifier {
+    @Environment(\.skin) private var skin
+    let side: CGFloat
+    func body(content: Content) -> some View {
+        if skin.name == "Linde" {
+            content.background {
+                ChapterArch().stroke(skin.accent,lineWidth:1.6)
+                ChapterArch().stroke(skin.accent,lineWidth:0.8).padding(4)
+            }.contentShape(Rectangle())
+        } else if skin.hardEdges {
+            content.background(skin.accent,in:RoundedRectangle(cornerRadius:2))
+                .overlay(alignment:.bottom) { Rectangle().fill(.black.opacity(0.27)).frame(height:4) }
+        } else {
+            content.playingSurface(radius:side/2,primary:true)
         }
     }
 }

@@ -40,7 +40,7 @@ private struct GlassSurface: ViewModifier {
     let radius: CGFloat
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius:max(0,radius),style:.continuous)
-        if skin.name == "Cyberpunk" {
+        if skin.name == "Cyberpunk" || skin.name == "Cinta" || skin.name == "Winamp" {
             content.background(skin.panel).overlay(Rectangle().strokeBorder(skin.accent.opacity(0.55)).allowsHitTesting(false))
         } else if skin.name == "8 bits" {
             content.background(skin.panel).overlay(Rectangle().strokeBorder(skin.ink.opacity(0.25),lineWidth:2).allowsHitTesting(false))
@@ -132,5 +132,51 @@ struct StationPaper: View {
                 }
             }
         }.accessibilityHidden(true).allowsHitTesting(false)
+    }
+}
+
+/// El grupo es transparente en los sistemas que no tienen Liquid Glass.
+struct PlayerGlassGroup<Content: View>: View {
+    @ViewBuilder var content: () -> Content
+    var body: some View {
+        if #available(iOS 26, *) {
+            GlassEffectContainer(spacing:4) { content() }
+        } else { content() }
+    }
+}
+
+extension View {
+    func playingSurface(radius: CGFloat = 24, primary: Bool = false) -> some View {
+        modifier(PlayingSurface(radius:radius,primary:primary))
+    }
+}
+
+private struct PlayingSurface: ViewModifier {
+    @Environment(\.skin) private var skin
+    @Environment(\.accessibilityReduceTransparency) private var solid
+    @Environment(\.colorSchemeContrast) private var contrast
+    let radius: CGFloat
+    let primary: Bool
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius:radius,style:.continuous)
+        let tint = skin.name == "Ondia" ? skin.ink : skin.accent
+        if skin.hardEdges || skin.name == "Linde" || skin.name == "iPod Classic" {
+            content.ondiaGlass(5)
+        } else if solid || contrast == .increased {
+            content.background(primary ? tint : skin.panel,in:shape)
+                .overlay { shape.strokeBorder(skin.ink.opacity(0.35)).allowsHitTesting(false) }
+        } else if #available(iOS 26,*) {
+            if primary {
+                content.glassEffect(.regular.tint(tint).interactive(),in:shape)
+            } else {
+                content.glassEffect(.regular.interactive(),in:shape)
+            }
+        } else if primary {
+            content.background(tint,in:shape)
+        } else {
+            content.background(.regularMaterial,in:shape)
+                .overlay { shape.strokeBorder(skin.ink.opacity(0.12),lineWidth:0.6).allowsHitTesting(false) }
+        }
     }
 }

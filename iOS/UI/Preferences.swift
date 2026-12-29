@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import SwiftUI
-import UIKit
 
 struct DeskHeading: View {
     @Environment(\.skin) private var skin
+    @Environment(\.dynamicTypeSize) private var type
     private let size: CGFloat = 17
     let title: String
     let index: Int
@@ -14,7 +14,13 @@ struct DeskHeading: View {
     }
 
     var body: some View {
-        header.font(skin.heading(size)).foregroundStyle(skin.ink)
+        Group {
+            if type.isAccessibilitySize {
+                Text(title).font(.headline).fixedSize(horizontal:false,vertical:true)
+            } else {
+                header.font(skin.heading(size))
+            }
+        }.foregroundStyle(skin.ink)
             .frame(maxWidth: .infinity, alignment: .leading)
             .multilineTextAlignment(.leading).textCase(nil)
             .accessibilityElement(children: .ignore)
@@ -145,6 +151,13 @@ private enum Destination: String, CaseIterable, Identifiable {
 struct Preferences: View {
     @EnvironmentObject private var r: Radio
     @Environment(\.skin) private var skin
+    @Environment(\.dynamicTypeSize) private var type
+    @State private var cached: (id:String, url:URL?)?
+    private var sample: Track? { r.current ?? r.db.tracks.first }
+    private var artwork: URL? {
+        if let cover = r.artwork, sample?.id == r.current?.id { return cover }
+        return cached?.id == sample?.id ? cached?.url : nil
+    }
     @State private var query = ""
 
     private struct Grouping: Identifiable {
@@ -181,12 +194,14 @@ struct Preferences: View {
                             NavigationLink {
                                 item.screen.navigationBarTitleDisplayMode(.inline)
                             } label: {
-                                row(item)
+                                if item == .look { appearance }
+                                else { row(item) }
                             }
+                            .listRowBackground(rowPaper(item))
                         }
                     } header: {
                         DeskHeading(group.title, group.id)
-                    }.listRowBackground(skin.panel)
+                    }
                 }
             }
             .navigationTitle("Ajustes")
@@ -195,6 +210,11 @@ struct Preferences: View {
                 if results.isEmpty { ContentUnavailableView.search(text: query) }
             }
             .deskSurface()
+            .task(id:sample?.id) {
+                guard let track = sample, r.current == nil || r.artwork == nil else { return }
+                let url = await r.cover(track,online:false)
+                if !Task.isCancelled { cached = (track.id,url) }
+            }
         }
     }
 
@@ -219,31 +239,60 @@ struct Preferences: View {
         }
     }
 
-    private func row(_ item: Destination) -> some View {
-        HStack(spacing: item == .look ? 16 : 12) {
-            if item == .look {
-                Sleeve(song: Track.demos[1], image: Self.demoImage)
-                    .frame(width: 64, height: 64)
-                    .clipShape(RoundedRectangle(cornerRadius: min(12, skin.radius)))
-                    .accessibilityHidden(true)
-            } else {
-                Image(systemName: item.symbol).frame(width: 24).foregroundStyle(skin.accent)
-                    .accessibilityHidden(true)
-            }
-            VStack(alignment: .leading, spacing: 4) {
-                Text(item.rawValue)
-                    .font(item == .look ? skin.heading(21) : .body.weight(.medium))
-                    .foregroundStyle(skin.ink)
-                Text(detail(item)).font(.subheadline).foregroundStyle(skin.muted).lineLimit(2)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
+    @ViewBuilder private func rowPaper(_ item: Destination) -> some View {
+        if item == .look, let track = sample {
+            PlayerBackdrop(song:track,url:artwork)
+                .overlay(skin.panel.opacity(0.76))
+                .accessibilityHidden(true).allowsHitTesting(false)
+        } else {
+            skin.panel
         }
-        .padding(.vertical, item == .look ? 8 : 3)
-        .accessibilityElement(children: .combine)
     }
 
-    private static let demoImage: UIImage? = Bundle.main.url(forResource: "demo2", withExtension: "jpg")
-        .flatMap { UIImage(contentsOfFile: $0.path)?.preparingThumbnail(of: CGSize(width: 180, height: 180)) }
+    private var appearance: some View {
+        let large = type >= .xxLarge
+        let layout = large ? AnyLayout(VStackLayout(alignment:.leading,spacing:10)) : AnyLayout(HStackLayout(spacing:16))
+        return layout {
+            Group {
+                if let track = sample {
+                    Art(song:track,url:artwork,interactive:false)
+                } else {
+                    Image(systemName:"paintpalette.fill").font(.largeTitle).foregroundStyle(skin.accent)
+                }
+            }
+            .frame(width:84,height:84)
+            .allowsHitTesting(false).accessibilityHidden(true)
+            VStack(alignment:.leading,spacing:6) {
+                Text(Destination.look.rawValue)
+                    .font(skin.heading(skin.name == "8 bits" ? 15 : 23))
+                    .minimumScaleFactor(large ? 1 : 0.8)
+                    .foregroundStyle(skin.ink)
+                Text(detail(.look)).font(.subheadline.weight(.medium)).foregroundStyle(skin.muted)
+            }
+            .fixedSize(horizontal:false,vertical:true)
+            .frame(maxWidth:.infinity,alignment:.leading)
+        }
+        .padding(.vertical,8)
+        .accessibilityElement(children:.combine)
+        .accessibilityHint("Cambia el diseño del reproductor y el aspecto claro u oscuro.")
+    }
+
+    private func row(_ item: Destination) -> some View {
+        HStack(alignment:.firstTextBaseline,spacing:12) {
+            Image(systemName:item.symbol)
+                .frame(width:24).foregroundStyle(skin.accent).accessibilityHidden(true)
+            VStack(alignment:.leading,spacing:4) {
+                Text(item.rawValue)
+                    .font(.body.weight(.medium)).foregroundStyle(skin.ink)
+                Text(detail(item)).font(.subheadline).foregroundStyle(skin.muted)
+                    .lineLimit(type.isAccessibilitySize ? nil : 2)
+            }
+            .fixedSize(horizontal:false,vertical:true)
+            .frame(maxWidth:.infinity,alignment:.leading)
+        }
+        .padding(.vertical,4)
+        .accessibilityElement(children:.combine)
+    }
 }
 
 extension View {

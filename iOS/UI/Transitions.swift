@@ -45,6 +45,7 @@ struct SongLayers: View {
         case "Winamp", "Cinta": return skin.heading(20)
         case "Pulso", "Cyberpunk": return skin.heading(40)
         case "Linde": return skin.heading(35)
+        case "Prisma": return skin.heading(33)
         default: return skin.heading(29)
         }
     }
@@ -55,12 +56,27 @@ struct SongLayers: View {
 
     private func words(_ t: Track) -> some View {
         let crt = skin.name == "Winamp"
-        return VStack(alignment:.leading,spacing:2) {
-            Marquee(label:t.title).font(style)
+        let centered = ["Linde","Brisa","Surco"].contains(skin.name)
+        return VStack(alignment:centered ? .center : .leading,spacing:3) {
+            credit(t.title,centered:centered).font(style)
                 .foregroundStyle(crt ? Color(ink:0x9efd62) : skin.ink)
-            Marquee(label:t.artist).font(crt ? .subheadline.monospaced() : .body)
+            credit(t.artist,centered:centered).font(crt ? .subheadline.monospaced() : .body.weight(.medium))
                 .foregroundStyle(crt ? Color(ink:0xb0de9c) : skin.muted)
-        }
+        }.accessibilityElement(children:.combine)
+    }
+
+    @Environment(\.dynamicTypeSize) private var fontSize
+    @ViewBuilder private func credit(_ text: String,centered: Bool) -> some View {
+        if fontSize.isAccessibilitySize {
+            Text(text).fixedSize(horizontal:false,vertical:true)
+                .multilineTextAlignment(centered ? .center : .leading)
+                .frame(maxWidth:.infinity,alignment:centered ? .center : .leading)
+        } else if centered {
+            ViewThatFits(in:.horizontal) {
+                Text(text).lineLimit(1).fixedSize()
+                Marquee(label:text)
+            }.frame(maxWidth:.infinity)
+        } else { Marquee(label:text) }
     }
 
     var body: some View {
@@ -103,29 +119,16 @@ struct Stage: View {
     var body: some View {
         GeometryReader { geo in
             let d = min(geo.size.width,geo.size.height)
-            let stack = skin.name == "Ondia"
-            let side = d * (stack ? 0.88 : 1)
-            ZStack {
-                if stack {
-                    ForEach(1...2,id:\.self) { i in
-                        if let other = r.neighbor(i) {
-                            let direction: CGFloat = i == 1 ? 1 : -1
-                            NeighborArt(song:other)
-                                .frame(width:side*0.91,height:side*0.91)
-                                .rotationEffect(.degrees(Double(direction)*7))
-                                .offset(x:side*0.1*direction)
-                                .opacity((1-abs(drag))*0.52).accessibilityHidden(true)
-                        }
-                    }
-                }
-                SongLayers(blend:r.blend,song:song,drag:drag)
-                    .frame(width:side,height:side)
-            }
-            .frame(width:d,height:d)
-            .scaleEffect(reduce ? 1 : max(0.62,1-drop/(2*d+1)))
-            .offset(y:reduce ? 0 : drop*0.6)
-            .opacity(1-min(0.7,Double(drop/200)))
-            .position(x:geo.size.width/2,y:geo.size.height/2)
+            let floating = skin.name == "Ondia" || skin.name == "Brisa"
+            let side = d * (floating ? 0.96 : 1)
+            SongLayers(blend:r.blend,song:song,drag:drag)
+                .frame(width:side,height:side)
+                .shadow(color:.black.opacity(floating ? 0.16 : 0),radius:d*0.024,y:d*0.013)
+                .frame(width:d,height:d)
+                .scaleEffect(reduce ? 1 : max(0.62,1-drop/(2*d+1)))
+                .offset(y:reduce ? 0 : drop*0.6)
+                .opacity(1-min(0.7,Double(drop/200)))
+                .position(x:geo.size.width/2,y:geo.size.height/2)
         }.aspectRatio(1,contentMode:.fit).clipped()
     }
 }

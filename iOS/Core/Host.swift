@@ -274,7 +274,8 @@ enum StationSearch {
                                 URLQueryItem(name:"order",value:"votes"),URLQueryItem(name:"reverse",value:"true")]
             guard let url = parts.url else { continue }
             var request = URLRequest(url:url,timeoutInterval:8)
-            request.setValue("Ondia/2.4 (iOS)",forHTTPHeaderField:"User-Agent")
+            let version = Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "2.5.0"
+            request.setValue("Ondia/\(version) (iOS)",forHTTPHeaderField:"User-Agent")
             guard let (data,reply) = try? await URLSession.shared.data(for:request),
                   (reply as? HTTPURLResponse)?.statusCode == 200,
                   let rows = try? JSONDecoder().decode([Result].self,from:data) else { continue }

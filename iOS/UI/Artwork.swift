@@ -361,3 +361,41 @@ private struct PosterEdition: View {
     }
 
  }
+
+/// El fondo reutiliza la miniatura ya procesada. Se desenfoca a 96 puntos
+/// antes de ampliarla para evitar renderizar un filtro a pantalla completa.
+struct PlayerBackdrop: View {
+    @Environment(\.skin) private var skin
+    @Environment(\.accessibilityReduceTransparency) private var solid
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    @Environment(\.colorSchemeContrast) private var contrast
+    let song: Track
+    let url: URL?
+
+    var body: some View {
+        StationPaper().overlay {
+            if !solid && contrast != .increased && ["Ondia","Prisma","Pulso","Brisa"].contains(skin.name) {
+                GeometryReader { area in
+                    let size = area.size
+                    let key = PrintRequest(track:song.id,url:url,supplied:nil,small:true,skin:skin.name)
+                    PrintedImage(request:key)
+                        .frame(width:96,height:96).clipped()
+                        .saturation(1.38).blur(radius:12,opaque:true)
+                        .scaleEffect(max(size.height,size.width)/80)
+                        .position(x:size.width*0.5,y:size.height*0.34)
+                        .id(key).transition(.opacity)
+                        .animation(reduce ? nil : .easeInOut(duration:0.6),value:key)
+                }
+                .clipped()
+                .mask {
+                    LinearGradient(stops:[
+                        .init(color:.black.opacity(0.21),location:0),
+                        .init(color:.black.opacity(skin.dark ? 0.49 : 0.37),location:0.32),
+                        .init(color:.black.opacity(0.09),location:0.65),
+                        .init(color:.clear,location:0.87)
+                    ],startPoint:.top,endPoint:.bottom)
+                }
+            }
+        }.accessibilityHidden(true).allowsHitTesting(false)
+    }
+}

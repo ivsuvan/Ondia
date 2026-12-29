@@ -13,13 +13,15 @@ mkdir -p .build
 xcrun lipo Bridge/Libs/iphoneos/libondia_ios.a -verify_arch arm64
 xcrun lipo Bridge/Libs/iphonesimulator/libondia_ios.a -verify_arch arm64 x86_64
 plutil -lint Apple/*.plist Apple/CarPlay.entitlements Apple/PrivacyInfo.xcprivacy
-for test in Programming Source LibraryCatalog ArtworkPrint Transition Backup Collection; do
+for test in Programming Source LibraryCatalog ArtworkPrint Transition PlayerLayout WrappedSound Backup Collection; do
     case "$test" in
       Programming) files=(Core/Models.swift Core/Programming.swift);;
       Source) files=(Core/Models.swift Core/Source*.swift);;
       LibraryCatalog) files=(Core/Models.swift UI/LibraryCatalog.swift);;
       ArtworkPrint) files=(-O UI/ArtworkPrint.swift);;
       Transition) files=(Core/Models.swift UI/TransitionPlan.swift);;
+      PlayerLayout) files=(UI/PlayerLayout.swift);;
+      WrappedSound) files=(Core/Models.swift Core/WrappedSound.swift);;
       Collection) files=(Core/Models.swift Core/Host.swift Core/BackupPayload.swift UI/LibraryCatalog.swift UI/TransitionPlan.swift);;
       Backup) files=(-import-objc-header Apple/Ondia.h Core/Models.swift Core/Host.swift Core/BackupPayload.swift App/Backup.swift);;
     esac
