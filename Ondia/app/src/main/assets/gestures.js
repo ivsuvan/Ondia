@@ -538,7 +538,7 @@
  document.addEventListener('input',e=>{
    const seek=e.target;
    if(seek.id!=='seek')return;
-   const box=seek.closest('.scrub');
+   const box=seek.closest('.odRail')||seek.closest('.scrub');
    let badge=box.querySelector('.gSeekTime');
    if(!badge){badge=element('span','gSeekTime');badge.setAttribute('aria-hidden','true');box.append(badge)}
    badge.textContent=fmt(Number(seek.value));

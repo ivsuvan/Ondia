@@ -1,4 +1,4 @@
-# Ondia 2.4.5
+# Ondia 2.4.6
 
 Una emisora privada con la música del móvil, la de tu servidor y un DJ en español. Esta versión se ha preparado para Android 8 o posterior. Conviene tener Android System WebView actualizado.
 
@@ -6,11 +6,19 @@ Al abrir una letra y pulsar **Traducir**, Ondia mantiene cada verso original y m
 
 El diseño **Original** muestra a la izquierda la carátula de la pista anterior y a la derecha la de la siguiente. Las dos siguen el orden de la cola aunque actives el modo aleatorio o muevas una canción.
 
+## El dial de la versión 2.4.6
+
+En **En el aire**, toca el reloj para alternar entre el tiempo transcurrido y el que queda. Arrastra la aguja para buscar un pasaje y suelta para saltar a él. El dial muestra la energía de la canción si hay audio local o una copia completa en caché de hasta diez minutos. Mientras se calcula o si la lectura falla, puedes seguir usando la regla de tiempo.
+
+En **Radio FM**, elige una emisora y toca el minirreproductor para abrir el dial. Este reúne las favoritas y las últimas 24 emisoras escuchadas en el dispositivo. Cada enlace aparece una sola vez. Los números corresponden a canales ordenados por nombre, así que podrás ir y volver con las flechas. Toca un número o arrastra y suelta para sintonizar. La estrella guarda una emisora y la luna permite programar una pausa.
+
+En **Recientes**, la cruz de una fila borra esa entrada del dispositivo. Si también era favorita, seguirá en el dial. Las emisoras recientes quedan fuera de las copias de seguridad de Ondia.
+
 ## Biblioteca y emisoras en 2.4
 
 - Entra en **Radio FM**, entre **Biblioteca** y **Ajustes**. Todas las emisoras se escuchan por internet, incluidas las favoritas. Se necesita conexión wifi o de datos móviles.
 - En **Explorar** aparece España al abrir. Combina país, género y nombre para buscar en Radio Browser. Usa **Limpiar filtros** para explorar todos los países. **Ver más emisoras** amplía la búsqueda. La información disponible depende de las etiquetas del directorio.
-- Pulsa la estrella para guardar una emisora en **Favoritas**, donde los filtros se aplican localmente. **Añadir URL** admite un enlace HTTPS directo al audio. Las emisoras guardadas a mano pueden carecer de país o género.
+- Pulsa la estrella para guardar una emisora en **Favoritas**, donde los filtros se aplican localmente. **+ URL** admite un enlace HTTPS directo al audio. Las emisoras guardadas a mano pueden carecer de país o género.
 - El minirreproductor permite pausar, abrir el reproductor o cerrar la radio y volver a la música. Si vuelves a abrir Ondia con una emisión activa, la app reconoce la vista de la emisora y retira la pantalla de inicio.
 - En **Estadísticas**, consulta el historial, los minutos y las clasificaciones por tema, artista o género. Se cuentan los intervalos en que avanza la música, con un mínimo de un segundo acumulado por escucha. Las pausas, los saltos y las emisiones de radio web quedan fuera. El registro es local y se mantiene al actualizar la aplicación. Puedes borrarlo desde esa misma pantalla.
 - En **Biblioteca → Estadísticas → Wrapped**, cada historia usa un fragmento de ocho segundos. La primera elige entre los temas a los que más tiempo has dedicado. Después suenan tu canción más repetida, un tema de tu artista y otro de tu género más escuchados. El cierre elige un tema de la clasificación que ves en pantalla. Cuando hay poca variedad, Ondia cambia el punto de entrada en la canción.
@@ -23,7 +31,7 @@ El diseño **Original** muestra a la izquierda la carátula de la pista anterior
 
 ## Actualizar desde una versión anterior
 
-Instala el APK sobre la aplicación existente. La versión 2.4.5 conserva el historial de escuchas y admite la actualización desde las versiones anteriores de la serie 2.4. No necesitas importar una copia para actualizar. Si desinstalas Ondia o borras sus datos del sistema, perderás el historial local.
+Instala el APK sobre la aplicación existente. La versión 2.4.6 conserva el historial de escuchas y admite la actualización desde las versiones anteriores de la serie 2.4. No necesitas importar una copia para actualizar. Si desinstalas Ondia o borras sus datos del sistema, perderás el historial local.
 
 Las compilaciones propias solo pueden actualizar una instalación con la misma firma e identificador. El repositorio no incluye claves de firma. Una compilación de desarrollo utiliza su propio certificado. Conserva tus datos antes de cambiar de firma. Para escuchar tu música local basta el móvil. Si tienes el servidor 1.5 puedes seguir utilizándolo. El nuevo motor de voz y la sincronización se ejecutan desde Android. Para recuperar las letras de un ordenador con una versión anterior a 1.5, actualiza el servidor y pulsa **Actualizar biblioteca** en el móvil.
 

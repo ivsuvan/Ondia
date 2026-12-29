@@ -157,6 +157,17 @@ public final class RadioService extends Context {
     String speech="Entradilla",notice;
     Object trip,art,focus;
     JSONObject lastTrack;
+    JSONObject station;
+    void openStation(){throw new AssertionError("El traspaso de música no debe abrir una emisora");}
+    void interruptStory(){}
+    final Listening listening=new Listening();
+    static final class Listening {
+        void pause(){}
+        void tail(int ms){}
+        void end(){}
+    }
+    final DialAnalysis dialAnalysis=new DialAnalysis();
+    static final class DialAnalysis { void cancel(){} }
     JSONObject event;
     MediaPlayer player=new MediaPlayer();
     final RadioService level=this,sound=this;

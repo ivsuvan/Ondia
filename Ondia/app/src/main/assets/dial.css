@@ -1,0 +1,229 @@
+/* La lectura y la aguja comparten un módulo. El control de rango conserva
+   el área táctil entera y el foco accesible incluso cuando faltan niveles. */
+:root{
+ --od-ink:var(--text);--od-accent:var(--accent);--od-paper:var(--bg);
+ --od-face:var(--display);--od-round:15px;--od-key:color-mix(in srgb,var(--text) 9%,var(--bg));
+ --od-primary:var(--accent);--od-on:var(--on-accent);
+ --od-edge:inset 0 1px #fff3,inset 0 -2px #0001,0 1px 1px #0002;
+}
+:root[data-skin=surco]{--od-face:var(--editorial);--od-round:38px;--od-primary:linear-gradient(#ffdaa0,#c69c61);--od-on:#28180e}
+:root[data-skin=pulso]{--od-face:var(--condensed);--od-round:1px}
+:root[data-skin=prisma]{--od-face:var(--cinema);--od-round:30px;--od-key:var(--glass);--od-edge:var(--glint)}
+:root[data-skin=cinta]{--od-face:var(--instrument);--od-round:4px;--od-key:var(--key);--od-edge:var(--key-rim)}
+:root[data-skin=cyber]{--od-face:var(--instrument);--od-round:0px;--od-accent:var(--signal)}
+:root[data-skin=brisa]{--od-face:var(--friendly);--od-round:28px;--od-accent:var(--poppy);--od-primary:var(--poppy);--od-on:var(--bg)}
+:root[data-skin=pixel]{--od-face:Panel,var(--instrument);--od-round:0px;--od-edge:inset -3px -3px #0003,2px 3px #120f34}
+:root[data-skin=linde]{--od-round:4px;--od-accent:var(--leaf);--od-edge:inset 0 0 0 1px var(--leaf)}
+:root[data-skin=winamp]{--od-face:Chip,monospace;--od-round:1px;--od-key:var(--panel);--od-edge:var(--ws-bezel)}
+:root[data-skin=ipod]{--od-face:var(--cw-font);--od-round:7px;--od-key:var(--cw-gloss);--od-primary:var(--cw-highlight);--od-on:white;--od-edge:var(--cw-chrome)}
+:root[data-skin] body #shell #main>.radio.ed24{--seek:clamp(44px,9cqh,84px)}
+:root[data-skin=ipod] body #shell #main>.cw{--scrub:clamp(44px,8cqh,70px)}
+#shell #main :is(.cw,.radio) .scrub{container-type:inline-size}
+.odDial{
+ display:grid;grid-template-columns:31% minmax(0,1fr);align-items:stretch;gap:3%;
+ height:clamp(44px,8.7cqh,82px);width:100%;min-width:0;direction:ltr;
+ color:var(--od-ink);padding:3px 0;
+}
+:is(.cw,.ed24) .odDial{height:100%}
+.odRail,.odAmpRail{position:relative;min-width:0}
+.odTrace{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none;color:var(--od-ink);border:0 solid var(--od-accent);background:var(--od-paper)}
+.odRail .odTrace{background:transparent}
+#shell #main :is(.cw,.radio,.ed24) .scrub .odRail #seek{
+ position:absolute;inset:0;width:100%;height:100%;min-height:44px;top:50%;transform:translateY(-50%);
+ margin:0;padding:0;opacity:0;cursor:pointer;touch-action:pan-y;
+}
+#shell #main .scrub .odRail:has(:focus-visible),.odAmpRail:has(:focus-visible){outline:2px solid var(--od-accent)}
+#shell #main .odClock{
+ display:flex;flex-direction:column;justify-content:center;align-items:flex-start;
+ color:inherit;background:transparent;gap:2px;width:100%;height:100%;margin:0;padding:0;
+ font-variant-numeric:tabular-nums;line-height:1;letter-spacing:normal;text-align:left;
+ border:0;border-radius:4px;box-shadow:none;
+}
+#shell #main .odClock small{display:flex;gap:5px;width:100%;align-items:center;font:550 clamp(9px,2.85cqw,14px)/1.08 var(--instrument);text-transform:uppercase;white-space:nowrap;color:inherit;opacity:.82}
+#shell #main .odMode{min-width:0;overflow:hidden;text-overflow:ellipsis}
+#shell #main .odClock #seekEnd{position:static;color:inherit;font:inherit;letter-spacing:0}
+#shell #main .odClock #elapsed{
+ position:static;order:0;color:inherit;margin:0;font:650 clamp(20px,min(12.5cqw,5.9cqh),64px)/.95 var(--od-face);
+ font-variant-numeric:tabular-nums;letter-spacing:-.028em;white-space:nowrap;
+}
+#shell #main .odClock.remaining #elapsed{font-size:clamp(18px,min(9.7cqw,5.8cqh),58px)}
+#shell #main .odClock.long #elapsed{font-size:clamp(14px,min(7.5cqw,5.6cqh),54px)}
+:root[data-skin=prisma] .radio .odDial{--od-ink:#fff;--od-accent:#ffa7be}
+:root[data-skin=cinta] .odDial{--od-ink:#eaffda;--od-accent:#ff9d60}
+:root[data-skin=pixel] .odDial{--od-ink:#8effe5;--od-accent:#ffd25a}
+:root:is([data-skin=surco],[data-skin=linde]) #shell #main .odClock #elapsed{font-weight:400;font-style:italic;letter-spacing:-.04em}
+:root:is([data-skin=cyber],[data-skin=cinta],[data-skin=pixel]) #shell #main .odClock #elapsed{font-weight:400}
+.odAmpRail{--od-paper:#060b0a;--od-ink:#9efd62;--od-accent:#ffbf57}
+#shell #main .amp input.wa-seek{opacity:0;margin:0;display:block;cursor:pointer;position:relative}
+@container station (max-height:520px){
+ .odDial{padding:1px 0}
+ #shell #main .odClock small{font-size:10px}
+}
+@container (max-width:306px){
+ .odDial{grid-template-columns:33% 1fr}
+ #shell #main .odClock small{font-size:9px;gap:4px}
+}
+@container (max-width:258px){#shell #main .odMode{display:none}}
+/* Mantener las teclas laterales de Pulso, la cruceta de Pixel, la rueda
+   de Classic y los mandos de Winamp en su disposición propia. */
+:root:not([data-skin=pulso],[data-skin=pixel]) #shell #main>.radio .controls,
+.odTransport{
+ display:grid;grid-template-columns:repeat(2,minmax(42px,1fr)) minmax(54px,1.9fr) repeat(2,minmax(42px,1fr));
+ gap:clamp(4px,1.8cqw,9px);align-items:center;
+}
+:root:not([data-skin=pulso],[data-skin=pixel]) #shell #main>.radio .controls button,.odTransport button{
+ width:100%;height:var(--key,56px);min-width:0;min-height:42px;padding:0;margin:0;
+ display:grid;place-items:center;position:relative;background:var(--od-key);color:var(--text);
+ border-radius:var(--od-round);box-shadow:var(--od-edge);border:0;rotate:0deg;outline-offset:0;
+ transition:transform .1s,box-shadow .1s;
+}
+#shell #main>.ed24 .controls{--key:clamp(44px,calc(var(--keys)*.83),80px)}
+:root:not([data-skin=pulso],[data-skin=pixel]) #shell #main>.radio .controls button.active,.odTransport button[aria-pressed=true]{color:var(--od-accent)}
+:root:not([data-skin=pulso],[data-skin=pixel]) #shell #main>.radio .controls button.play,.odTransport button.odPrimary{
+ background:var(--od-primary);color:var(--od-on);outline:0;
+}
+:root:not([data-skin=pulso],[data-skin=pixel]) #shell #main>.radio .controls button.play svg,.odTransport button.odPrimary svg{width:29px;height:29px;rotate:0deg}
+:root:not([data-skin=pulso],[data-skin=pixel]) #shell #main>.radio .controls button:active,.odTransport button:active{transform:translateY(2px);box-shadow:inset 0 2px 4px #0003}
+:root[data-skin=prisma] #shell #main>.radio .controls{--od-key:#ffffff24;--od-primary:white;--od-on:#16131c;--text:white;--od-accent:#ffc2cb}
+:root[data-skin=cinta] #shell #main>.radio .controls{--od-key:var(--panel)}
+:root[data-skin=linde] #shell #main>.radio .controls .play{outline:none}
+@media (min-width:560px) and (min-aspect-ratio:83/100),(max-width:559px) and (orientation:landscape){
+ :root[data-skin] body #shell #main>.radio.ed24{--seek:clamp(44px,10.7cqh,78px)}
+ :root[data-skin=cinta] .odDial{background:#101817;padding:2px 7px;border-radius:4px}
+ :root[data-skin=pulso] #shell #main>.radio .controls{gap:4px}
+ :root[data-skin=pulso] #shell #main>.radio .controls button{height:100%;flex:1;background:var(--panel);border-radius:1px}
+ :root[data-skin=pulso] #shell #main>.radio .controls .play{flex:1.75;background:var(--accent);color:var(--on-accent)}
+}
+:root[data-skin=linde] body #shell #main>.radio.ed24 .controls button.play{background:var(--leaf);color:var(--bg);width:100%;height:var(--key);border-radius:24px 4px;rotate:none;outline:0;aspect-ratio:auto}
+:root[data-skin=linde] body #shell #main>.radio.ed24 .controls button.play svg{rotate:none;width:29px;height:29px}
+#shell #main .odClock #seekEnd::before{content:'/ ';opacity:.64}
+#shell #main .tapeClock{display:none}
+
+/* Radio por internet. El canal es una memoria local y el dibujo perforado
+   es una rejilla de altavoz, independiente del estado de la emisión. */
+#main:has(>.odLive){container:receiver / size}
+#shell #main>.odLive{
+ --od-size:clamp(64px,min(31cqw,20cqh),190px);
+ --od-title:clamp(25px,min(10cqw,6.1cqh),56px);
+ width:min(100%,660px);min-height:100%;height:auto;margin:auto;
+ display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(min-content,1fr) repeat(3,auto);
+ align-items:stretch;gap:clamp(10px,2.4cqh,24px);text-align:left;
+ padding:clamp(6px,1.3cqh,24px) clamp(14px,5cqw,42px) clamp(12px,2.7cqh,36px);
+ color:var(--text);background:var(--bg);
+}
+.odLive button{display:inline-grid;place-items:center;min-height:44px;min-width:44px;color:inherit}
+.odLive button svg{width:22px;height:22px}
+.odLive button:disabled{opacity:.36}
+.odTop,.odPanel,.odTuner>div:first-child{display:flex;align-items:center;justify-content:space-between}
+.odTop b{font:650 21px/1.2 var(--od-face);letter-spacing:-.04em}
+.odTop button{border-radius:var(--od-round);background:var(--od-key);box-shadow:var(--od-edge)}
+.odSpeaker{
+ padding:clamp(16px,5.3cqw,40px);display:flex;flex-direction:column;justify-content:space-between;gap:12px;
+ background:var(--panel);color:var(--od-ink);border-radius:calc(var(--od-round)*1.3);
+ box-shadow:inset 0 0 0 1px var(--line);overflow:hidden;
+}
+.odStatus,.odPanel small,.odTuner span,.odIdentity p{font:550 clamp(11px,3.35cqw,15px)/1.3 var(--instrument)}
+.odStatus,.odPanel small{display:flex;align-items:center;gap:8px;letter-spacing:.085em;text-transform:uppercase}
+.odStatus::before{content:'';border-radius:50%;width:9px;height:9px;border:1.5px solid var(--od-accent)}
+.odStatus[data-playing=true]::before{background:var(--od-accent)}
+.odPanel{gap:10px}
+.odPanel small{opacity:.8}
+.odPanel .odChannel{display:block;color:var(--od-accent);font:600 var(--od-size)/1.03 var(--od-face);letter-spacing:-.08em;font-variant-numeric:tabular-nums}
+.odPanel svg{width:40%;max-width:var(--od-size);height:auto;flex-shrink:1}
+#main .odIdentity h1{
+ margin:0;padding:0;max-width:100%;font:650 var(--od-title)/1.08 var(--od-face);
+ overflow-wrap:anywhere;letter-spacing:-.043em;text-wrap:balance;
+}
+.odIdentity p{margin:8px 0 0;font-weight:450;opacity:.8;overflow-wrap:anywhere}
+.odTuner>div:first-child b{font:600 17px/1.3 var(--od-face)}
+.odTuner .odCount{color:var(--muted)}
+.odTuner p{line-height:1.4;margin:8px 0 0;color:var(--muted);font-size:15px}
+.odStations{display:flex;align-items:center;min-height:64px;margin-top:8px;touch-action:pan-y;cursor:pointer;user-select:none}
+.odStations span{flex:1;display:grid;place-items:center;gap:6px;min-width:0;font-size:15px;font-variant-numeric:tabular-nums}
+.odStations span svg{width:100%;height:clamp(30px,min(11cqw,6.6cqh),65px);overflow:visible}
+.odStations span:not(.lit) .odPin{display:none}
+.odStations .lit{color:var(--od-accent);font-weight:750}
+.odTransport{--key:clamp(49px,8cqh,76px)}
+.odTransport button svg{width:22px;height:22px}
+#main .odBrowse{display:flex;align-items:center;justify-content:center;gap:10px;color:var(--text);font:570 16px/1.3 var(--od-face);border:1px solid var(--line);border-radius:var(--od-round)}
+#main .odBrowse:active{background:var(--od-key)}
+:root[data-skin=surco] .odSpeaker{border-radius:6px;box-shadow:inset 0 0 0 1px var(--od-accent),inset 0 0 0 5px var(--panel),inset 0 0 0 6px var(--line)}
+:root:is([data-skin=surco],[data-skin=brisa],[data-skin=linde]) #main .odIdentity h1{font-family:var(--display);font-style:italic;font-weight:450}
+:root:is([data-skin=surco],[data-skin=linde]) .odChannel{font-weight:450;font-style:italic}
+:root[data-skin=pulso] #main .odIdentity h1{text-transform:uppercase;letter-spacing:0;font-size:calc(var(--od-title)*1.2)}
+:root[data-skin=pulso] .odSpeaker{background:#d2ff36;--od-ink:#161816;--od-accent:#161816}
+:root[data-skin=prisma] .odSpeaker{background:linear-gradient(146deg,#272945,#47274d 78%,#724a61);--od-ink:white;--od-accent:#ffcced;box-shadow:var(--glint)}
+:root[data-skin=cinta] .odSpeaker{--od-ink:#ecffd8;--od-accent:#ff9a61;background:#101817;box-shadow:inset 0 3px 6px #0007,0 1px #fff3}
+:root[data-skin=cyber] .odSpeaker{border-left:4px solid var(--od-accent);clip-path:polygon(0 0,100% 0,100% calc(100% - 24px),calc(100% - 24px) 100%,0 100%)}
+:root[data-skin=cyber] .odPrimary{clip-path:polygon(0 0,100% 0,100% 78%,88% 100%,0 100%)}
+:root[data-skin=brisa] .odSpeaker{background:linear-gradient(165deg,#88d7ec 0%,#d1f6fc 67%,#fff5ce);--od-ink:#133850;--od-accent:#a53521}
+:root[data-skin=pixel] .odSpeaker{background:#141333;box-shadow:0 0 0 4px #100e27,0 7px var(--case);--od-ink:#8effe5;--od-accent:#ffd25a}
+:root[data-skin=pixel] #main .odIdentity h1{font:400 calc(.61*var(--od-title))/1.4 var(--display);letter-spacing:0}
+:root[data-skin=linde] .odSpeaker{border:3px double var(--leaf);border-radius:45px 4px;box-shadow:none}
+:root[data-skin=linde] .odPrimary{border-radius:24px 4px}
+:root[data-skin=winamp] .odSpeaker{--od-ink:#9efd62;--od-accent:#ffbf57;background:#060b0a;box-shadow:var(--ws-inset)}
+:root[data-skin=winamp] #main .odIdentity h1{font:400 calc(.59*var(--od-title))/1.38 Chip,monospace;letter-spacing:0;text-transform:uppercase}
+:root[data-skin=winamp] .odChannel{font-size:calc(var(--od-size)*.68);font-weight:400}
+:root[data-skin=ipod] .odSpeaker{background:linear-gradient(#fff,#e3edf8);box-shadow:var(--cw-slot);border:5px solid #222}
+@container receiver (max-height:590px){
+ #shell #main>.odLive{gap:9px;--od-size:clamp(64px,15cqh,100px)}
+ .odSpeaker{padding:14px;gap:8px}
+ .odTuner .odStations{margin-top:0}
+}
+@container receiver (min-width:480px) and (min-aspect-ratio:11/10){
+ #shell #main>.odLive{
+  width:min(100%,1220px);height:100%;grid-template-columns:minmax(0,1fr) minmax(238px,1fr);
+  grid-template-rows:auto 1fr auto auto;gap:clamp(6px,2.1cqh,20px) clamp(14px,4cqw,64px);
+  padding:clamp(6px,2.2cqh,24px) clamp(12px,2.8cqw,42px);
+ }
+ .odTop{grid-column:1/-1}
+ .odSpeaker{grid-row:2/5;justify-content:space-evenly;padding:clamp(12px,3.4cqw,34px);gap:10px;overflow:auto}
+ .odTuner{align-self:center}
+ .odStations{margin-top:3px}
+ .odPanel svg{width:min(36%,25cqh)}
+ .odTransport{gap:clamp(4px,1.1cqw,8px)}
+}
+@container receiver (max-height:350px){
+ #shell #main>.odLive{--od-size:55px;--od-title:22px}
+ .odSpeaker{padding:12px}
+ .odPanel svg{height:56px}
+ .odStatus,.odIdentity p,.odPanel small{font-size:11px}
+}
+/* Directorio y memorias comparten la misma selección y numeración. */
+#main .fmPage .fmTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,.76fr);gap:2px;max-width:100%}
+#main .fmPage .fmTabs button{width:auto;min-width:0;font-size:clamp(11px,3.3vw,15px);padding-inline:1px;letter-spacing:-.025em;white-space:nowrap;line-height:1.16}
+#main .fmFilters[hidden]{display:none}
+#main .fmPage .station24{padding:9px 10px;border:0;border-radius:var(--od-round);margin-bottom:5px;background:var(--panel);gap:4px}
+#main .fmPage .station24 button[data-ls=forget]{min-width:40px;height:44px}
+#main .fmPage .station24 button[data-ls=play]{gap:9px}
+#main .fmPage .station24.isTuned{background:var(--text);color:var(--bg);box-shadow:none}
+#main .fmPage .station24.isTuned :is(button,b,small,.star){color:inherit;text-shadow:none}
+#main .fmPage .station24.isTuned .fmPlay{color:var(--od-on);background:var(--od-primary)}
+#main .fmPage .station24 small{overflow-wrap:anywhere}
+#main .fmPage .station24 b{overflow-wrap:anywhere}
+#main .odSpeaker .odPanel small,#main .odSpeaker .odIdentity p{color:inherit}
+#main .odSpeaker .odPanel .odChannel{letter-spacing:-.025em}
+#main .odPanel:not([data-digits="1"],[data-digits="2"]) .odChannel{font-size:calc(var(--od-size)*.62)}
+#main .odSpeaker .odIdentity h1,#main .odSpeaker .odIdentity p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#main .odSpeaker .odIdentity h1{padding-block-end:.05em}
+#main .odLive .odTransport button:focus-visible,#main .radio .controls button:focus-visible{outline:2.5px solid var(--text)!important;outline-offset:1px}
+/* El modo de dos columnas deja un hueco de unos 230 dp en apaisado
+   compacto. Distribuir el sobrante en la tecla principal. */
+@container station (max-width:620px) and (min-aspect-ratio:11/10){
+ :root:not([data-skin=pulso],[data-skin=pixel]) #shell #main>.radio .controls{
+  grid-template-columns:40px 40px minmax(44px,1fr) 40px 40px;gap:4px;
+ }
+ #shell #main .odClock small{font-size:9px}
+}
+@container station (max-height:325px){
+ :root[data-skin] body #shell #main>.radio.ed24{--seek:40px}
+ :root[data-skin=pixel] body #shell #main>.radio.ed24{--seek:36px}
+}
+@media (max-width:290px){
+ :root[data-skin=pixel] #shell #nav b{font-size:9px}
+}
+@container station (max-height:325px){
+ :root[data-skin=pixel] body #shell #main>.radio.ed24 .scrub .odRail #seek{top:auto;bottom:0;transform:none}
+ :root[data-skin=linde] body #shell #main>.radio.ed24{--dj:45px}
+}
+@container (max-width:258px){#shell #main .odClock #seekEnd::before{content:none}}

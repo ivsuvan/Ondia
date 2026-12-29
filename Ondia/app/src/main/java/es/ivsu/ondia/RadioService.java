@@ -192,6 +192,25 @@ public final class RadioService extends Service implements RadioDJ.Listener {
         stories.play(key,picks,cmd.optInt("part"),cmd.optInt("elapsed"),cmd.optInt("duration",8000));
     }
     private JSONObject station;
+    private JSONArray recentStations=new JSONArray();
+    // Los enlaces recientes pertenecen a este dispositivo y no entran en la copia exportada.
+    private void updateRecent(String url,JSONObject playing){
+        JSONArray next=new JSONArray();
+        if(playing!=null){
+            JSONObject fresh=new JSONObject();
+            put(fresh,"url",url);
+            put(fresh,"name",playing.optString("title"));
+            put(fresh,"info",playing.optString("info"));
+            next.put(fresh);
+        }
+        for(int i=0;i<recentStations.length() && next.length()<24;i++){
+            JSONObject row=recentStations.optJSONObject(i);
+            if(row!=null && !url.equals(row.optString("url")))next.put(row);
+        }
+        recentStations=next;
+        presets.edit().putString("recentStations",next.toString()).apply();
+        emit("stationHistory",recentStations);
+    }
     private final ExecutorService stationIO=new ThreadPoolExecutor(0,1,30L,TimeUnit.SECONDS,new LinkedBlockingQueue<Runnable>());
     private Future<?> stationSearch;
     private void startStation(JSONObject cmd){
@@ -219,7 +238,11 @@ public final class RadioService extends Service implements RadioDJ.Listener {
         mp.setOnCompletionListener(this::failedStation);
         mp.setOnPreparedListener(m->{
             if(player!=m||station==null||!wantsPlay)return;
-            try{m.start();prepared=started=true;meta();status();}catch(RuntimeException e){failedStation(m);}
+            try{
+                m.start();prepared=started=true;
+                updateRecent(station.optString("url"),station);
+                meta();status();
+            }catch(RuntimeException e){failedStation(m);}
         });
         try{
             mp.setWakeMode(this,PowerManager.PARTIAL_WAKE_LOCK);
@@ -241,6 +264,7 @@ public final class RadioService extends Service implements RadioDJ.Listener {
     private Sound sound=new Sound();
     private AmpSettings amp=AmpSettings.BYPASS;
     private final AmpSpectrum spectrum=new AmpSpectrum(ui);
+    private final DialAnalysis dialAnalysis=new DialAnalysis(ui);
     private boolean ampVisible;
     private boolean ampDirty;
     private final Runnable saveAmp=()->{
@@ -509,6 +533,8 @@ public final class RadioService extends Service implements RadioDJ.Listener {
     private SharedPreferences presets;
     private void readPresets(){
         presets=getSharedPreferences("programming",MODE_PRIVATE);
+        try{recentStations=new JSONArray(presets.getString("recentStations","[]"));}
+        catch(JSONException invalid){recentStations=new JSONArray();}
         JSONObject data=CollectionStore.parse(presets.getString("styles","{}"));
         Iterator<String> keys=data.keys();
         while(keys.hasNext()){
@@ -546,7 +572,7 @@ public final class RadioService extends Service implements RadioDJ.Listener {
     }
     void carConnected(){if(ready&&!dead)status();}
     private boolean carCanSpeak(){
-        return ready&&!dead&&sourceBrowser!=null&&sourceBrowser.inCar()&&wantsPlay&&started&&prepared
+        return ready&&!dead&&station==null&&sourceBrowser!=null&&sourceBrowser.inCar()&&wantsPlay&&started&&prepared
             &&!directCast()&&store.options.optBoolean("enabled",true)&&!live&&!dj.holding()&&!dj.previewPending()
             &&(trip==null||trip.clips.optJSONObject(Integer.toString(index))!=null);
     }
@@ -1151,6 +1177,7 @@ public final class RadioService extends Service implements RadioDJ.Listener {
     }
     void hidden(MainActivity a){
         if(view!=a)return;
+        dialAnalysis.cancel();
         interruptStory();
         if(listening!=null)listening.checkpoint();
         if(universal!=null)universal.hidden();
@@ -1174,6 +1201,7 @@ public final class RadioService extends Service implements RadioDJ.Listener {
         put(data,"subsonic",subState());put(data,"credentials",credentials());put(data,"lyricSync",lyrics.syncState());
         put(data,"studioState",studioState());put(data,"omni",omniState());
         put(data,"syncNotice",!presets.getBoolean("syncNotice16",false));
+        put(data,"stationHistory",recentStations);put(data,"dialAnalysis",true);
         emit("boot",data);sendQueue();state();updateChip(true);trips.send();
         cast.report();
         if(view.active())universal.refresh();
@@ -1566,7 +1594,7 @@ public final class RadioService extends Service implements RadioDJ.Listener {
             .addCustomAction("like",liked()?"Quitar de favoritas":"Añadir a favoritas",liked()?R.drawable.panel_liked:R.drawable.panel_like)
             .addCustomAction("shuffle",shuffle?"Desactivar mezcla":"Mezclar",R.drawable.panel_shuffle);
         if(station!=null)controls=new PlaybackState.Builder().setActions(PlaybackState.ACTION_PLAY|PlaybackState.ACTION_PAUSE|PlaybackState.ACTION_PLAY_PAUSE|PlaybackState.ACTION_STOP);
-        if(station==null&&carCanSpeak())controls.addCustomAction("ondia.speak","Habla ahora",R.drawable.wave);
+        if(carCanSpeak())controls.addCustomAction("ondia.speak","Habla ahora",R.drawable.wave);
         session.setPlaybackState(controls.setState(state,displayPosition(),wantsPlay && outputReady() && !waitingForVoice()?(directCast()?1f:sound.speed()):0f).build());
         if(foreground)publishNotification();
         state();updateChip(true);
@@ -1701,6 +1729,7 @@ public final class RadioService extends Service implements RadioDJ.Listener {
         else{refreshPanel();refreshArtworkNotice();}
     }
     private void releasePlayer(){
+        dialAnalysis.cancel();
         interruptStory();
         listening.pause();station=null;
         if(directCast()){
@@ -2548,7 +2577,7 @@ public final class RadioService extends Service implements RadioDJ.Listener {
         if(air!=null)air.close();
         if(cast!=null)cast.release();
         saveAmp.run();
-        dead=true;spectrum.close();vinyl.audio.close();if(trips!=null)trips.release();if(testing!=null && !subSaving)testing.cancel();if(sub!=null)sub.cancel();
+        dead=true;dialAnalysis.close();spectrum.close();vinyl.audio.close();if(trips!=null)trips.release();if(testing!=null && !subSaving)testing.cancel();if(sub!=null)sub.cancel();
         studio=null;OmniVoice.close();cancelElevenCatalog();apiKeys.clear();keysIO.shutdown();voicesIO.shutdownNow();elevenIO.shutdownNow();ui.removeCallbacksAndMessages(null);if(!restoring)savePosition(position);
         unregisterReceiver(unplug);dj.release();piper.close();lyrics.close();energy.close();beats.close();cache.close();chip.close();playerPanel=null;bed.release();music.close();releasePlayer();manager.abandonAudioFocusRequest(focus);
         voiceSearch.shutdownNow();stationIO.shutdownNow();session.release();storageIO.shutdownNow();io.shutdownNow();artwork.shutdownNow();view=null;super.onDestroy();
@@ -2705,6 +2734,20 @@ public final class RadioService extends Service implements RadioDJ.Listener {
         if(!ready)return;
         String action=cmd.getString("action"),id=cmd.optString("id");
         if("listeningStats".equals(action)){meter();listening.query(cmd,data->emit("listeningStats",data));return;}
+        if("dialRequest".equals(action)){
+            JSONObject track=current();
+            if(dead || station!=null || castVoice!=null || view==null || !view.active() ||
+                    track==null || !id.equals(track.optString("id")))return;
+            int length=displayDuration()>0?displayDuration():track.optInt("duration");
+            dialAnalysis.prepare(getApplicationContext(),track,length,cache,sub,store.address,store.token,
+                data->{if(!dead && station==null && current()==track)emit("dialWave",data);});
+            return;
+        }
+        if("stationForget".equals(action)){
+            String link=cmd.optString("url");
+            if(WebStations.valid(link))updateRecent(link,null);
+            return;
+        }
         if("stationCountries".equals(action)){
             stationIO.submit(()->{
                 JSONObject names=WebStations.countries();

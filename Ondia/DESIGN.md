@@ -2,7 +2,7 @@
 
 La referencia es la escucha. En pocos segundos se debe poder encontrar el tema, identificar quién está hablando, pausar la música y ver qué va a sonar. La interfaz toma sus datos de la sesión actual. Si no conocemos el tempo, Pulso indica la posición de la pista. Si hay una pausa programada al finalizar la tanda, las fundas de Original no anticipan canciones de la tanda siguiente.
 
-## Diez maneras de manejar la misma emisora
+## Once maneras de manejar la misma emisora
 
 | Diseño | Escucha | Biblioteca y navegación | Tipografía de referencia |
 | --- | --- | --- | --- |
@@ -16,6 +16,13 @@ La referencia es la escucha. En pocos segundos se debe poder encontrar el tema, 
 | 8 bits | Pantalla LCD con cambio por bandas. | Consola portátil, mandos en relieve y textos de píxeles. | Chip |
 | Linde | Medallón con transición de eclipse. | Orlas vegetales y capítulos de un cancionero. | Elder |
 | Winamp | LCD de siete segmentos, espectro de audio, ecualizador y lista acoplada. | Visores negros, botones en relieve y cursor dorado. | Chip, Panel y Tahoma |
+| Classic | Rueda táctil y dial azul en una pantalla LCD. | Menús anidados y controles con relieve metálico. | Helvetica y Roboto |
+
+## Dial de reproducción y radio por internet
+
+El reloj y el selector de posición deben funcionar antes de que haya datos de audio. El lector local de Android devuelve 192 intervalos de energía por pista. La vista adapta las columnas al ancho disponible. Original muestra puntos, Surco trazos finos, Prisma segmentos inclinados y Linde rombos. Conserva los gestos específicos de la carátula, el plato y la rueda.
+
+En el receptor de emisoras, los números indican la posición en las memorias ordenadas por nombre. Los cinco canales próximos comparten una escala táctil. Al arrastrar se previsualiza la selección, al soltar se inicia la conexión y al cancelar se conserva la emisora activa. La rejilla es un dibujo estático del altavoz.
 
 ## Al cambiar el tamaño de la ventana
 

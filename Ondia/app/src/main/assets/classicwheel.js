@@ -62,7 +62,7 @@ window.ClassicWheel=(()=>{
       ${button('repeat',queue.repeat===2?'one':'repeat','Repetición',queue.repeat?'active':'',off)}
       ${button('menu','more','Opciones de canción','',id)}
     </div></div>
-    <div class="scrub"><span id="elapsed">0:00</span><input id="seek" type="range" min="0" value="0" aria-label="Posición"><span id="seekEnd"></span></div>
+    ${Dial.scrub()}
     <div class="cwDock">
      <button data-a="lyrics">${I('lyrics')}Letra</button>
      <button id="mixDeck" data-a="beatPanel" aria-label="Mezcla al ritmo">${I('blend')}<span>${deckCaption()}</span></button>

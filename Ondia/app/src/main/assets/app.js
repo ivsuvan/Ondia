@@ -1079,7 +1079,7 @@ function preferences(){
  ])}
  <div id="prefNone" class="empty" hidden>Prueba con «voz», «BPM» o «letras».<button data-a="resetFind" class="under">Borrar búsqueda</button></div>
  </div>
- <button data-a="about" class="under ondiaAbout">Ondia 2.4.5 · Acerca de la app</button></div>`;
+ <button data-a="about" class="under ondiaAbout">Ondia 2.4.6 · Acerca de la app</button></div>`;
 }
 const prefHints={
  universal:'otras apps reproductor externo música sesión multimedia acceso notificaciones spotify apple music youtube yt music',
@@ -1982,7 +1982,7 @@ const audioRoute=(()=>{
  return {trigger,open,close,receive,scan,mode,connect,refresh,direct};
 })();
 function radio(){
- if(state.station)return `<div class="stationPage24 fmPage"><div class="tune24">${I('radio')}${state.loading?'Conectando…':state.playing?'En directo':'Emisión pausada'}</div><h1>${esc(state.station)}</h1>${state.stationInfo?'<p class="fmDetails">'+esc(state.stationInfo)+'</p>':''}${button('toggle',playIcon(),state.playing?'Pausar':'Sintonizar')}${flat('c24Radio','list','Cambiar emisora')}${flat('c24Stop','back','Volver a mi música','tiny')}</div>`;
+ if(state.station)return Listening24.receiver();
  if(settings.skinId==='ipod')return ClassicWheel.html();
  if(settings.skinId==='winamp')return Amp.html();
  let b=blockAt(state.index), t=playingItem(),tint=({d1:'#7a4324',d2:'#443878',d3:'#245957'})[t.id]||'#42362f';
@@ -1994,7 +1994,7 @@ function radio(){
  <div class="info"><div class="between"><div class="grow"><h1 class="ellipsis marquee"><span>${esc(t.title)}</span></h1><div class="artist ellipsis marquee"><span>${esc(t.artist)}</span></div></div>
  ${button('fav','heart',fav(t.id)?'Quitar de favoritas':'Añadir a favoritas',fav(t.id)?'active':'',`data-id="${t.id}"`,fav(t.id))}
  ${button('menu','more','Opciones de canción','',`data-id="${t.id}"`)}</div>
- <div class="scrub"><input id="seek" type="range" min="0" value="0" aria-label="Posición"><div class="times between"><span id="elapsed">0:00</span><span id="seekEnd"></span></div></div></div>
+ ${Dial.scrub()}</div>
  <div class="between controls" role="group" aria-label="Reproducción">${button('shuffle','shuffle','Orden aleatorio',queue.shuffle?'active':'',journey.active()?'disabled':'')}
  ${button('prev','prev','Anterior','skip') }${button('toggle',playIcon(),state.playing?'Pausar':'Reproducir','play') }${button('next','next',skipLabel(),'skip')}
  ${button('repeat',queue.repeat===2?'one':'repeat','Repetición',queue.repeat?'active':'',journey.active()?'disabled':'')}</div>
@@ -2022,7 +2022,7 @@ function progress(pos){
      $('#seekEnd').textContent=duration?fmt(duration):'–:––';
    }
    seek.disabled=!duration;
-   seek.style.setProperty('--percent',p);seek.value=point;$('#elapsed').textContent=fmt(pos);
+   seek.style.setProperty('--percent',p);seek.value=point;Dial.paint(point,duration,dragging);
  }
  if($('#miniprogress'))$('#miniprogress').style.width=p;
  if(sheet==='pill' && $('#panelElapsed')){
@@ -2233,7 +2233,7 @@ function sources(){
  ${flat('pair','server','Enlazar equipo','primary')}`}
  </section>
  <section class="block"><h3>Cómo empezar</h3>${rowbtn('guide','radio','Preparar la emisora') }${rowbtn('demo','music','Escuchar las tres muestras') }${rowbtn('timer','moon','Temporizador')}</section>
- <div class="empty"><small>Ondia · Versión 2.4.5</small></div></div>`;
+ <div class="empty"><small>Ondia · Versión 2.4.6</small></div></div>`;
 }
 function render(reset=false){
  if(!started||(!track()&&!(state.station&&page==='radio')&&page!=='fm'))return;
@@ -2359,8 +2359,11 @@ function goBack(){
 }
 function timer(){
  let n=Math.max(0,Math.ceil((deadline-Date.now())/60000));
- modal('timer','Temporizador',`<p>${state.stopAfter?'Pausa al finalizar '+(state.stopAfter===2?'la tanda.':'la canción.'):n?'Se detendrá en unos '+n+' minutos.':'Elige cuándo se detendrán la música y el DJ.'}</p>`+
- rowbtn('stopAfter','music','Al terminar esta canción','data-i="1"')+(hasBlocks()?rowbtn('stopAfter','wave','Al terminar esta tanda','data-i="2"'):'')+[15,30,45,60,90,0].map(v=>rowbtn('sleep',v?'clock':'x',v?v+' minutos':'Desactivar','data-i="'+v+'"')).join(''));
+ const ending=state.station?'':rowbtn('stopAfter','music','Al terminar esta canción','data-i="1"')+
+   (hasBlocks()?rowbtn('stopAfter','wave','Al terminar esta tanda','data-i="2"'):'');
+ const text=n?'Se detendrá en unos '+n+' minutos.':state.station?'Elige cuándo se pausará la emisión.':
+   state.stopAfter?'Pausa al finalizar '+(state.stopAfter===2?'la tanda.':'la canción.'):'Elige cuándo se detendrán la música y el DJ.';
+ modal('timer','Temporizador','<p>'+text+'</p>'+ending+[15,30,45,60,90,0].map(v=>rowbtn('sleep',v?'clock':'x',v?v+' minutos':'Desactivar','data-i="'+v+'"')).join(''));
 }
 function choose(key,value){
  if(key==='engine'&&value==='eleven')return elevenCast();
@@ -2705,6 +2708,8 @@ window.receive=(event,data)=>{
  case 'writerResult':if(data.kind==='translateLyrics')window.LyricView?.translated(data);else Collection24.result(data);break;
  case 'listeningStats':Listening24.stats(data);break;
  case 'storyAudio':Listening24.audio(data);break;
+ case 'dialWave':Dial.receive(data);break;
+ case 'stationHistory':Listening24.history(data);break;
  case 'stationCountries':Listening24.countries(data);break;
  case 'stationResult':Listening24.stations(data);break;
  case 'tempoResult':TempoPanel.receive(data);break;
@@ -2760,6 +2765,8 @@ window.receive=(event,data)=>{
    if(page==='settings'||sheet==='analysis')refreshPref();break;
  case 'programmed':changePage('radio');break;
  case 'boot':{
+   Dial.available=!!data.dialAnalysis;
+   Listening24.history(data.stationHistory||[]);
    keys=data.credentials||{};linkedStudio=data.studioState||{};omni=data.omni||{};
    if(sheet==='omni')omniPanel();else if(sheet==='studio')studioPanel();
    if(data.subsonic)setSubsonic(data.subsonic);
@@ -2778,7 +2785,7 @@ window.receive=(event,data)=>{
    const changedVoice=previous.station!==state.station||previous.stationUrl!==state.stationUrl||!!previous.djTrack!==!!state.djTrack||previous.djTitle!==state.djTitle||previous.djArtist!==state.djArtist;
    if(previous.id!==state.id||previous.index!==state.index||changedVoice)dragging=false;
    if(!started){started=true;render(true);}
-   else if(page==='radio'&&!dragging){
+   else if(page==='radio'&&!dragging&&(changedVoice||!Listening24.tuning())){
     // Reutilizar la carátula mientras cambia el estado del micro.
     if(!changedVoice&&previous.id===state.id&&previous.index===state.index&&previous.loading===state.loading&&
        previous.playing===state.playing&&previous.duration===state.duration&&!!previous.sleep===!!state.sleep&&previous.stopAfter===state.stopAfter&&

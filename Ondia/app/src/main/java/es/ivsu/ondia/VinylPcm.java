@@ -38,6 +38,23 @@ final class VinylPcm {
     }
 
     private static VinylPcm decode(MediaExtractor extractor,Window window) throws Exception {
+        read(extractor,window);
+        return window.finish();
+    }
+
+    /** Reutiliza el lector PCM para medir una pista sin retener su audio. */
+    static int[] measure(MediaExtractor extractor,int durationMs,BooleanSupplier cancelled) throws Exception {
+        if(durationMs<1000 || durationMs>600000)return null;
+        Window window=new Window(0,0,durationMs,cancelled);
+        window.deadline=System.nanoTime()+25000000000L;
+        window.energy=new DialEnergy();
+        window.peakChannel=true;
+        read(extractor,window);
+        if(window.rate==0 || window.startUs>150000 || window.count<window.limit*.98)return null;
+        return window.energy.bins();
+    }
+
+    private static void read(MediaExtractor extractor,Window window) throws Exception {
         window.check();
         for(int i=0;i<extractor.getTrackCount();i++){
             MediaFormat format=extractor.getTrackFormat(i);
@@ -52,7 +69,7 @@ final class VinylPcm {
             if("audio/raw".equals(mime))window.raw(extractor,format);
             else window.compressed(extractor,format,mime);
             window.check();
-            return window.finish();
+            return;
         }
         throw new IOException("No hay una pista de audio.");
     }
@@ -60,10 +77,11 @@ final class VinylPcm {
     private static final class Window {
         final long fromUs,untilUs,centerUs;
         final BooleanSupplier cancelled;
-        final long deadline=System.nanoTime()+8000000000L;
+        long deadline=System.nanoTime()+8000000000L;
         short[] mono;
         long startUs;
-        int count,rate;
+        int count,rate,limit;
+        DialEnergy energy;
         boolean peakChannel;
 
         Window(int centerMs,int beforeMs,int afterMs,BooleanSupplier cancelled){
@@ -76,7 +94,7 @@ final class VinylPcm {
             if(Thread.currentThread().isInterrupted()||cancelled.getAsBoolean())throw new CancellationException();
             if(System.nanoTime()-deadline>=0)throw new IOException("Tiempo de lectura agotado.");
         }
-        boolean full(){return mono!=null&&count==mono.length;}
+        boolean full(){return limit>0&&count==limit;}
         void raw(MediaExtractor ex,MediaFormat format) throws IOException {
             ByteBuffer block=ByteBuffer.allocateDirect(512*1024);
             while(!full()){
@@ -157,7 +175,7 @@ final class VinylPcm {
             }
             int stride=bytes*channels,frames=buf.remaining()/stride;
             buf.order(ByteOrder.LITTLE_ENDIAN);
-            if(mono==null){
+            if(rate==0){
                 if(pts>=untilUs||pts<fromUs-3000000L)throw new IOException("Tiempo de audio inválido.");
                 int skip=(int)((Math.max(0,fromUs-pts)*hz+999999L)/1000000L);
                 if(skip>=frames)return;
@@ -165,9 +183,10 @@ final class VinylPcm {
                 frames-=skip;
                 rate=hz;
                 startUs=pts+skip*1000000L/hz;
-                mono=new short[(int)(((untilUs-startUs)*hz+999999L)/1000000L)];
+                limit=(int)(((untilUs-startUs)*hz+999999L)/1000000L);
+                if(energy==null)mono=new short[limit];
             }
-            int end=count+Math.min(frames,mono.length-count);
+            int end=count+Math.min(frames,limit-count);
             while(count<end){
                 if((count&4095)==0)check();
                 int sum=0,peak=0;
@@ -183,7 +202,14 @@ final class VinylPcm {
                     if(peakChannel && Math.abs(sum-old)>Math.abs(peak))peak=sum-old;
                 }
                 // Para detectar silencio no deben anularse dos canales en oposición de fase.
-                mono[count++]=(short)(peakChannel?peak:sum/channels);
+                if(energy==null)mono[count++]=(short)(peakChannel?peak:sum/channels);
+                else {
+                    energy.add(peak,count,limit);
+                    // Una muestra de cada ocho es suficiente para la escala del dial.
+                    int skip=Math.min(7,end-count-1);
+                    buf.position(buf.position()+skip*stride);
+                    count+=1+skip;
+                }
             }
         }
         VinylPcm finish() throws IOException {

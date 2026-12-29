@@ -128,7 +128,7 @@ public final class MainActivity extends Activity implements ServiceConnection {
                             RadioService srv=service;
                             byte[] data=srv==null?null:srv.cover(key.substring(5));
                             if(data!=null) return new WebResourceResponse("image/jpeg",null,new ByteArrayInputStream(data));
-                        } else if(key.matches("/((ediciones24|classicwheel|collection24|listening24)\\.(js|css)|booth/groove\\.mp3|wide\\.js|wide(-player|-library|-dialog)?\\.css|tempo\\.js|amp\\.css|amp-shell\\.css|amp-pill\\.css|amp\\.js|index\\.html|app\\.js|styles\\.css|lyrics\\.css|lyrics\\.js|personal\\.css|layout\\.css|skins\\.css|scenes\\.css|scenes\\.js|gestures\\.css|gestures\\.js|world\\.css|Elder\\.ttf|Volt\\.ttf|Sora\\.ttf|Chip\\.ttf|Cloud\\.ttf|editions\\.css|press\\.js|wings\\.js|sleeves\\.js|sleeves\\.css|Billb\\.ttf|Billr\\.ttf|Cinemab\\.ttf|Cinemar\\.ttf|Foliob\\.ttf|Folioi\\.ttf|Folior\\.ttf|Panelr\\.ttf|Stationb\\.ttf|air\\.css|air\\.js|collections\\.css|desk\\.css|fitting\\.css|frame\\.css|identity\\.css|vinyl\\.js|vinyl\\.css|roller\\.css|roller\\.js|titles\\.css|titles\\.js|dm\\.ttf|demo/covers\\.png)")) {
+                        } else if(key.matches("/((ediciones24|classicwheel|collection24|listening24|dial)\\.(js|css)|booth/groove\\.mp3|wide\\.js|wide(-player|-library|-dialog)?\\.css|tempo\\.js|amp\\.css|amp-shell\\.css|amp-pill\\.css|amp\\.js|index\\.html|app\\.js|styles\\.css|lyrics\\.css|lyrics\\.js|personal\\.css|layout\\.css|skins\\.css|scenes\\.css|scenes\\.js|gestures\\.css|gestures\\.js|world\\.css|Elder\\.ttf|Volt\\.ttf|Sora\\.ttf|Chip\\.ttf|Cloud\\.ttf|editions\\.css|press\\.js|wings\\.js|sleeves\\.js|sleeves\\.css|Billb\\.ttf|Billr\\.ttf|Cinemab\\.ttf|Cinemar\\.ttf|Foliob\\.ttf|Folioi\\.ttf|Folior\\.ttf|Panelr\\.ttf|Stationb\\.ttf|air\\.css|air\\.js|collections\\.css|desk\\.css|fitting\\.css|frame\\.css|identity\\.css|vinyl\\.js|vinyl\\.css|roller\\.css|roller\\.js|titles\\.css|titles\\.js|dm\\.ttf|demo/covers\\.png)")) {
                             String type=key.endsWith("mp3")?"audio/mpeg":key.endsWith("css")?"text/css":key.endsWith("js")?"application/javascript":key.endsWith("ttf")?"font/ttf":key.endsWith("webp")?"image/webp":key.endsWith("png")?"image/png":"text/html";
                             return new WebResourceResponse(type,type.startsWith("text") || key.endsWith("js")?"UTF-8":null,getAssets().open(key.substring(1)));
                         }
@@ -159,7 +159,7 @@ public final class MainActivity extends Activity implements ServiceConnection {
         checkPair(getIntent());
     }
     private void about(){
-        new AlertDialog.Builder(dialogContext()).setTitle("Ondia 2.4.5")
+        new AlertDialog.Builder(dialogContext()).setTitle("Ondia 2.4.6")
             .setMessage("Emisora personal para Android · es.ivsu.ondia\nMotor de audio · "+(OndiaEngine.available()?"Rust 2.0":"Compatibilidad")+"\n\nEl reproductor combina tu música local con servidores Subsonic y Ondia. Los guiones y las voces sintéticas pueden generarse en el móvil o con los servicios de IA que elijas.\n\nLetras de tu servidor Subsonic, LRCLIB, Unison y lyrics.ovh. Puedes gestionar las descargas en Ajustes → Letras sin conexión.\n\nVoces de Kokoro y Piper con sherpa-onnx. OmniVoice local opcional y Estudio de voces para conectar con el Mac o VoiceStudio. Tipografía DM Sans. Emisión MP3 con Jump3r (LAME, LGPL 2.1 o posterior).")
             .setPositiveButton("Cerrar",null).show();
     }

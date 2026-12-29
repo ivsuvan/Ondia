@@ -44,7 +44,7 @@ public class Speech {
     boolean inCar=true,casting,radio,authorized=true;
     boolean inCar(){return inCar;}
     boolean trustedController(Object s){return authorized;}
-    Object session;
+    Object session,station;
     JSONObject clips=new JSONObject(),options=new JSONObject();
     int index=1,calls;
     void control(String what,int value){assert what.equals("request");calls++;}
@@ -54,6 +54,8 @@ public class Speech {
 ''' + speak + '''
     void run(){
         carSpeak();assert calls==1;
+        station=new JSONObject();assert !carCanSpeak();carSpeak();assert calls==1;
+        station=null;
         casting=true;assert !carCanSpeak();carSpeak();assert calls==1;
         radio=true;carSpeak();assert calls==2;
         live=true;carSpeak();assert calls==2;

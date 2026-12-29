@@ -219,6 +219,112 @@ window.Listening24=(function(){
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&deck&&!paused)toggle(true)});
  // La radio mantiene su propia búsqueda aunque se abra el historial o el reproductor.
  const favorites=()=>Array.isArray(shelves.stations)?shelves.stations:[];
+ // La lista de recientes va por fecha. El dial sigue en orden alfabético
+ // con una memoria por URL, incluso si también está en favoritas.
+ let recentStations=[],gesture=null;
+ const alphabet=new Intl.Collator('es',{numeric:true,sensitivity:'base'});
+ const channel=n=>String(n+1).padStart(2,'0');
+ function distinct(rows){
+  const keep=new Map();
+  for(const row of rows)if(row&&row.name&&valid(row.url)&&!keep.has(row.url))keep.set(row.url,row);
+  return [...keep.values()]
+ }
+ function live(){return {name:state.station,url:state.stationUrl,info:state.stationInfo}}
+ function dial(){
+  const rows=distinct([...favorites(),...recentStations,live()]);
+  rows.sort((a,b)=>alphabet.compare(a.name,b.name)||(a.url<b.url?-1:a.url>b.url?1:0));
+  return rows
+ }
+ function history(rows){
+  recentStations=distinct(Array.isArray(rows)?rows:[]).slice(0,24);
+  if($('#radioRows'))list();
+  if($('.odLive')&&!tuning())render();
+ }
+ function tuning(){return !!gesture?.rail.isConnected}
+ function dialMarks(rows,index){
+  const start=Math.max(0,Math.min(rows.length-5,index-2));
+  return rows.slice(start,start+5).map((row,idx)=>{
+   let svg='';
+   for(let j=-4;j<=4;j++){
+    const major=j===0,h=major?28:Math.abs(j)===2?14:9,t=major?2:1;
+    svg+='<rect x="'+(35+j*7.7-t/2)+'" y="'+(42-h)+'" width="'+t+'" height="'+h+'" rx=".6" opacity="'+(major?1:.49)+'" fill="currentColor"/>';
+   }
+   const i=start+idx;
+   return `<span data-slot="${i}" class="${i===index?'lit':''}"><svg viewBox="0 0 70 42">${svg}<path class="odPin" stroke="currentColor" stroke-width="4" d="M35 42V4"/><circle class="odPin" cx="35" cy="4" r="3.5" fill="currentColor"/></svg>${channel(i)}</span>`
+  }).join('')
+ }
+ function receiver(){
+  gesture=null;
+  const rows=dial(),index=rows.findIndex(s=>s.url===state.stationUrl);
+  const title=state.loading?'Conectando…':state.playing?'En directo':'En pausa';
+  const single=rows.length<2||index<0,marked=favorites().some(s=>s.url===state.stationUrl);
+  const info=state.stationInfo||(index>=0?summary(rows[index]):'');
+  return `<section class="odLive stationPage24">
+   <div class="odTop"><button data-a="look" aria-label="Personalizar Ondia">${I('autoTheme')}</button><b>Radio FM</b><button data-a="c24Stop" aria-label="Volver a mi música">${I('x')}</button></div>
+   <div class="odSpeaker">
+    <strong class="odStatus" data-playing="${!!state.playing}">${title}</strong>
+    <div class="odPanel" data-digits="${String(rows.length).length}"><div><small>Canal</small><b class="odChannel">${index<0?'—':channel(index)}</b></div>${Dial.grille()}</div>
+    <div class="odIdentity"><h1>${esc(state.station)}</h1><p>${esc(info)}</p></div>
+   </div>
+   <div class="odTuner"><div><b>Mi dial</b><span class="odCount">${index+1} / ${rows.length}</span></div>
+   ${single?'<p>Escucha otra emisora o guárdala en favoritas para cambiar de canal aquí.</p>':
+    `<div class="odStations" tabindex="0" role="slider" aria-label="Sintonizar emisora" aria-valuemin="1" aria-valuemax="${rows.length}" aria-valuenow="${index+1}" aria-valuetext="${esc(state.station)}">${dialMarks(rows,index)}</div>`}
+   </div>
+   <div class="odTransport" role="group" aria-label="Controles de radio">
+    <button data-ls="storeStation" aria-label="${marked?'Quitar de':'Añadir a'} favoritas" aria-pressed="${marked}" ${index<0?'disabled':''}>${I('star',marked)}</button>
+    <button data-ls="previousStation" aria-label="Emisora anterior" ${index<=0?'disabled':''}>${I('prev',true)}</button>
+    <button data-a="toggle" class="odPrimary" aria-label="${state.playing?'Pausar':'Sintonizar'}">${I(playIcon(),true)}</button>
+    <button data-ls="nextStation" aria-label="Emisora siguiente" ${single||index>=rows.length-1?'disabled':''}>${I('next',true)}</button>
+    <button data-a="timer" aria-label="Temporizador" aria-pressed="${!!state.sleep}">${I('moon')}</button>
+   </div>
+   <button class="odBrowse" data-a="c24Radio">${I('search')}Cambiar de emisora</button>
+  </section>`
+ }
+ function jumpStation(delta){
+  const rows=dial(),index=rows.findIndex(s=>s.url===state.stationUrl);
+  if(index>=0&&rows[index+delta])play(rows[index+delta])
+ }
+ function preview(e){
+  if(!tuning()||e.pointerId!==gesture.pointer)return;
+  const {rail,rows}=gesture;
+  const area=rail.getBoundingClientRect(),steps=rail.children;
+  const slot=Math.max(0,Math.min(steps.length-1,Math.floor((e.clientX-area.left)*steps.length/area.width)));
+  const index=Number(steps[slot].dataset.slot),row=rows[index];
+  if(!row||index===gesture.selected)return;
+  gesture.selected=index;
+  for(const tick of steps)tick.classList.toggle('lit',tick===steps[slot]);
+  rail.setAttribute('aria-valuenow',index+1);
+  rail.setAttribute('aria-valuetext',row.name);
+  $('.odCount').textContent=(index+1)+' / '+rows.length;
+  $('.odChannel').textContent=channel(index);
+  $('.odIdentity h1').textContent=row.name;
+  $('.odIdentity p').textContent=summary(row);
+  $('.odStatus').textContent='Suelta para sintonizar'
+ }
+ function finishTune(e){
+  if(!gesture||(e.pointerId!=null&&gesture.pointer!==e.pointerId))return;
+  if(e.type==='pointerup')preview(e);
+  const {rows,rail,selected}=gesture;
+  gesture=null;
+  if(!rail.isConnected)return;
+  render();
+  if(e.type==='pointerup'&&rows[selected]&&rows[selected].url!==state.stationUrl)play(rows[selected])
+ }
+ document.addEventListener('pointerdown',e=>{
+  const rail=e.target.closest('.odStations');
+  if(!rail||!e.isPrimary||e.button!==0)return;
+  gesture={rail,pointer:e.pointerId,rows:dial(),selected:-1};
+  rail.setPointerCapture(e.pointerId);preview(e)
+ });
+ document.addEventListener('pointermove',preview);
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(type,finishTune);
+ window.addEventListener('blur',finishTune);
+ document.addEventListener('keydown',e=>{
+  if(!e.target.matches('.odStations')||tuning())return;
+  const n=Number(e.target.getAttribute('aria-valuenow'));
+  const step={ArrowLeft:-1,ArrowRight:1,ArrowUp:1,ArrowDown:-1,Home:1-n,End:dial().length-n}[e.key];
+  if(step!==undefined){e.preventDefault();if(step)jumpStation(step)}
+ });
  const genres=[
   ['80s','Años 80'],['90s','Años 90'],['00s','Años 2000'],['ambient','Ambient'],['alternative','Alternativa'],
   ['blues','Blues'],['bolero','Bolero'],['chillout','Chillout'],['classical','Clásica'],['country','Country'],
@@ -230,7 +336,7 @@ window.Listening24=(function(){
   ['salsa','Salsa'],['soul','Soul'],['techno','Techno'],['talk','Tertulias'],['top 40','Top 40'],['trance','Trance']
  ];
  const labels=new Map(genres);
- const filters={directory:{country:'ES',genre:'',query:''},saved:{country:'',genre:'',query:''}};
+ const filters={history:{country:'',genre:'',query:''},directory:{country:'ES',genre:'',query:''},saved:{country:'',genre:'',query:''}};
  let names={ES:'España'},countryList=[],loadedNames=false,mode='directory',serial=0;
  let directory=[],visible=[],pending=null,next=0,error='',loaded=false,addName='',addURL='',submitted='';
  function valid(url){try{const u=new URL(url);return u.protocol==='https:'&&!u.username&&!u.password&&url.length<2048}catch{return false}}
@@ -248,7 +354,7 @@ window.Listening24=(function(){
  function fmPage(){
   const head=`<div class="fmHead"><h1>Radio FM</h1><p class="fmNotice">${I('wifi')}<span>Las emisoras solo funcionan con conexión a internet.</span></p></div>`;
   if(journey.active())return `<div class="page c24 fmPage">${head}<p>Sal de la sesión sin conexión para escuchar la radio.</p>${flat('tripStop','stop','Salir de la sesión')}</div>`;
-  const tabs=[['directory','Explorar'],['saved','Favoritas'],['url','Añadir URL']].map(([key,title])=>
+  const tabs=[['directory','Explorar'],['saved','Favoritas'],['history','Recientes'],['url','+ URL']].map(([key,title])=>
     button(key,title,'',`aria-pressed="${mode===key}"`)).join('');
   const f=filters[mode];
   const body=mode==='url'?`<div class="fmAdd">
@@ -258,7 +364,7 @@ window.Listening24=(function(){
     ${button('add','Guardar en favoritas','cta')}</div>`:
    `<div class="fmDeck"><div class="fmControls">
      <div class="entry"><input type="search" maxlength="120" id="radioQuery" placeholder="Buscar emisora" aria-label="Nombre de la emisora" enterkeyhint="search" value="${esc(f.query)}">${button('search','Buscar','cta')}</div>
-     <div class="fmFilters">
+     <div class="fmFilters" ${mode==='history'?'hidden':''}>
       <label><span>País</span><select id="fmCountry">${countryOptions()}</select></label>
       <label><span>Género</span><select id="fmGenre">${options(genres,f.genre,'Todos')}</select></label>
      </div>
@@ -277,7 +383,7 @@ window.Listening24=(function(){
   if(!loadedNames){loadedNames=true;send('stationCountries')}
   const q=$('#radioQuery'),f=filters[mode];
   q.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();q.blur();search()}};
-  q.oninput=()=>{f.query=q.value;clearState();if(mode==='saved')list();else if(!q.value)search()};
+  q.oninput=()=>{f.query=q.value;clearState();if(mode!=='directory')list();else if(!q.value)search()};
   $('#fmCountry').onchange=e=>{f.country=e.target.value;search()};
   $('#fmGenre').onchange=e=>{f.genre=e.target.value;search()};
   if(mode==='directory'&&!loaded&&!pending&&!error)search();else list()
@@ -322,13 +428,15 @@ window.Listening24=(function(){
  function list(){
   const root=$('#radioRows');if(!root)return;
   clearState();
-  const saved=favorites().filter(r=>r&&valid(r.url));
-  const liked=new Set(saved.map(s=>s.url)),f=filters.saved;
-  visible=mode==='saved'?saved.filter(r=>(!f.country||r.country===f.country)&&(!f.genre||fold(r.tags||'').includes(fold(f.genre)))&&fold(r.name).includes(fold(f.query.trim()))):directory;
+  const saved=distinct(favorites());
+  const liked=new Set(saved.map(s=>s.url)),f=filters[mode];
+  const numbers=new Map(dial().map((row,i)=>[row.url,channel(i)]));
+  visible=mode!=='directory'?(mode==='saved'?saved:recentStations).filter(r=>(!f.country||r.country===f.country)&&(!f.genre||fold(r.tags||'').includes(fold(f.genre)))&&fold(r.name).includes(fold(f.query.trim()))):directory;
   const rows=visible.map((r,i)=>{
-   const marked=liked.has(r.url);
-   return `<div class="station24"><button data-ls="play" data-i="${i}"><span class="fmPlay" aria-hidden="true"></span><div><b>${esc(r.name)}</b><small>${esc(summary(r))}</small></div></button>
-    <button class="star" data-ls="fav" data-i="${i}" aria-label="${marked?'Quitar de':'Añadir a'} favoritas · ${esc(r.name)}" aria-pressed="${marked}">${I('star',marked)}</button></div>`
+   const marked=liked.has(r.url),memory=numbers.get(r.url);
+   return `<div class="station24"><button data-ls="play" data-i="${i}"><span class="fmPlay" aria-hidden="true"></span><div><b>${esc(r.name)}</b><small>${memory?'Canal '+memory+' · ':''}${esc(summary(r))}</small></div></button>
+    <button class="star" data-ls="fav" data-i="${i}" aria-label="${marked?'Quitar de':'Añadir a'} favoritas · ${esc(r.name)}" aria-pressed="${marked}">${I('star',marked)}</button>
+    ${mode==='history'?`<button data-ls="forget" data-i="${i}" aria-label="Quitar de recientes · ${esc(r.name)}">${I('x')}</button>`:''}</div>`
   }).join('');
   let status='';
   if(mode==='directory'){
@@ -336,11 +444,11 @@ window.Listening24=(function(){
    else if(error)status='<p role="alert">'+esc(error)+'</p>'+button('retryFM','Reintentar','alt');
    else if(next)status=button('moreFM','Ver más emisoras','alt');
   }
-  if(!rows&&!status)status='<p role="status">'+(mode==='saved'&&!saved.length?'Pulsa la estrella de una emisora para guardarla aquí.':'Sin emisoras con estos filtros. Prueba otro país o género.')+'</p>';
+  if(!rows&&!status)status='<p role="status">'+(mode==='history'&&!recentStations.length?'Las emisoras que escuches aparecerán aquí.':mode==='saved'&&!saved.length?'Pulsa la estrella de una emisora para guardarla aquí.':'Sin emisoras con estos filtros. Prueba otro país o género.')+'</p>';
   root.innerHTML=rows+status;delete root.dataset.tuned;update()
  }
  function search(offset=0){
-  if(mode==='saved'){list();return}
+  if(mode!=='directory'){list();return}
   const f=filters.directory;
   if(f.query.trim()!==submitted)offset=0;
   if(!offset){directory=[];next=0;submitted=f.query.trim()}
@@ -390,10 +498,19 @@ window.Listening24=(function(){
      if(android)send('shareStory',{png});else api.call('shareStory',{png}).catch(e=>toast(e.message));break;
     }
     case 'search':search();break;
-    case 'directory':case 'saved':case 'url':selectMode(el.dataset.ls);break;
+    case 'directory':case 'history':case 'saved':case 'url':selectMode(el.dataset.ls);break;
     case 'clearFM':clearFilters();break;
     case 'retryFM':case 'moreFM':if(!pending)search(next);break;
     case 'play':play(visible[i]);break;
+    case 'previousStation':jumpStation(-1);break;
+    case 'nextStation':jumpStation(1);break;
+    case 'forget':if(visible[i])send('stationForget',{url:visible[i].url});break;
+    case 'storeStation':{
+     const item=live(),saved=favorites();
+     if(!valid(item.url))break;
+     saveStations(saved.some(s=>s.url===item.url)?saved.filter(s=>s.url!==item.url):[item,...saved]);
+     render();break
+    }
     case 'fav':{
      const saved=favorites(),item=visible[i];
      if(!item)break;
@@ -409,5 +526,5 @@ window.Listening24=(function(){
     }
    }
  },true);
- return {show,stats,audio,close,fmPage,mountFM,countries,stations,update};
+ return {show,stats,audio,close,fmPage,mountFM,countries,stations,update,receiver,history,tuning};
 })();
