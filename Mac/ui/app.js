@@ -19,7 +19,7 @@ function navRow(id,icon,name,quantity){
  return `<button ${act('nav',id)} title="${name}" aria-label="${name}" class="navlink ${sel?'active':''}" aria-current="${sel?'page':'false'}">${I(icon,19)}<span class="ell">${name}</span>${quantity?`<span class="counter">${quantity}</span>`:''}</button>`
 }
 function rail(){
- $('#links').innerHTML=`<div class="group">Emisora</div>${navRow('radio','radio','En el aire')}${navRow('stations24','audio-lines','Emisoras')}${navRow('library','library','Biblioteca')}${navRow('dj','mic','Mi DJ')}
+ $('#links').innerHTML=`<div class="group">Emisora</div>${navRow('radio','radio','En el aire')}${navRow('stations24','audio-lines','Radio FM')}${navRow('library','library','Biblioteca')}${navRow('dj','mic','Mi DJ')}
  <div class="group">Tu música</div>${navRow('favs','heart','Favoritas',p.valid(p.favs).length)}${navRow('lyrics','captions','Letras')}${navRow('stats24','chart-no-axes-column','Estadísticas')}${navRow('sources','hard-drive','Fuentes')}`;
  $('#lists').innerHTML=`<button type="button" class="listShelf navlink ${page==='list'?'active':''}" aria-haspopup="dialog" aria-label="Mis listas">${I('list-music',19)}<span>Listas</span></button><div class="listIndex"><div class="group between">Mis listas${btn('create','plus','Nueva lista')}</div>`+(p.lists.map(l=>`<button class="navlink ${page==='list'&&key===l.id?'active':''}" title="${esc(l.name)}" ${act('list',l.id)}>${I('list-music')}<span class="ell">${esc(l.name)}</span></button>`).join('')||`<button class="navlink newlist" ${act('create')}>${I('list-plus')}Crear una lista</button>`)+'</div>';
  $('.listShelf').onclick=()=>popup('Mis listas',rowAction('writerList','mic','Pedir una lista al DJ')+p.lists.map(l=>rowAction('list','list-music',l.name,l.id)).join('')+rowAction('create','list-plus','Crear una lista'));
@@ -42,7 +42,6 @@ function locationState(){
 }
 function navigate(id,k='',restore=null){
  if(id==='stats24')return Listening24.show();
- if(id==='stations24')return Listening24.radio();
  clearTimeout(searchTimer);
  if(id==='search'){$('#query').focus();$('#query').select();return}
  if(id==='home')id='radio';
@@ -78,7 +77,7 @@ function upcoming(){
  const before=p.index>0?`<details><summary>Ya han sonado · ${p.index}</summary>${Array.from({length:Math.min(50,p.index)},(_,j)=>row(Math.max(0,p.index-50)+j)).join('')}</details>`:'';
  const first=p.index+1,last=Math.min(p.queue.length,first+Math.max(70,limit));
  const minutes=Math.ceil(Math.max(0,p.queue.slice(p.index).reduce((n,id)=>n+(p.tracks.get(id)?.duration||0),0)-p.songMs)/60000);
- root.innerHTML=`<div class="qtop between"><div><h2>Cola</h2><small>${count(p.queue.length)} · ${minutes} min restantes</small></div>${btn('queueMenu','ellipsis','Opciones de la cola')}</div><div class="qscroll">${p.sessionMood?Scenes.journeyMap(p.index,p.queue.length,i=>act('jump',i)):''}${before}<div class="group">Ahora suena</div>${row(p.index)}<div class="group">A continuación</div>${p.queue.slice(first,last).map((_,k)=>row(k+first)).join('')||`<p class="endqueue">${p.repeat===1?'Volverá a sonar la primera canción.':'Fin de la cola.'}</p>`}${last<p.queue.length?chip('moreQ','plus','Ver más'):''}</div><div id="mixDock" class="row"><button ${act('beatSettings')} class="grow row" title="Configurar la mezcla al ritmo"><span class="meter">${I('audio-waveform',21)}</span><span class="info"><b>Mezcla al ritmo</b><small class="mixBrief"></small></span></button>${switcher('beatMix',o().beatMix,'Mezcla al ritmo')}</div>
+ root.innerHTML=`<div class="qtop between"><div><h2>Cola</h2><small>${count(p.queue.length)} · ${minutes} min restantes</small></div>${btn('queueMenu','ellipsis','Opciones de la cola')}</div><div class="qscroll">${p.sessionMood?Scenes.journeyMap(p.index,p.queue.length,i=>act('jump',i)):''}${before}<div class="group">${p.isPlaying?'Ahora suena':'En pausa'}</div>${row(p.index)}<div class="group">A continuación</div>${p.queue.slice(first,last).map((_,k)=>row(k+first)).join('')||`<p class="endqueue">${p.repeat===1?'Volverá a sonar la primera canción.':'Fin de la cola.'}</p>`}${last<p.queue.length?chip('moreQ','plus','Ver más'):''}</div><div id="mixDock" class="row"><button ${act('beatSettings')} class="grow row" title="Configurar la mezcla al ritmo"><span class="meter">${I('audio-waveform',21)}</span><span class="info"><b>Mezcla al ritmo</b><small class="mixBrief"></small></span></button>${switcher('beatMix',o().beatMix,'Mezcla al ritmo')}</div>
  <div class="qfoot row">${chip('blocks','audio-lines','Tandas del DJ') }${btn('createQueue','list-plus','Guardar la cola como lista')}</div>`;
  $('.qscroll').scrollTop=y;updateBeatUI()
 }
@@ -87,8 +86,8 @@ function transport(){
  const t=p.track,playing=p.isPlaying;
  const title=p.castVoice?info('DJ · '+(o().station||'Ondia'),'Después · '+t.title):info(t.title,t.artist);
  $('#transport').innerHTML=`<div class="row dockArt" ${act('nav','radio')}>${cover(t)}${title}${favorite(t.id)}</div>
- <div class="transportKeys"><div class="deck">${btn('shuffleQueue','shuffle','Orden aleatorio','mode '+(p.shuffle?'active':''),'',18)}${btn('back','skip-back','Anterior','','',19)}${btn('toggle',playing?'pause':'play',playing?'Pausar':'Reproducir','play','',22)}${btn('next','skip-forward',p.castVoice?'Saltar locución':'Siguiente','','',19)}${btn('repeatMode',p.repeat===2?'repeat-1':'repeat',['Repetición desactivada','Repetir cola','Repetir canción'][p.repeat],'mode '+(p.repeat?'active':''),'',18)}</div>
- <div class="timeline"><span id="pos"></span><input id="seek" type="range" min="0" max="1" step="1" value="0" disabled aria-label="Posición"><span id="trackEnd"></span></div></div>
+ <div class="transportKeys">${Dial.html()}
+ <div class="dialKeys">${btn('shuffleQueue','shuffle','Orden aleatorio','mode '+(p.shuffle?'active':''),'',18)}${btn('back','skip-back','Anterior','','',19)}${btn('toggle',playing?'pause':'play',playing?'Pausar':'Reproducir','play','',22)}${btn('next','skip-forward',p.castVoice?'Saltar locución':'Siguiente','','',19)}${btn('repeatMode',p.repeat===2?'repeat-1':'repeat',['Repetición desactivada','Repetir cola','Repetir canción'][p.repeat],'mode '+(p.repeat?'active':''),'',18)}</div></div>
  <div class="row extra">${btn('lyrics','captions','Letra sincronizada',page==='lyrics'?'active':'','',20)}${btn('sound','sliders-horizontal','Ecualizador y sonido') }${btn('mute',!o().volume?'volume-x':o().volume<.45?'volume-1':'volume-2','Silenciar o activar sonido','','',19)}<input type="range" min="0" max="1" step=".01" id="volume" aria-label="Volumen" value="${o().volume}"></div>`;
  $('#transport [data-act=shuffleQueue]').setAttribute('aria-pressed',String(!!p.shuffle));
  paintRange($('#volume'));tick()
@@ -107,8 +106,7 @@ function tick(){
    const end=duration?fmt(duration):'–:––';
    const position=fmt(+seek.value);
    if($('#trackEnd').textContent!==end)$('#trackEnd').textContent=end;
-   if($('#pos').textContent!==position)$('#pos').textContent=position;
-   seek.setAttribute('aria-valuetext',duration?position+' de '+end:'Duración desconocida');paintRange(seek)
+   seek.setAttribute('aria-valuetext',duration?position+' de '+end:'Duración desconocida');Dial.draw()
  }
  if(page==='lyrics')Lyrics.tick(p.songMs);
  if($('#countdown')&&p.timer)$('#countdown').textContent=fmt(Math.max(0,p.timer-Date.now()))
@@ -191,6 +189,7 @@ function screenPage(keep=false){
  Lyrics.unmount();
  if(!ampRadio())window.Amp?.leave?.();
  if(page==='radio'){stage.innerHTML=radio();strip();updateBeatUI();if(ampRadio())window.Amp.sync()}
+ else if(page==='stations24')Tuner.mount(stage);
  else if(page==='lyrics'){
    stage.innerHTML='<div id="lyricView"></div>';Lyrics.mount($('#lyricView'),p.track);Lyrics.tick(p.songMs);
  }else if(['library','list','favs','album','artist'].includes(page))stage.innerHTML=library();
@@ -206,6 +205,7 @@ function draw(){
 function redraw(ev){
  if(ev==='tick'){tick();return}
  if(ev==='track'){Collection24.advance();drag=false;}
+ if(ev==='options')Collection24.volume();
  if(ev==='options'&&page==='radio'&&window.Amp&&ampRadio()!==(document.documentElement.dataset.skin==='winamp')){
    draw();return
  }

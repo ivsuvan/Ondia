@@ -211,6 +211,7 @@ window.Listening24=(function(){
  const favorites=()=>android?shelves.stations||[]:Collection24.favorites();
  function valid(url){try{let u=new URL(url);return u.protocol==='https:'&&!u.username&&!u.password&&url.length<2048}catch{return false}}
  function radio(){
+   if(!android&&window.Tuner)return navigate('stations24');
    request='';favMode=!!favorites().length;radioRows=[];radioQuery='';
    open('c24Radio','Emisoras en directo',`<div class="c24"><div id="onAir24"></div>
     <div class="entry"><input type="search" maxlength="120" id="radioQuery" placeholder="Buscar emisora por nombre" aria-label="Nombre de la emisora" enterkeyhint="search">${button('search','Buscar','cta')}</div>

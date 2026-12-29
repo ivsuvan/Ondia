@@ -50,7 +50,7 @@ window.Collection24=(function(){
  function meter(){
    if(!p.ready)return;
    if(pending.size&&!flight)flush();
-   if(p.isPlaying&&radio)stop();
+   if(p.isPlaying&&active)stop();
    if(!p.isPlaying||p.castVoice||!p.track||p.voice&&!p.voice.overlap){
     if(stamp){stamp=0;flush()}return;
    }
@@ -102,41 +102,66 @@ window.Collection24=(function(){
   }catch(e){Listening24.stats({request,error:e.message||'No se ha podido abrir el historial en este Mac.'})}
  }
  const favorites=()=>p.stations||[];
- const save=x=>{p.stations=x;p.save()};
- let radio,name='';
- function stop(){
+ const save=x=>{p.stations=x;p.save();Tuner.refresh()};
+ let radio,active=null,status='',timeout;
+ function refresh(){
+   document.documentElement.classList.toggle('radioLive',!!active);
+   Listening24.update();Tuner.refresh()
+ }
+ function disconnect(){
+   clearTimeout(timeout);
    if(!radio)return;
-   const audio=radio;radio=null;name='';
-   audio.onended=audio.onerror=audio.onplaying=null;
+   const audio=radio;radio=null;
+   audio.onended=audio.onerror=audio.onplaying=audio.onwaiting=null;
    audio.pause();audio.removeAttribute('src');audio.load();
-   document.getElementById('liveDock')?.remove();
-   document.documentElement.classList.remove('radioLive');
-   Listening24.update();
+ }
+ function stop(){
+   if(!active)return;
+   disconnect();active=null;status='';refresh();
+ }
+ function volume(){
+   if(radio)radio.volume=o().volume??.8;
+   const control=$('#fmVolume');
+   if(control){control.value=o().volume;paintRange(control)}
+ }
+ // Al reanudar se conecta a la emisión en directo, sin reproducir audio atrasado.
+ function toggle(){
+   if(!active)return;
+   if(!radio)return play(active);
+   disconnect();status='En pausa';refresh()
  }
  function play(row){
-   if(!row.url.startsWith('https://'))return;
-   stop();p.pause();name=row.name;
+   if(!Tuner.valid(row))return;
+   disconnect();p.pause();active=row;
    const audio=radio=new Audio();
-   audio.volume=o().volume??.8;
-   audio.preload='none';
-   const dock=document.createElement('div');dock.id='liveDock';
-   dock.innerHTML=`${I('radio',24)}<div class="grow"><b class="ell">${esc(name)}</b><small>Conectando…</small></div><button id="livePick">Emisoras</button><button id="liveOff">Detener</button>`;
-   $('#shell').appendChild(dock);
-   $('#livePick').onclick=Listening24.radio;$('#liveOff').onclick=stop;
-   document.documentElement.classList.add('radioLive');Listening24.update();
+   audio.preload='none';volume();
+   status='Conectando…';refresh();
    const fail=()=>{
-    if(audio!==radio)return;
-    stop();const note='No se ha podido sintonizar la emisora. Prueba otro enlace de audio.';
-    if($('#onAir24'))$('#onAir24').textContent=note;else toast(note);
+     if(audio!==radio)return;
+     stop();toast('No se ha podido sintonizar la emisora. Prueba otro enlace de audio.');
    };
-   audio.onplaying=()=>{if(audio===radio)$('#liveDock small').textContent='En directo'};
+   let heard=false;
+   audio.onplaying=()=>{
+     if(audio!==radio)return;
+     clearTimeout(timeout);
+     if(!heard){
+       heard=true;
+       p.recentStations=Tuner.recent(p.recentStations,row);p.save()
+     }
+     status='En directo';refresh()
+   };
+   audio.onwaiting=()=>{
+     if(audio!==radio||status==='Conectando…')return;
+     status='Conectando…';refresh();timeout=setTimeout(fail,25000)
+   };
    audio.onended=audio.onerror=fail;
-   audio.src=row.url;audio.play().catch(fail);
-   setTimeout(()=>{if(audio===radio&&audio.readyState<2)fail()},25000)
+   timeout=setTimeout(fail,25000);
+   audio.src=row.url;audio.play().catch(fail)
  }
  async function search(payload){
    try{Listening24.stations({request:payload.request,rows:await api.call('stationSearch',payload)})}
    catch{Listening24.stations({request:payload.request,error:'No se ha podido consultar el directorio. Puedes abrir una URL o tus favoritas.'})}
  }
- return {query,saveHistory,advance,play,stop,search,favorites,save,isRadio:()=>name}
+ return {query,saveHistory,advance,play,stop,search,favorites,save,toggle,volume,
+   isRadio:()=>active?.name||'',get active(){return active},get status(){return status}}
 })();

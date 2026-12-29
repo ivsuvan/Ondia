@@ -330,7 +330,7 @@ async function control(action,p){
     for(const host of ['all','de1','fi1']){
       try{
         const result=await fetch('https://'+host+'.api.radio-browser.info/json/stations/search?'+filter+'&hidebroken=true&order=clickcount&reverse=true&limit=80',
-           {headers:{'User-Agent':'Ondia/2.5.1 macOS',Accept:'application/json'},signal:AbortSignal.timeout(6000)});
+           {headers:{'User-Agent':'Ondia/2.5.2 macOS',Accept:'application/json'},signal:AbortSignal.timeout(6000)});
         if(!result.ok)continue;
         const stations=await result.json();
         if(!Array.isArray(stations))continue;

@@ -1,8 +1,14 @@
-# Ondia para Mac · 2.5.1
+# Ondia para Mac · 2.5.2
 
 Puedes escuchar música guardada en el Mac, un catálogo Subsonic y un servidor de Ondia desde la misma ventana.
 
 Si ya usabas una versión anterior, cierra Ondia con **⌘ Q** y sustituye la aplicación en **Aplicaciones**. El identificador se mantiene. Tus perfiles y el modelo VoxCPM2 de la versión 1.3 siguen disponibles. No hace falta volver a importar el audio ni instalar el modelo.
+
+## Dial de reproducción
+
+Pulsa el reloj de la barra inferior para alternar entre el tiempo transcurrido y el que queda. Arrastra la aguja o pulsa en la escala para ir a otra parte del tema. Winamp conserva su contador y el iPod su rueda.
+
+La forma de onda refleja la energía del audio. Para pistas locales de hasta 12 minutos y 32 MiB se intenta leer la canción completa. En otros casos, como el audio de un servidor, el dibujo crece al escuchar. Si faltan datos, la regla sigue disponible cuando se conoce la duración.
 
 ## Letras bilingües
 
@@ -24,7 +30,9 @@ Si te faltan escuchas, ve a **Estadísticas → Sincronizar y recuperar**.
 
 ## Biblioteca y emisoras
 
-- Abre **Emisoras** para buscar por nombre en Radio Browser, explorar España o guardar una URL HTTPS directa de audio. Usa la estrella para marcar una favorita. Las páginas web de las emisoras pueden tener su propio reproductor y una dirección de audio distinta. La compatibilidad de cada emisión depende del formato y de la conexión.
+- Abre **Radio FM** para buscar por nombre en Radio Browser, explorar España o guardar una URL HTTPS directa de audio. Usa el corazón para marcar una favorita. La compatibilidad de cada emisión depende del formato y de la conexión.
+- **Mi dial** numera por nombre las favoritas y las últimas 20 emisoras escuchadas. Son memorias de radio por Internet. Al arrastrar se previsualiza la emisora y solo se sintoniza al soltar. Puedes quitar una reciente con la ×.
+- Al reanudar una emisora se vuelve al directo. **Reanudar mi música** cierra la emisión y reproduce la cola de canciones. La búsqueda se envía al directorio y al escuchar te conectas a la emisora. Las recientes se guardan en este Mac.
 - En **Estadísticas**, consulta el historial, los minutos y las clasificaciones por tema, artista o género. Se cuentan los intervalos en que avanza la música, con un mínimo de un segundo acumulado por escucha. Las pausas, los saltos y las emisiones de radio web quedan fuera. El historial se mantiene en el Mac hasta que elijas compartirlo o hacer una copia externa.
 - **Wrapped** muestra cinco pantallas. Toca los lados para avanzar o volver y usa Compartir para enviar la tarjeta visible como PNG. Si la música está en pausa, la presentación usa una base instrumental incluida. La imagen exportada no contiene audio.
 - En el menú de cada canción encontrarás **Etiquetas**. Usa las de tu biblioteca o crea una nueva. Las etiquetas y emisoras favoritas viajan en la copia cifrada.
@@ -35,7 +43,7 @@ En la edición **Original**, la portada izquierda corresponde al tema anterior d
 
 ## Primera escucha
 
-1. Descomprime **Ondia-Mac-2.5.1-arm64.zip** en Finder y arrastra **Ondia.app** a **Aplicaciones**. Esta versión es para Mac con chip de Apple y macOS 13 o posterior. Los modelos locales descargables Piper y Kokoro requieren macOS 14 o posterior.
+1. Descomprime **Ondia-Mac-2.5.2-arm64.zip** en Finder y arrastra **Ondia.app** a **Aplicaciones**. Esta versión es para Mac con chip de Apple y macOS 13 o posterior. Los modelos locales descargables Piper y Kokoro requieren macOS 14 o posterior.
 2. Abre Ondia. Lleva firma ad hoc y carece de certificado Developer ID y de notarización de Apple. Si macOS avisa de que desconoce al desarrollador, consulta la [guía de Apple](https://support.apple.com/es-es/guide/mac-help/-mh40616/mac). Solo si confías en la descarga, después de intentar abrirla una vez, usa **Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente**. Si macOS indica que el archivo está dañado o que contiene software malicioso, detente.
 3. Pulsa **Reproducir** para escuchar las tres pistas de demostración. En **Mi DJ** puedes cambiar la voz, escuchar una muestra o pedirle que hable. El ajuste inicial utiliza una voz española instalada en el Mac. Si no tienes una, instálala en Accesibilidad o elige otro motor.
 4. Arrastra una carpeta de música a la ventana o elige **Fuentes → Añadir carpeta**. Las muestras se retiran de la vista al incorporar tu música y vuelven si vacías el catálogo. Para trasladar la configuración desde Android usa una copia de seguridad.

@@ -12,7 +12,7 @@ window.player=(()=>{
     writerProvider:'local',elevenVoice:'',elevenModel:'eleven_multilingual_v2',soul:'',
     station:'Ondia',listener:'',dedication:'',style:'close',bias:'auto',length:'auto',blockSize:0,blockMode:'mix',overrides:{},
     bed:.14,backing:'auto',djGain:6,djMuted:false,talkIntro:true,levelMusic:true,dialect:'es-ES',expression:'natural',voiceModel:'mini',magModel:'v4',magStability:50,magSpeed:100};
- const p={library:[],tracks:new Map(),queue:[],original:[],index:0,blocks:[],favs:[],lists:[],stations:[],tags:{},history:[],analysis:{},lyricIntro:Object.create(null),options:{...defaults},shuffle:false,repeat:1,
+ const p={library:[],tracks:new Map(),queue:[],original:[],index:0,blocks:[],favs:[],lists:[],stations:[],recentStations:[],tags:{},history:[],analysis:{},lyricIntro:Object.create(null),options:{...defaults},shuffle:false,repeat:1,
    get track(){return p.tracks.get(p.queue[p.index])||p.library[0]},get current(){return want||!main.paused},
    get isPlaying(){if(remote)return remote.item?.playing??want;return p.voice?!mic.paused:p.current},
    get castVoice(){return !!(remote&&p.voice)},get songMs(){return remote?remotePosition():p.ms},get paused(){return !p.isPlaying},
@@ -35,7 +35,7 @@ window.player=(()=>{
  const tempoReadings=new Map(),tempoTasks=new Map();
  function pack(){
   const {queue,original,index,blocks,favs,lists,options,repeat,shuffle,history,analysis}=p;
-  return {queue,original,index,blocks,favs,lists,stations:p.stations,tags:p.tags,options,repeat,shuffle,history,analysis,cursor,position:p.songMs,pins:[...pins],listId,beatChoices:[...beatChoices],tempoReadings:[...tempoReadings]}
+  return {queue,original,index,blocks,favs,lists,stations:p.stations,recentStations:p.recentStations,tags:p.tags,options,repeat,shuffle,history,analysis,cursor,position:p.songMs,pins:[...pins],listId,beatChoices:[...beatChoices],tempoReadings:[...tempoReadings]}
  }
  let saveTimer;
  function save(){clearTimeout(saveTimer);saveTimer=setTimeout(()=>api.call('save',pack()),120)}
@@ -91,7 +91,7 @@ window.player=(()=>{
     p.options.djGain=clamp(Math.round(20*Math.log10(s.options.micLevel)),-12,0)
   }
   delete p.options.micLevel;
-  for(const k of ['lists','favs','stations','tags','history','analysis','shuffle','repeat'])if(s[k]!==undefined)p[k]=s[k];
+  for(const k of ['lists','favs','stations','recentStations','tags','history','analysis','shuffle','repeat'])if(s[k]!==undefined)p[k]=s[k];
   p.history=p.history.slice(-32);
   if(Array.isArray(s.beatChoices))for(const item of s.beatChoices){
     if(Array.isArray(item)&&typeof item[0]==='string'&&item[1]?.stamp)beatChoices.set(item[0],item[1]);
@@ -271,6 +271,7 @@ window.player=(()=>{
      src.connect(input);audio.volume=1;
      if(input===level)feeds.set(audio,src)
    }
+   window.Dial?.connect(ctx,level);
    return {ctx,nodes,level,fade,duck,speech,guard,bed:bedGain,master,feeds}
  }
  function unlock(){

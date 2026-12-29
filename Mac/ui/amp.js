@@ -40,7 +40,9 @@ window.Amp=(()=>{
         </div>
        </div>
      </div>
+     ${phone?'':'<div class="waDial"><canvas class="dialTrace" aria-hidden="true"></canvas>'}
      <input class="wa-seek" aria-label="Posición en la canción" data-wa-range="seek" type="range" min="0" max="0" value="0" step="1">
+     ${phone?'':'</div>'}
      <div class="wa-transport">${['prev','play','pause','stop','next','eject'].map((a,i)=>key(a,['Anterior','Reproducir','Pausar o reanudar','Detener','Siguiente','Añadir música'][i],glyph(a),'wa-metal wa-'+a)).join('')}
       ${key('shuffle','Orden aleatorio','<i></i>SHUFFLE','wa-switch wa-shuffle')}${key('repeat','Repetición','<i></i>'+glyph('repeat')+'<sup></sup>','wa-switch wa-repeat')}
       ${key('sound','Sonido y reproducción',glyph('bolt'),'wa-bolt')}
@@ -154,7 +156,7 @@ window.Amp=(()=>{
   const el=e.target,k=el.dataset.waRange,n=+el.value;
   if(k===undefined)return;
   if(k==='scroll'){const sc=by('.wa-scroll');sc.scrollTop=n*(sc.scrollHeight-sc.clientHeight)/1000;return}
-  if(k==='seek'){seekAt=n;paint(n);return}
+  if(k==='seek'){seekAt=n;paint(n);if(!phone)window.Dial?.draw();return}
   if(k==='vol'){change(phone?{ampVolume:n}:{volume:n/100});flash('Volumen '+n+' %');return}
   if(k==='pan'){
     const value=Math.abs(n)<5?0:n;
