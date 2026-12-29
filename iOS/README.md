@@ -6,6 +6,12 @@ El paquete incluye el proyecto y las bibliotecas de Rust. Consulta las [pruebas 
 
 ## Novedades de la beta 4
 
+En la rama de desarrollo, cada uno de los once diseños tiene su propio dial. Toca el contador para ver cuánto queda de canción. Mientras arrastras la aguja verás el tiempo de destino y, al soltarla, la canción saltará a ese punto. Si aún no hay datos para dibujar la onda, puedes seguir usando la escala de tiempo.
+
+En **Radio FM**, las emisoras favoritas y recientes forman un dial de canales ordenados por nombre. Arrastra para consultar una emisora y suelta para escucharla. El orden se mantiene aunque cambie la última emisora escuchada.
+
+En **Mi DJ → Voz**, ElevenLabs admite un identificador de voz personalizado, cuatro modelos y tres modos de interpretación. Para conservar los ajustes del proveedor, selecciona **Mi voz en ElevenLabs** y deja el ritmo en 1× si el modelo permite cambiarlo. Las pruebas de voz desde la aplicación consumen créditos.
+
 La pestaña **En el aire** coloca la portada delante de las carátulas anterior y siguiente en el diseño Ondia. La fila bajo la portada muestra la posición y el álbum. Toca el logotipo para cambiar el diseño, usa AirPlay para elegir la salida y pulsa los tres puntos junto al título para abrir el temporizador y las opciones de la canción.
 
 Debajo de los mandos están **Letra**, **Mezcla** y **Sonido**. Cuando Ondia ha medido el tempo, el botón de mezcla muestra los BPM. Si hay espacio, verás **A continuación**. Mientras habla el DJ puedes silenciar su intervención desde ese mismo sitio. En pantallas pequeñas el botón para silenciarlo aparece en la cabecera.

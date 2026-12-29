@@ -4,9 +4,13 @@ Ondia convierte tu colección de música en una emisora de radio. Elige un disco
 
 ## En desarrollo
 
-Android 2.4.5, Mac 2.5.1, Windows 2.4.1 e iOS 2.5 beta 3 muestran la traducción debajo de cada verso, en letra más pequeña y entre paréntesis. El idioma se toma de las preferencias de la aplicación o del dispositivo. Puedes ocultarla y volver a mostrarla sin repetir la petición mientras sigas en la misma letra.
+**Android 2.4.6, Mac 2.5.2, Windows 2.4.2 e iOS 2.5.0 beta 4** incorporan un dial adaptado a cada diseño. En el móvil está al alcance del pulgar. En el escritorio puedes seguir usándolo mientras exploras la biblioteca.
 
-Android, Mac e iOS muestran las portadas contiguas de la cola en el diseño de serie. Surco para iOS usa el motor de scratch de Android. Mac incorpora la recuperación del historial y puede [sincronizar escuchas con iPhone y iPad](docs/copias.md) mediante una carpeta cifrada opcional.
+- **Música.** Pulsa el contador para alternar entre el tiempo transcurrido y el que queda. Arrastra la aguja para ver a qué instante vas a saltar y suelta para ir allí. Si la forma de onda aún no está disponible, la escala sigue funcionando cuando se conoce la duración.
+- **Radio.** El dial reúne tus emisoras de Internet. Los números corresponden a canales de tu lista. Puedes recorrerlos antes de soltar la aguja para cambiar de emisión.
+- **Letras.** La traducción aparece debajo de cada verso, en letra más pequeña y entre paréntesis. El idioma se toma de las preferencias de la aplicación o del dispositivo. Puedes ocultarla y volver a mostrarla sin repetir la petición mientras sigas en la misma letra.
+
+El diseño de serie muestra las portadas contiguas de la cola. Surco para iOS usa el motor de scratch de Android. Mac incorpora la recuperación del historial y puede [sincronizar escuchas con iPhone y iPad](docs/copias.md) mediante una carpeta cifrada opcional.
 
 ## Descargas publicadas
 
