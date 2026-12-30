@@ -17,7 +17,7 @@ function modelCard(engine){
 function modelsPanel(){
  return modelCard('kokoro')+modelCard('piper')+`<div class="samples"><small>Prueba Kokoro sin instalarlo</small><span class="actions">${['alex','dora','santa'].map((v,i)=>chip('sample','play',['Álex','Dora','Santa'][i],'',v)).join('')}</span></div>`
 }
-const warning=()=>o().engine==='remote'||['magnific','openai'].includes(o().engine)||o().writer;
+const warning=()=>o().engine==='remote'||['gemini','google','grok','magnific','openai'].includes(o().engine)||o().writer;
 function rateBox(){
  const e=o().engine;
  let text=option('Motor de voz',select('engine',engines,'Motor de voz'));
@@ -26,11 +26,12 @@ function rateBox(){
  text+=option('Voz',`<select id="voice" aria-label="Voz" data-opt="voice"><option>Cargando…</option></select>`);
  if(e==='magnific')text+=field('voice','ID de ElevenLabs','Opcional para otra voz',160)+pref('magModel','Modelo',{v4:'Eleven v4',v3:'Eleven v3',turbo:'Turbo v2.5'})+scale('magStability','Estabilidad',0,100,1)+(o().magModel==='turbo'?scale('magSpeed','Velocidad',70,120,1,undefined,'%'):'');
  if(e==='openai')text+=pref('voiceModel','Modelo',{mini:'Realtime Mini',full:'Realtime'})+pref('dialect','Acento',{ 'es-ES':'Castellano de España',sur:'Sur de España',canarias:'Canarias',libre:'Libre'})+pref('expression','Interpretación',{natural:'Natural',soft:'Íntima',bold:'Enérgica'});
- if(!['magnific','remote'].includes(e))text+=scale('rate','Velocidad de voz',.85,1.15,.05,undefined,'×');
+ if(!['magnific','remote','google','gemini'].includes(e))text+=scale('rate','Velocidad de voz',.85,1.15,.05,undefined,'×');
  if(models[e]&&!models[e].installed)text+=`<p>Descarga el modelo para escuchar las intervenciones completas. Requiere macOS 14 o posterior.</p>`+modelCard(e);
  if(e==='system')text+='<p>Ondia prioriza las voces españolas del Mac. Puedes instalar más voces en Accesibilidad, en los ajustes de macOS.</p>';
  if(e==='remote'&&!cfg.remote.ai)text+=option('Conecta un servidor de Ondia con voz',chip('nav','server','Fuentes','','sources'));
- if(['magnific','openai'].includes(e))text+=keyLine(e);
+ if(['magnific','openai','gemini','grok'].includes(e))text+=keyLine(e);
+ if(['google','gemini','grok','openai'].includes(e))text+=Accounts.link(e);
  text+=`<div class="row trial">${chip('preview','play','Probar voz','subtle') }<small>Voz sintética${warning()?' · La prueba y la preparación anticipada pueden consumir créditos.':''}</small></div>`;
  return text
 }
@@ -46,7 +47,7 @@ async function voiceList(){
   if(el.selectedIndex<0)el.add(new Option(o().voice||'Automática',o().voice,true,true))
  }catch(e){if(el.isConnected){el.innerHTML='<option value="">Automática · España</option>';el.title=e.message;if(engine!=='system')toast(e.message)}}
 }
-const providerNames={openai:'OpenAI',gemini:'Gemini',magnific:'Magnific',eleven:'ElevenLabs'};
+const providerNames={openai:'OpenAI',gemini:'Gemini',google:'Gemini · Google Cloud',chatgpt:'ChatGPT',grok:'Grok',magnific:'Magnific',eleven:'ElevenLabs'};
 function keyLine(k){
  return option(providerNames[k],`<div class="actions">${chip('key','key-round',cfg[k]?'Cambiar':'Guardar clave','',k)}${cfg[k]?btn('deleteKey','trash-2','Borrar clave','',k):''}</div>`,cfg[k]?'Guardada en este Mac':'Sin configurar')
 }
@@ -88,16 +89,17 @@ function mixCard(){
 function writerBox(){
  const a=o(),current=a.writerProvider;
  if(a.engine==='remote')return '<p>El servidor de Ondia prepara el guion y la voz. Elige otro motor de voz para configurar el guion por separado.</p>';
- const remote=current==='gemini'||current==='openai';
- const hint=remote?providerNames[current]+' recibe los datos de las canciones cercanas, tus preferencias y el historial reciente del DJ. Su API puede generar cargos.':
+ const remote=['openai','gemini','google','chatgpt','grok'].includes(current);
+ const hint=remote?providerNames[current]+' recibe los datos de las canciones cercanas, tus preferencias y el historial reciente del DJ. '+(current==='chatgpt'?'Consume el cupo de tu plan.':'Su API puede generar cargos.'):
    'El DJ escribe en el Mac. Solo el texto final se envía al motor de voz elegido.';
- return pref('writerProvider','Quién escribe',{local:'DJ local',openai:'OpenAI',gemini:'Gemini Flash'},hint)+
-   (remote?keyLine(current)+(cfg[current]?'':'<p class="writerMissing">Hasta que guardes la clave se usará el guion local.</p>'):'')+
+ return pref('writerProvider','Quién escribe',{local:'DJ local',chatgpt:'ChatGPT · plan',google:'Gemini · Google Cloud',gemini:'Gemini · API',grok:'Grok · API',openai:'OpenAI · API'},hint)+
+   (remote?Accounts.link(current)+(cfg[current]?'':'<p class="writerMissing">Hasta que conectes el servicio se usará el guion local.</p>'):'')+
+   Accounts.variety()+
    (current==='openai'?option('Historias con fuentes',switcher('research',a.research,'Historias con fuentes'),'Permite a OpenAI buscar datos en la web al preparar alguna intervención.'):'');
 }
 // Secciones independientes. Los controles que leen el catálogo de voces solo
 // se montan al abrir «Voz», nunca al buscar un ajuste o editar la emisora.
-const djSections={air:'Intervenciones',soul:'Personalidad',voice:'Voz',station:'Emisora'};
+const djSections={air:'Intervenciones',soul:'Personalidad',voice:'Voz',accounts:'Cuentas y uso',station:'Emisora'};
 function djPage(){
  const a=o(),part=Object.hasOwn(djSections,key)?key:'air';
  const tabs=Object.entries(djSections).map(([id,title])=>
@@ -111,6 +113,8 @@ function djPage(){
     card('Cuándo interviene',time+pref('length','Duración',{auto:'Natural',short:'Breve',long:'Extendida'})+
      pref('bias','Qué te cuenta',{auto:'Que decida el DJ',stories:'Historias',jokes:'Humor',music:'Detalles de la música'}),'radio')+mixCard()+
      jumpRow('beat','audio-waveform','Mezcla al ritmo','Transiciones musicales entre canciones');
+ }else if(part==='accounts'){
+   body=Accounts.panel();
  }else if(part==='soul'){
    body=SoulPanel.panel()+card('Guion del DJ',writerBox(),'text-quote');
  }else if(part==='voice'){
@@ -128,6 +132,7 @@ function djPage(){
     <nav class="sectionNav" aria-label="Secciones del DJ">${tabs}</nav>
     <div class="deskBody">${body}</div>
    </div></div>`;
+ if(part==='accounts')Accounts.sync();
  studioStatus();voiceList();SoulPanel.sync();StudioPanel.updateTrial();ElevenPanel.sync();
 }
 function downloadsCard(){
@@ -242,13 +247,14 @@ const settingGroups=[
   ]],
   ['Mi DJ',[
     ['air','radio','Intervenciones del DJ','Frecuencia, volumen de voz e intros','hablar modo automático manual aleatoria aleatorio duración cantidad historias humor qué cuenta micrófono tandas presentación canciones voz nivel dj'],
-    ['soul','text-quote','Personalidad y guion','Tono, pautas y quién escribe','soul.md guionista escritor escritura local openai gemini historias fuentes modelo textos personalidad dj'],
+    ['soul','text-quote','Personalidad y guion','Tono, pautas y quién escribe','soul.md guionista escritor escritura local openai gemini grok chatgpt variedad ahorro historias fuentes modelo textos personalidad dj'],
     ['voice','mic','Voz del DJ','Motor, perfiles y prueba de voz','probar voz voces audio estudio voxcpm2 elevenlabs openai magnific sistema tts kokoro piper voicestudio omnivoice local acento español estilo velocidad dj crear subir importar'],
     ['station','radio-tower','Mi emisora','Nombre, dedicatoria y fondo musical','oyente volumen llamarme presentación acompañamiento dj']
   ]],
   ['Aplicación',[
     ['look','palette','Personalizar','Diseño, tema y colores','scratch vinilo giro rpm apariencia interfaz original surco cinta pulso prisma cyberpunk ciberpunk brisa ghibli pixel 8 bits 8bits linde tolkien winamp clásico retro skins transición visual carátula barra menú claro oscuro sistema modo nocturno disco formas cuadrada menús'],
-    ['keys','key-round','Claves de API','OpenAI, Gemini, ElevenLabs y Magnific','claves api key contraseña conexión credenciales token llavero'],
+    ['accounts','key-round','Cuentas y uso','Guion, voz y límites diarios','cuota uso sesión chatgpt google gemini grok consumo tope diario'],
+    ['keys','key-round','Claves de API','ChatGPT, OpenAI, Gemini, Grok, ElevenLabs y Magnific','claves api key contraseña conexión credenciales token llavero'],
     ['backup','hard-drive-download','Copia de seguridad','Exportar o importar un archivo cifrado','guardar restaurar recuperar listas favoritos fuentes claves API contraseña trasladar migrar android mac ondia'],
     ['models','download','Voces sin conexión','Modelos descargables de Piper y Kokoro','instalar descargar voces importar paquetes offline local'],
     ['about','info','Acerca de Ondia','Versión y créditos','app licencias mac información']
@@ -265,6 +271,7 @@ function settingsRows(){
    beat:a.beatMix?`Ajustar el tempo hasta un ${a.mixLimit} %`:'Transiciones, BPM y fundido',
    connection:a.streamCache?'Precargar '+a.streamCache+' canciones':'Sin precarga',
    look:Scenes.name(a.skinId)+' · '+({light:'Claro',dark:'Oscuro'}[a.theme]||'Según el sistema'),
+   accounts:providerNames[a.writerProvider]||'Guion local',
    voice:engines[a.engine],
    station:a.station||'Nombre, dedicatoria y música',
    air:!a.enabled?'Solo a petición':a.mode==='random'?`Entre ${a.min} y ${a.max} canciones`:a.mode==='fixed'?(a.interval===1?'Cada canción':`Cada ${a.interval} canciones`):'Frecuencia automática'
@@ -314,7 +321,7 @@ function settingsPage(){
    lyrics:()=>'<section id="lyricSettings" class="card"></section>',
    analysis:()=>card('',option('Analizar el ritmo',switcher('autoAnalyse',o().autoAnalyse,'Analizar el ritmo'),
     'El análisis local sigue activo mientras uses el nivelador o las intros. El audio permanece en tu Mac.')+'<div id="analysis"></div>'),
-   keys:()=>card('',keyLine('openai')+keyLine('gemini')+keyLine('eleven')+keyLine('magnific')+
+   keys:()=>card('',Accounts.link('chatgpt')+keyLine('openai')+keyLine('gemini')+keyLine('grok')+keyLine('eleven')+keyLine('magnific')+
     '<p>Las claves se cifran con el llavero del Mac. Borrarlas de Ondia conserva la cuenta del proveedor.</p>'),
    backup:()=>card('Guardar tu emisora',
     '<p>La copia incluye ajustes, personalidad del DJ, favoritos, listas, cola, posición, fuentes, claves de API y referencias de la biblioteca.</p>'+

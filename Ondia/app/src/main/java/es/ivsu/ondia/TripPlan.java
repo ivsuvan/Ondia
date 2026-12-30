@@ -190,6 +190,8 @@ final class TripPlan {
         boolean paid=false;
         String engine;
         switch(id){
+            case "grok":engine="Grok";paid=true;break;
+            case "gemini":engine="Gemini";paid=true;break;
             case "eleven":engine="ElevenLabs";paid=true;break;
             case "direct":case "openai":engine="OpenAI";paid=true;break;
             case "magnific":engine="Magnific";paid=true;break;
@@ -205,7 +207,7 @@ final class TripPlan {
         put(a,"overlapMs",overlapMs);
         long clipBytes=(paid?384L:896L)*1024L;
         put(a,"size",estimate+expected*clipBytes);put(a,"clipBytes",clipBytes);put(a,"free",free);
-        put(a,"paid",dj&&paid);put(a,"engine",engine);put(a,"token",token);
+        put(a,"paid",dj&&(paid||!TripSuggestion.provider(settings).isEmpty()));put(a,"engine",engine);put(a,"token",token);
         frequency(a);
         if(dj){
             JSONArray playlist=new JSONArray();

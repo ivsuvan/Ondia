@@ -92,6 +92,7 @@ public sealed class Catalog {
     public string Voice { get; set; }="";
     public string VoiceProvider { get; set; }="Windows";
     public double VoiceVolume { get; set; }=1;
+    [JsonPropertyName("options")] public DjSettings Ai { get; set; }=new();
     public string Writer { get; set; }="gpt-4.1-mini";
     public string Endpoint { get; set; }="https://api.openai.com/v1/chat/completions";
     public string WriterSecret { get; set; }="";

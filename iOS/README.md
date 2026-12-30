@@ -4,6 +4,31 @@
 
 El paquete incluye el proyecto y las bibliotecas de Rust. Consulta las [pruebas y notas para TestFlight](TestFlight.md) antes de firmar y enviar esta compilación desde el Mac.
 
+## Cuentas del DJ en desarrollo
+
+Abre **Mi DJ → Cuentas y consumo**. Conecta un servicio o guarda su clave. **Comprobar acceso al catálogo** consulta los modelos sin generar ni texto ni audio. Elige un guionista y una voz por separado. En **Mi DJ → Voz** puedes buscar la voz por nombre. Activa **Usar los servicios elegidos** y pulsa **Guardar**. La prueba de voz sí genera audio y puede consumir cuota.
+
+| Acceso | Guion, listas y traducción | Voz |
+| --- | --- | --- |
+| [ChatGPT](https://developers.openai.com/siwc/token-sharing-open-source/sign-in) | Con tu plan si la cuenta y el espacio son aptos. Puedes elegir un modelo al consultar el catálogo. | Usa Apple u otro proveedor |
+| [Gemini](https://aistudio.google.com/apikey) | Gemini 3.8 Flash con clave de AI Studio o acceso autorizado a Google Cloud | 30 voces de Gemini 3.8 Flash TTS |
+| [Grok](https://console.x.ai/) | Grok 4.7 con clave de xAI | 28 voces en español de España |
+| [OpenAI API](https://platform.openai.com/api-keys) | Modelo de texto configurable | 10 voces de Realtime 2.1 Mini |
+
+Gemini, Grok y OpenAI API aplican la cuota del proyecto del desarrollador o de la clave. Los planes personales de las aplicaciones de chat tienen condiciones de uso propias. ChatGPT usa el navegador del sistema y la autorización para proyectos de código abierto. Puedes añadir varias cuentas, elegir la activa, renovar el permiso o cerrar sesión. Una denegación nunca cambia el servicio al de una clave de pago. Si falla una presentación durante la emisión, Ondia conserva la voz de respaldo de Apple.
+
+**Cuentas y consumo** muestra las solicitudes de texto y voz, errores y tokens comunicados por el proveedor. Cada acceso permite poner un tope diario de solicitudes de generación en este dispositivo. Incluye la preparación de viajes, las traducciones y las pruebas de voz. Se reinicia a medianoche. Para consultar el saldo global y los límites reales, abre el enlace del proveedor. Si se alcanza un límite, Ondia espera el plazo de reintento comunicado. Cuando falta ese dato, comprueba el panel y reanuda manualmente.
+
+En **Mi DJ → Guion → Variedad de guiones**, **Automática** usa **Ahorro** al quedar un máximo de dos solicitudes o un 20 % del cupo, y **Máxima variedad** por encima del 60 %. Entre esos extremos y cuando se desconoce el margen elige **Equilibrada**. Compara el tope diario local y los datos de solicitudes del proveedor de los últimos 60 segundos. Ahorro permite reutilizar un guion hasta cinco veces. Equilibrada permite una vez, tras cuatro intervenciones distintas del guion elegido. Máxima variedad solicita siempre texto nuevo. El historial local evita repetir la frase anterior e influye en el estilo de las presentaciones de dispositivo. El texto se guarda en memoria solo para el mismo contexto musical y perfil. La locución se genera por separado y puede tener coste aunque el texto se reutilice.
+
+Las claves de API se guardan en el llavero y entran en la copia cifrada de Ondia. Las sesiones OAuth se guardan aparte en el llavero de este dispositivo y quedan fuera de la copia. Al restaurar una copia, vuelve a autorizar el uso de servicios externos.
+
+### Configuración opcional de acceso a Google
+
+Por defecto se puede usar la clave de AI Studio. Para añadir el botón de Google, configura en Xcode las variables de compilación `ONDIA_GOOGLE_CLIENT_ID` y `ONDIA_GOOGLE_PROJECT` con un cliente OAuth de iOS registrado para el identificador de esta app y el ID del proyecto que contabilizará el uso. Habilita la [API de Gemini](https://ai.google.dev/gemini-api/docs/oauth) y configura el consentimiento para el permiso de Google Cloud `cloud-platform`. La cuenta necesita permiso para consumir servicios en ese proyecto. El retorno usa el esquema del ID de cliente invertido y la ruta `/oauth2redirect`. Los ajustes son identificadores públicos. Nunca incrustes secretos de cliente ni claves en el paquete.
+
+Las pruebas de **AIAccountsTests** usan datos locales y respuestas simuladas. El inicio de sesión completo, el llavero y el audio del proveedor quedan pendientes de una prueba en un iPhone con cuentas autorizadas.
+
 ## Novedades de la beta 4
 
 En la rama de desarrollo, cada uno de los once diseños tiene su propio dial. Toca el contador para ver cuánto queda de canción. Mientras arrastras la aguja verás el tiempo de destino y, al soltarla, la canción saltará a ese punto. Si aún no hay datos para dibujar la onda, puedes seguir usando la escala de tiempo.
@@ -150,7 +175,7 @@ El esquema **Ondia CarPlay** compila el navegador del coche y la pantalla de rep
 
 - Archivos y carpetas, portadas y letras locales, búsqueda, favoritos, listas, cola editable y reproducción aleatoria por estilos o tempo.
 - Subsonic, Nextcloud Music y servidor Ondia por HTTPS. Subsonic clásico permite iniciar la pista antes de completar la descarga. Las conexiones que requieren cabeceras privadas o POST esperan a tener un fichero local. Se pueden precargar canciones y vaciar la caché. Los ajustes permiten configurar un servidor principal. Si la copia incluye ambos tipos de servidor, se conservan también las referencias y credenciales del servidor secundario.
-- DJ de dispositivo con presentaciones, datos documentados y voces de Apple. El campo libre de personalidad requiere un guionista de IA. Guion con OpenAI o una API compatible y voz independiente con OpenAI, ElevenLabs, Magnific o VoiceStudio por HTTPS. Las llamadas son opcionales, usan las claves del usuario y pueden generar cargos. No se han probado con cuentas reales.
+- DJ de dispositivo con presentaciones, datos documentados y voces de Apple. El campo libre de personalidad requiere un guionista de IA. Además de las cuentas anteriores, se conserva el guion con una API compatible y la voz independiente con ElevenLabs, Magnific o VoiceStudio por HTTPS. Las llamadas son opcionales y pueden generar cargos. No se han probado con cuentas reales.
 - Fundidos, pulso, compás estimado, detector de voz al principio y al final, ganancia, ecualizador, temporizador, controles en pantalla bloqueada, reproducción en segundo plano y AirPlay. La planificación del DJ depende de estimaciones y de los tiempos de generación. La primera intervención en la nube puede retrasar la entrada.
 - La pantalla bloqueada y la isla dinámica usan los controles multimedia del sistema. Esta beta prescinde de una Live Activity independiente.
 - Quedan fuera de esta beta Google Cast, la descarga de modelos de voz pesados, el entrenamiento local de perfiles y el control de otros reproductores mediante el DJ universal de Android. No se importa música de servicios con DRM.

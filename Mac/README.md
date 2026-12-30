@@ -1,8 +1,18 @@
-# Ondia para Mac · 2.5.2
+# Ondia para Mac · 2.5.3
 
 Puedes escuchar música guardada en el Mac, un catálogo Subsonic y un servidor de Ondia desde la misma ventana.
 
 Si ya usabas una versión anterior, cierra Ondia con **⌘ Q** y sustituye la aplicación en **Aplicaciones**. El identificador se mantiene. Tus perfiles y el modelo VoxCPM2 de la versión 1.3 siguen disponibles. No hace falta volver a importar el audio ni instalar el modelo.
+
+## Guionista, voz y consumo
+
+En **Mi DJ → Cuentas y uso**, elige una conexión. Para escribir con tu plan de ChatGPT, pulsa **Continuar con ChatGPT** y autoriza a Ondia en el navegador. Consulta los modelos y activa el guion. Puedes combinarlo con una voz del Mac, de ElevenLabs o de otro proveedor. ChatGPT y la API de OpenAI tienen accesos independientes.
+
+Gemini y Grok permiten escribir y hablar. Para Gemini puedes guardar una clave de AI Studio o conectar Google con tu proyecto y un cliente OAuth de escritorio. Para Grok guarda una clave de la consola de xAI. En **Voz** se elige el locutor. Tienes 30 voces de Gemini y 28 de Grok. La síntesis externa y la preparación anticipada pueden consumir saldo.
+
+La tabla separa hoy y los últimos siete días. El tope diario es local, por conexión y compartido por los guiones y la voz de ese servicio. Para consultar el gasto total usa el enlace al proveedor. Los datos de acceso se protegen mediante el llavero y las sesiones de navegador quedan fuera de las copias.
+
+En **Personalidad → Variedad de guiones**, Ahorro permite recuperar una presentación compatible tras oír otra. Equilibrada espera diez intervenciones. Máxima variedad solicita un texto nuevo y revisa hasta 32 intervenciones. Automática elige según el margen de solicitudes conocido o usa Equilibrada. La memoria de guiones se vacía al cerrar la aplicación o cambiar el acceso. Consulta la [guía de conexiones](../docs/cuentas.md).
 
 ## Dial de reproducción
 
@@ -12,7 +22,7 @@ La forma de onda refleja la energía del audio. Para pistas locales de hasta 12 
 
 ## Letras bilingües
 
-Abre una letra y pulsa **Traducir**. Ondia elige el idioma preferido en el Mac, incluida la variante regional. Antes de enviar el texto a OpenAI o Gemini, muestra el idioma y pide confirmación. La consulta puede tener coste.
+Abre una letra y pulsa **Traducir**. Ondia elige el idioma preferido en el Mac, incluida la variante regional. Antes de enviar el texto al guionista seleccionado, muestra el idioma y pide confirmación. La consulta puede tener coste.
 
 La traducción aparece debajo de cada verso, en letra más pequeña y entre paréntesis. Las marcas de tiempo y el resaltado de palabras corresponden al original. Pulsar sobre la traducción salta al principio del verso si tiene marca de tiempo. **Ocultar** y **Mostrar** permiten cambiar la vista sin repetir la petición mientras la letra siga abierta. Las líneas sin texto o que coincidan en ambos idiomas se muestran una sola vez. La letra guardada permanece intacta.
 
@@ -43,7 +53,7 @@ En la edición **Original**, la portada izquierda corresponde al tema anterior d
 
 ## Primera escucha
 
-1. Descomprime **Ondia-Mac-2.5.2-arm64.zip** en Finder y arrastra **Ondia.app** a **Aplicaciones**. Esta versión es para Mac con chip de Apple y macOS 13 o posterior. Los modelos locales descargables Piper y Kokoro requieren macOS 14 o posterior.
+1. Descomprime **Ondia-Mac-2.5.3-arm64.zip** en Finder y arrastra **Ondia.app** a **Aplicaciones**. Esta versión es para Mac con chip de Apple y macOS 13 o posterior. Los modelos locales descargables Piper y Kokoro requieren macOS 14 o posterior.
 2. Abre Ondia. Lleva firma ad hoc y carece de certificado Developer ID y de notarización de Apple. Si macOS avisa de que desconoce al desarrollador, consulta la [guía de Apple](https://support.apple.com/es-es/guide/mac-help/-mh40616/mac). Solo si confías en la descarga, después de intentar abrirla una vez, usa **Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente**. Si macOS indica que el archivo está dañado o que contiene software malicioso, detente.
 3. Pulsa **Reproducir** para escuchar las tres pistas de demostración. En **Mi DJ** puedes cambiar la voz, escuchar una muestra o pedirle que hable. El ajuste inicial utiliza una voz española instalada en el Mac. Si no tienes una, instálala en Accesibilidad o elige otro motor.
 4. Arrastra una carpeta de música a la ventana o elige **Fuentes → Añadir carpeta**. Las muestras se retiran de la vista al incorporar tu música y vuelven si vacías el catálogo. Para trasladar la configuración desde Android usa una copia de seguridad.
@@ -60,7 +70,7 @@ Se trasladan la configuración del DJ y las referencias musicales. Entre dos Mac
 
 - **En el aire** (⌘1) reúne la portada y los controles de la emisora. Al pie de **Cola** puedes activar la mezcla o consultar el tempo.
 - **Biblioteca** (⌘2) conserva los filtros y las listas. El lateral incluye accesos a Favoritas, Letras y Fuentes.
-- **Mi DJ** (⌘3) agrupa **Intervenciones**, **Personalidad**, **Voz** y **Emisora**. El guionista se elige en Personalidad. Puedes cambiar de voz por separado.
+- **Mi DJ** (⌘3) agrupa **Intervenciones**, **Personalidad**, **Voz**, **Cuentas y uso** y **Emisora**. El guionista se elige en Personalidad. Puedes cambiar de voz por separado.
 - **Ajustes** (⌘,) tiene buscador y accesos a cada apartado. Prueba «BPM», «ecualizador», «VoxCPM2» o «soul.md».
 
 ## Medir el pulso de una canción
@@ -147,12 +157,12 @@ El DJ local usa las pistas que aparecen bajo el campo para elegir entre sus guio
 
 Para descartar una coletilla concreta, escribe por ejemplo **Evita «menudo temazo» y «sube el volumen»**. Verás cuántas expresiones ha detectado el DJ. Ondia revisa el guion, las frases recientes y las locuciones que se preparan a la vez. Compara el principio, el final y fragmentos del texto, dejando al margen los nombres de canciones, discos y artistas. Si un guion externo repite una frase o incumple una exclusión, puede usar el guion local con la misma voz. Con un servidor que entregue texto y audio juntos puede ser necesario usar la voz del Mac. Si la locución preparada ya no encaja al llegar su turno, continúa la música.
 
-Con **OpenAI**, **Gemini** o un **Servidor de Ondia** actualizado, el guionista recibe el texto de la personalidad para interpretar tus matices. Evita escribir datos personales o claves. La app omite el campo en las búsquedas de historias con fuentes y en las pruebas de voz. Cuando usas un servicio solo para la voz, recibe el guion final sin el campo de personalidad.
+Con **ChatGPT**, **OpenAI**, **Grok**, **Gemini** o un **Servidor de Ondia** actualizado, el guionista recibe el texto de la personalidad para interpretar tus matices. Evita escribir datos personales o claves. La app omite el campo en las búsquedas de historias con fuentes y en las pruebas de voz. Cuando usas un servicio solo para la voz, recibe el guion final sin el campo de personalidad.
 
 ## Guion y voz por separado
 
-1. En **Ajustes → Claves de API** guarda tu clave de ElevenLabs. Si quieres que escriba OpenAI o Gemini, guarda también su propia clave. Cada servicio conserva la suya y puedes borrarlas por separado.
-2. En **Mi DJ → Personalidad → Guion del DJ → Quién escribe** elige **DJ local**, **OpenAI** o **Gemini Flash**. Con OpenAI puedes activar las historias con fuentes. Si el guionista externo falla, Ondia avisa y utiliza el texto local.
+1. En **Ajustes → Claves de API** guarda tu clave de ElevenLabs. Para escribir en línea, conecta también tu guionista en **Mi DJ → Cuentas y uso**. Cada servicio conserva la suya y puedes borrarlas por separado.
+2. En **Mi DJ → Personalidad → Guion del DJ → Quién escribe** elige **DJ local** o tu servicio de guion. Con OpenAI puedes activar las historias con fuentes. Si el guionista externo falla, Ondia avisa y utiliza el texto local.
 3. En **Mi DJ → Voz → Motor de voz** elige **ElevenLabs · Directo**. Busca tu voz en **Voces de mi cuenta** o abre **Usar un ID de voz**. Para consultar el catálogo necesitas acceso de lectura a las voces. Para sintetizar necesitas acceso a texto a voz y a la voz elegida. Cambiar la clave de ElevenLabs requiere volver a elegir una voz.
 4. Escoge **Multilingual v2**, **Eleven v3**, **Eleven v4** o **Flash v2.5**, según la disponibilidad en tu cuenta. Escribe una frase y pulsa **Probar voz**. Para escuchar una presentación de la canción, pulsa **Habla ahora**.
 5. Puedes cambiar de guionista y mantener la voz o combinar el guionista con otro motor. El **Servidor de Ondia** gestiona ambas tareas conjuntamente. **ElevenLabs · Magnific** sigue utilizando su propio catálogo y su propia clave.

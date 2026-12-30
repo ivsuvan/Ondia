@@ -1,10 +1,46 @@
-# Ondia 2.4.6
+# Ondia 2.4.7
 
 Una emisora privada con la música del móvil, la de tu servidor y un DJ en español. Esta versión se ha preparado para Android 8 o posterior. Conviene tener Android System WebView actualizado.
 
 Al abrir una letra y pulsar **Traducir**, Ondia mantiene cada verso original y muestra la traducción debajo, entre paréntesis y en un tamaño menor. El resaltado por palabras sigue el texto original. La traducción utiliza el idioma configurado para la aplicación o, si no has elegido uno, el del dispositivo. Puedes ocultarla y volver a verla mientras mantengas la letra abierta.
 
 El diseño **Original** muestra a la izquierda la carátula de la pista anterior y a la derecha la de la siguiente. Las dos siguen el orden de la cola aunque actives el modo aleatorio o muevas una canción.
+
+## Cuentas, voces y variedad en la versión 2.4.7
+
+Abre **Mi DJ → Cuentas y consumo** para vincular un proveedor, consultar su uso hoy y comprobar el acceso a su catálogo. Después, elige **Mi DJ → Guion** y **Mi DJ → Voz** por separado. Por ejemplo, puedes encargar el guion a ChatGPT y dejar la locución en Android, o elegir una voz concreta de Gemini o Grok. **Según la voz** mantiene las opciones de guion de versiones anteriores. El servidor Ondia clásico sigue gestionando ambas tareas.
+
+| Proveedor | Acceso | Guion | Voz |
+| --- | --- | --- | --- |
+| ChatGPT | [Continuar con ChatGPT](https://developers.openai.com/siwc/token-sharing-open-source/sign-in) y autorizar el uso del plan | Sí, si el plan y el espacio de trabajo lo permiten | Elige otra voz |
+| Gemini | [Clave de AI Studio](https://aistudio.google.com/apikey) o proyecto de Google Cloud compatible | Gemini 3.8 Flash | [Flash TTS](https://ai.google.dev/gemini-api/docs/speech-generation), 30 voces |
+| Grok | [Clave de la consola de xAI](https://console.x.ai/) | Grok 4.7 | [Grok Voice](https://docs.grok.com/developers/model-capabilities/audio/text-to-speech), 28 voces |
+| OpenAI API | [Clave de plataforma](https://platform.openai.com/api-keys) | Sí, con búsqueda opcional | Realtime, diez voces |
+
+El acceso a ChatGPT se abre en el navegador del sistema y vuelve a un puerto local temporal en el móvil. Regresa a Ondia para consultar el resultado. Una cuenta vinculada puede no haber autorizado el consumo del plan. Puedes volver a autorizarla o desvincularla desde su ficha. Ondia elige el primer modelo visible del catálogo devuelto para esa cuenta. Las suscripciones personales de Gemini y Grok no se aplican a sus API. Las pruebas de voz y las intervenciones preparadas pueden consumir saldo, incluso al saltar de canción.
+
+### Autorizar Google con un proyecto propio
+
+Si ya usas AI Studio puedes guardar una clave en la ficha de Gemini sin registrar una aplicación. Para usar **Continuar con Google**, el dispositivo debe ofrecer cuentas de Google mediante Android. En [Google Cloud](https://console.cloud.google.com/apis/credentials), habilita la API de Gemini, configura la pantalla de consentimiento y registra un cliente OAuth Android para el paquete `es.ivsu.ondia` y la huella SHA‑1 del certificado que firma el APK instalado. El proyecto debe autorizar al usuario y el alcance `https://www.googleapis.com/auth/cloud-platform`. Puedes consultar la huella con `apksigner verify --print-certs Ondia.apk`.
+
+En la ficha de Gemini introduce el ID del proyecto y selecciona la cuenta en el diálogo de Android. Ondia comprueba el catálogo con el encabezado `x-goog-user-project`. El autenticador de Android gestiona el token y la aplicación guarda cifrados el nombre de la cuenta y el ID del proyecto. La cuenta autorizada tiene prioridad sobre una clave de Gemini guardada. Para salir, pulsa **Desvincular de Ondia**. Puedes revisar los permisos en tu [cuenta de Google](https://myaccount.google.com/connections).
+
+### Consumo y variedad
+
+**Comprobar acceso** consulta el catálogo. La disponibilidad de cada modelo y los permisos para generar texto o audio pueden ser diferentes. El contador diario es local y cuenta intentos de guion, voz y consultas de texto, incluidas las traducciones y propuestas de viaje. Un turno con guion y voz del mismo proveedor puede contar dos veces. Las consultas de catálogo quedan fuera del contador.
+
+Puedes fijar un máximo diario por proveedor. El valor cero lo desactiva. Los contadores se reinician a medianoche en el móvil. Si la respuesta incluye cuota restante, Ondia muestra el último valor comunicado. Ante un límite, respeta la espera indicada. Si se desconoce cuándo se restablece, consulta la cuota oficial y usa **Comprobar acceso** para volver a intentarlo. Para ChatGPT consulta [Uso](https://chatgpt.com/settings/usage).
+
+En **Mi DJ → Guion → Variedad de guiones** puedes elegir entre cuatro modos.
+
+- **Automática** usa Ahorro cuando quedan dos solicitudes o menos o hasta el 20 % del margen. Por encima del 60 % aplica Máxima variedad. En la franja intermedia o sin información suficiente usa Equilibrada.
+- **Ahorro** permite recuperar una presentación anterior cuando coinciden las canciones y el contexto, evitando la última intervención.
+- **Equilibrada** exige diez intervenciones distintas de ese guion antes de recuperarlo.
+- **Máxima variedad** omite la caché y amplía la comparación con guiones recientes. Los límites de consumo siguen vigentes.
+
+La caché de guiones externos conserva hasta 64 entradas solo en memoria. Excluye las pruebas, las tandas, las despedidas y las historias con datos o búsquedas. Al recuperar un guion se prepara la voz por separado. El guionista local adapta su memoria al modo elegido. Las sesiones descargadas conservan el sonido ya grabado.
+
+La copia cifrada recoge los ajustes del DJ y las claves de API, incluida la de Grok. Las sesiones OAuth, las cuentas de Google, el historial de consumo diario y los guiones en memoria se quedan en el dispositivo.
 
 ## El dial de la versión 2.4.6
 
@@ -26,12 +62,12 @@ En **Recientes**, la cruz de una fila borra esa entrada del dispositivo. Si tamb
 - Si ya sonaba música en el móvil, se pausa mientras ves Wrapped y vuelve al cerrar la presentación. Una interrupción externa o salir de la app cancela la reanudación. Una sesión de Cast o del DJ universal mantiene el control del audio.
 - Los fragmentos usan tu biblioteca, la caché y los servidores configurados. Pueden consumir datos. En un viaje sin conexión solo se usan las pistas de esa sesión. Si falta un archivo, Ondia intenta otra canción que encaje en la historia. Si no encuentra ninguna, la tarjeta avanza en silencio.
 - En el menú de cada canción encontrarás **Etiquetas**. Usa las de tu biblioteca o crea una nueva. Las etiquetas y emisoras favoritas viajan en la copia cifrada.
-- Abre **Listas** y pide una selección al DJ. Por ejemplo, «Empieza con soul suave y acaba con rock de carretera, sin repetir artista». El modelo de guion recibe tu petición y una selección de metadatos de la biblioteca. Solo se admiten temas del catálogo. La acción **Traducir** de la letra comparte el texto con el guionista y conserva el original. Configura primero el guionista de OpenAI o Gemini. Las consultas pueden generar cargos del proveedor.
+- Abre **Listas** y pide una selección al DJ. Por ejemplo, «Empieza con soul suave y acaba con rock de carretera, sin repetir artista». El modelo de guion recibe tu petición y una selección de metadatos de la biblioteca. Solo se admiten temas del catálogo. La acción **Traducir** de la letra comparte el texto con el guionista y conserva el original. Elige antes un guionista externo en Mi DJ. Las consultas pueden generar cargos del proveedor.
 - En **Personalizar** encontrarás la rueda del iPod Classic, los nuevos diseños de Cyberpunk, Brisa, 8 bits y Linde, y el plato de Surco con una sola banda continua.
 
 ## Actualizar desde una versión anterior
 
-Instala el APK sobre la aplicación existente. La versión 2.4.6 conserva el historial de escuchas y admite la actualización desde las versiones anteriores de la serie 2.4. No necesitas importar una copia para actualizar. Si desinstalas Ondia o borras sus datos del sistema, perderás el historial local.
+Instala el APK sobre la aplicación existente. La versión 2.4.7 conserva el historial de escuchas y admite la actualización desde las versiones anteriores de la serie 2.4. No necesitas importar una copia para actualizar. Si desinstalas Ondia o borras sus datos del sistema, perderás el historial local.
 
 Las compilaciones propias solo pueden actualizar una instalación con la misma firma e identificador. El repositorio no incluye claves de firma. Una compilación de desarrollo utiliza su propio certificado. Conserva tus datos antes de cambiar de firma. Para escuchar tu música local basta el móvil. Si tienes el servidor 1.5 puedes seguir utilizándolo. El nuevo motor de voz y la sincronización se ejecutan desde Android. Para recuperar las letras de un ordenador con una versión anterior a 1.5, actualiza el servidor y pulsa **Actualizar biblioteca** en el móvil.
 
@@ -240,7 +276,7 @@ Las pautas se guardan en este dispositivo. El DJ local reconoce indicaciones en 
 1. En **Biblioteca → Sesiones sin conexión**, selecciona de **1 a 24 horas**. Puedes elegir toda la biblioteca, las favoritas o la cola actual. La cola empieza por la canción que tienes seleccionada y respeta su orden. La biblioteca y las favoritas se organizan por estilos. Si hay poca música, Ondia repetirá la selección y te avisará al revisar la descarga.
 2. Activa **Incluir al DJ** y ajusta **Cuándo interviene**. La frecuencia del viaje empieza con el valor de Mi DJ y se puede cambiar para esa sesión. El modo **Automático** usa la lógica del DJ en directo. **Fijo** permite elegir de 1 a 12 canciones entre presentaciones, contando la que se presenta. **Aleatorio** permite fijar un intervalo mínimo y uno máximo. Cambiar la frecuencia mantiene el orden de la selección.
 
-   En **Revisar descarga** puedes marcar cada canción que quieres que el DJ presente o desmarcarlas todas y empezar de cero. En el modo automático, si eliges OpenAI o Gemini como guionista con clave propia, puedes pulsar **Elegir con OpenAI** o **Elegir con Gemini**. Este paso opcional envía al proveedor de texto los títulos, los artistas y la duración de las pistas. Puede consumir créditos. La IA devuelve una propuesta que puedes revisar y editar. Si falla, se conserva la selección anterior.
+   En **Revisar descarga** puedes marcar cada canción que quieres que el DJ presente o desmarcarlas todas y empezar de cero. En el modo automático, si eliges un guionista externo con clave propia, puedes pulsar **Elegir con OpenAI** o **Elegir con Gemini**. Este paso opcional envía al proveedor de texto los títulos, los artistas y la duración de las pistas. Puede consumir créditos. La IA devuelve una propuesta que puedes revisar y editar. Si falla, se conserva la selección anterior.
 
    Comprueba el número de intervenciones y el espacio estimado. Las marcas se aplican a cada aparición de la canción, aunque se repita. Si no se ha podido copiar un tema o se alcanza la duración antes de lo previsto, se omite su presentación. Si hace falta añadir música para cubrir las horas, no se pedirán más locuciones que las que confirmaste. Los proveedores de pago pueden cobrar por los guiones y el audio al preparar la sesión. Escuchar lo guardado no hace nuevas peticiones.
 3. Pulsa **Preparar sesión**. Ondia copia los temas a una carpeta privada del móvil, mide el volumen y la entrada vocal, y guarda las carátulas y letras disponibles. Si hay una letra con tiempos, se podrá seguir al ritmo de la canción. La búsqueda externa de letras respeta tus ajustes de red. El espacio real depende del formato y de la calidad de origen. Se conserva una sola copia de cada canción dentro de la sesión.
@@ -313,7 +349,7 @@ La aplicación se conecta directamente a Nextcloud. El servidor de Ondia es opci
 ## Funciones de la 1.6
 
 - **Ajustes → Letras sin conexión** permite ver cuántas canciones tienen letra, cuántas están sincronizadas y qué queda pendiente. La descarga automática se activa al actualizar. La opción **Siempre** usa wifi y datos móviles. **Solo wifi** limita las descargas automáticas a esa red. **Nunca** detiene la búsqueda en segundo plano y mantiene las copias guardadas.
-- **Ajustes → Claves de API** permite añadir, cambiar y borrar por separado las claves de OpenAI, Gemini, ElevenLabs y Magnific. Se conservan al cerrar y actualizar la aplicación. La 1.5 solo mantenía la clave en memoria y tendrás que introducirla una vez en la nueva versión. Eliminar los datos de la app o desinstalarla borra las claves del móvil.
+- **Ajustes → Claves de API** permite añadir, cambiar y borrar por separado las claves de OpenAI, Gemini, Grok, ElevenLabs y Magnific. Se conservan al cerrar y actualizar la aplicación. La 1.5 solo mantenía la clave en memoria y tendrás que introducirla una vez en la nueva versión. Eliminar los datos de la app o desinstalarla borra las claves del móvil.
 - **Mi DJ → Voz → Magnific** utiliza tu clave de Magnific. Puedes usar los guiones del teléfono o activar **Guiones de OpenAI**.
 
 ### Probar ElevenLabs a través de Magnific

@@ -7,6 +7,45 @@ const ui=join(__dirname,'ui');
 const src=require('./sources.cjs'),speech=require('./speech.cjs');
 const {createWriter,preferredLanguage}=require('./writer.cjs');
 const writerDesk=createWriter();
+const {sessions}=require('./accounts.cjs');
+const {links,createAI,AIError,LoginError}=require('./ai.cjs');
+let accounts,ai;
+function clearPrepared(){
+ speech.clearCache();
+ writerDesk.cancel();
+ for(const job of renders.values())job.abort();
+ drafts.clear();
+}
+async function accountAction(p){
+ const id=p.id;
+ if(p.action==='link'&&Object.hasOwn(links,id))return shell.openExternal(links[id]);
+ if(p.action==='cancel'){accounts.cancel();return}
+ if(!['chatgpt','google','gemini','openai','grok'].includes(id))throw Error('Servicio desconocido.');
+ let warning='';
+ try{
+  switch(p.action){
+   case 'login':{
+    await accounts.start(id,{another:!!p.another,client:String(p.client||'').trim(),clientSecret:String(p.clientSecret||'').trim(),project:String(p.project||'').trim()});
+    clearPrepared();ai.changed(id);break;
+   }
+   case 'logout':{
+    clearPrepared();
+    if(!await accounts.logout(id,!!p.forget))warning='Sesión local cerrada. Revisa el acceso en ChatGPT, no se pudo revocar el permiso a distancia.';
+    ai.changed(id);break;
+   }
+   case 'check':await ai.check(id,ai.keys(keys));break;
+   case 'cap':ai.setCap(id,p.cap);break;
+   case 'model':ai.setModel(p.model);clearPrepared();break;
+   case 'resume':ai.resume(id);break;
+   case 'stats':break;
+   default:throw Error();
+  }
+ }catch(e){
+  if(e instanceof AIError||e instanceof LoginError)throw e;
+  throw Error('No se pudo completar la operación. Revisa la conexión y los permisos.');
+ }
+ return {config:summary().config,warning};
+}
 const studioVoice=require('./voice-studio.cjs');
 const backup=require('./backup.cjs'),backupFiles=require('./backup-files.cjs');
 let listening;
@@ -58,7 +97,7 @@ function summary(){
    subsonic:{url:s?.url||'',port:s?.port||'',mode:s?.mode||'key',user:s?.user||'',connected:!!s},
    remote:{url:r?.url||'',connected:!!r,ai:!!r?.ai},
    studio:studioVoice.summary(keys.studio),
-   roots:catalog.locations.map(p=>basename(p)),openai:!!keys.openai,magnific:!!keys.magnific,eleven:!!keys.eleven,gemini:!!keys.gemini,locked:[...unavailable]}};
+   roots:catalog.locations.map(p=>basename(p)),openai:!!keys.openai,magnific:!!keys.magnific,eleven:!!keys.eleven,gemini:!!keys.gemini,grok:!!keys.grok,chatgpt:!!accounts?.summary('chatgpt').connected,google:!!accounts?.summary('google').connected,ai:ai?.summary(),locked:[...unavailable]}};
 }
 async function encrypt(v){
   if(!(await safeStorage.isAsyncEncryptionAvailable())) throw Error('Desbloquea el llavero del Mac para guardar esta clave.');
@@ -172,7 +211,7 @@ function cleanVoice(req){
  return {options,script:String(script||'').slice(0,2000),intent,kind,length,fact,research,moment,recent,preview,track:get(track),prev:get(prev),next:get(next)};
 }
 async function voiceKeys(options) {
- const set={openai:keys.openai,magnific:keys.magnific,eleven:keys.eleven,gemini:keys.gemini,remote:keys.remote,studio:keys.studio,subsonic:keys.subsonic};
+ const set=ai.keys(keys);
  if(options.engine==='studio'&&options.studioMode!=='server')set.studio=studio.direct();
  return set;
 }
@@ -205,13 +244,16 @@ async function renderSpeech(payload){
   const req={...cleanVoice(payload),keys:await voiceKeys(payload.options),signal:ac.signal,dir:app.getPath('temp'),drafts,draftKey:id};
   ac.signal.throwIfAborted();
   const {engine,voice,rate}=req.options;
+  const mode=ai.mode(speech.writerFor(req.options)||engine,req.options.scriptVariety);
+  req.options={...req.options,scriptVariety:mode};
   let result;
   if(['piper','kokoro'].includes(engine)){
     const writer=speech.writerFor(req.options);
-    let extra={}; if(writer && keys[writer]&&!req.preview)try{extra=await speech.writeWithSource(req);req.script=extra.script}catch{ac.signal.throwIfAborted();extra.warning='Se ha utilizado el guion local.'}
+    let extra={}; if(writer && req.keys[writer]&&!req.preview)try{extra=await speech.writeWithSource(req);req.script=extra.script}catch{ac.signal.throwIfAborted();extra.warning='Se ha utilizado el guion local.'}
     result={...await models.render({engine,voice,rate,script:req.script,signal:req.signal}),...extra};
   }else result=await speech.render(req);
   ac.signal.throwIfAborted();
+  result.scriptVariety=mode;
   if(result?.sourceUrl?.startsWith('https://'))credits.add(result.sourceUrl);
   return result;
  }catch(e){drafts.delete(id);throw e}
@@ -274,7 +316,7 @@ async function transferBackup(exporting,password){
    state=applied.state;catalog=applied.catalog;vault=applied.vault;position={};playState={};
    for(const [name,value] of Object.entries(plan.added)){keys[name]=value;unavailable.delete(name)}
    for(const c of renders.values())c.abort();
-   drafts.clear();cast.close();pop?.hide();snapshot={};lastTitle='';
+   clearPrepared();cast.close();pop?.hide();snapshot={};lastTitle='';
    for(const source of ['subsonic','remote'])if(plan.added[source])src.clearStreaming(source);
    ls.close();ls=openLyrics();refresh();setTray(state.options.tray!==false);
    if(applied.window&&!win.isFullScreen()&&!win.isMaximized()){
@@ -301,7 +343,7 @@ async function control(action,p){
  switch(action){
   case 'writer':
    if(p.kind==='translateLyrics'&&p.language!==lyricsLanguage())throw Error('Ha cambiado el idioma del Mac. Vuelve a abrir Ondia para usarlo.');
-   return writerDesk.run(p,{keys,state,tracks:active(),lyrics:ls});
+   return writerDesk.run(p,{keys:ai.keys(keys),state,tracks:active(),lyrics:ls});
   case 'writerCancel':if(typeof p.request==='string')writerDesk.cancel(p.request);return;
   case 'backupExport':case 'backupImport':return transferBackup(action==='backupExport',p.password);
   case 'castSearch':return cast.search();
@@ -350,14 +392,17 @@ async function control(action,p){
   case 'voices':return speech.voices(p.engine,await voiceKeys(p),AbortSignal.timeout(20000));
   case 'render':return renderSpeech(p);
   case 'abortVoice':renders.get(p.id)?.abort();drafts.delete(p.id);break;
+  case 'account':return accountAction(p);
   case 'key':{
-    const {name}=p;if(!['openai','magnific','eleven','gemini'].includes(name))throw Error('Servicio desconocido.');
+    const {name}=p;if(!['openai','magnific','eleven','gemini','grok'].includes(name))throw Error('Servicio desconocido.');
     let value=p.value.trim();if(value&&!/^[!-~]{1,2048}$/.test(value))throw Error('Comprueba la clave.');
     savingKeys++;
     try{
       const sealed=value?await encrypt(value):'';
       const data={...vault};if(value)data[name]=sealed;else delete data[name];
-      save('keys.json',data);vault=data;keys[name]=value;unavailable.delete(name);return summary().config
+      save('keys.json',data);vault=data;keys[name]=value;unavailable.delete(name);clearPrepared();
+      if(['openai','gemini','grok'].includes(name))ai.changed(name);
+      return summary().config
     }finally{savingKeys--}
   }
   case 'music':return shell.openExternal(src.musicPage(p));
@@ -448,6 +493,11 @@ else{
   session.defaultSession.setPermissionRequestHandler((wc,p,cb)=>cb(false));
   protocol.handle('ondia',resource);
   await loadKeys();
+  accounts=sessions({read,save,seal:encrypt,unseal:async v=>JSON.parse((await safeStorage.decryptStringAsync(Buffer.from(v,'base64'))).result),
+   open:url=>shell.openExternal(url)});
+  await accounts.load();
+  ai=createAI({read,save,accounts});
+  app.on('before-quit',()=>accounts.cancel());
   if(state.options?.soul){
    try{state.options.soul=speech.validateSoul(state.options.soul,keys)}
    catch{delete state.options.soul}

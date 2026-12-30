@@ -9,7 +9,7 @@ window.player=(()=>{
     beatMix:false,mixSeconds:8,mixLimit:8,wideMix:true,djShuffle:true,skinId:'classic',platterSpeed:'33',streamCache:4,castMode:'radio',
     enabled:true,engine:'system',voice:'',writer:false,research:false,rate:1,interval:0,mode:'auto',min:2,max:5,
     studioMode:'local',studioLocalVoice:'default',studioServerVoice:'default',studioModel:'tts-1',studioRevision:0,
-    writerProvider:'local',elevenVoice:'',elevenModel:'eleven_multilingual_v2',soul:'',
+    writerProvider:'local',scriptVariety:'auto',elevenVoice:'',elevenModel:'eleven_multilingual_v2',soul:'',
     station:'Ondia',listener:'',dedication:'',style:'close',bias:'auto',length:'auto',blockSize:0,blockMode:'mix',overrides:{},
     bed:.14,backing:'auto',djGain:6,djMuted:false,talkIntro:true,levelMusic:true,dialect:'es-ES',expression:'natural',voiceModel:'mini',magModel:'v4',magStability:50,magSpeed:100};
  const p={library:[],tracks:new Map(),queue:[],original:[],index:0,blocks:[],favs:[],lists:[],stations:[],recentStations:[],tags:{},history:[],analysis:{},lyricIntro:Object.create(null),options:{...defaults},shuffle:false,repeat:1,
@@ -81,7 +81,7 @@ window.player=(()=>{
   p.options.ampBands=ampHz.map((_,i)=>clamp(Number(savedBands[i])||0,-12,12));
   p.options.ampPre=clamp(Number(p.options.ampPre)||0,-12,12);
   p.options.ampBalance=clamp(Number(p.options.ampBalance)||0,-100,100);
-  if(!['local','openai','gemini'].includes(s.options?.writerProvider))
+  if(!['local','openai','gemini','chatgpt','google','grok'].includes(s.options?.writerProvider))
    p.options.writerProvider=s.options?.writer?'openai':'local';
   p.options.writer=p.options.writerProvider!=='local';
   // En 1.0 el control lineal solo atenuaba. Mantener el silencio y las
@@ -1040,7 +1040,7 @@ window.player=(()=>{
     const at=i=>p.tracks.get(p.queue[i]),loop=p.repeat===1&&p.queue.length>1;
     const prev=at(index-1)||(loop&&(plan.slot??cursor)>0?at(p.queue.length-1):undefined);
     const next=at(index+1)||(loop?at(0):undefined);
-    return {...plan,id:key,track:at(index),prev,next,recent:p.history.filter(h=>!h.interrupted).slice(-12).map(h=>h.script),options:{...opt(),overrides:undefined},...extra}
+    return {...plan,id:key,track:at(index),prev,next,recent:p.history.filter(h=>!h.interrupted).slice(-32).map(h=>h.script),options:{...opt(),overrides:undefined},...extra}
  }
  async function render(entry,active){
    const req=args(entry.plan,entry.plan.index,entry.key);
@@ -1324,7 +1324,7 @@ window.player=(()=>{
    if(remote&&opt().djMuted){if(go)void play(automatic);return}
    if(!plan.preview){
      // Una intervención manual puede haber cambiado el historial desde la precarga.
-     const rules=DJ.scriptRules(opt().soul,p.history,[cue?p.tracks.get(plan.id):p.track]);
+     const rules=DJ.scriptRules(opt().soul,p.history,[cue?p.tracks.get(plan.id):p.track],result.scriptVariety||opt().scriptVariety);
      const text=result.script||plan.script;
      if(rules.blocked(text)||rules.echo(text)){
        if(go&&!cue)void play(automatic);

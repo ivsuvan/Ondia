@@ -277,3 +277,18 @@ html[data-journey=yes] [data-ly="song"],html[data-journey=yes] [data-ly="curator
  .tripCadence{padding:12px 0}
  .tripStats,.tripWait{min-height:66px;padding:10px 0}
 }
+
+/* Cuentas del DJ. Hereda contraste, tipografía y color de cada skin. */
+.aiRow,.aiProfile,.aiStats{display:grid;align-items:center;width:100%;text-align:left;background:var(--field);border:1px solid var(--line);border-radius:18px;margin:12px 0;padding:16px;gap:8px;overflow-wrap:anywhere}
+.aiRow,.aiStats{grid-template-columns:1fr auto}
+.aiRow small,.aiProfile small,.aiStats small,.aiMeta{display:block;color:var(--muted);font-size:13px;font-weight:500;line-height:1.45}
+.aiRow b,.aiProfile b{font-size:17px}
+.aiRow svg,.aiStats strong{color:var(--accent)}
+.aiMeta,.aiStats small,.aiStats progress,.aiStats p{grid-column:1/-1}
+.aiMeta{border-top:1px solid var(--line);padding-top:8px}
+.aiStats strong{font-size:22px;font-variant-numeric:tabular-nums}
+.aiStats progress{width:100%;accent-color:var(--accent);height:6px}
+.aiActions{display:flex;gap:8px;margin:10px 0;align-items:center}
+.aiActions .keyAct{min-width:0;padding:10px 6px;line-height:1.25;overflow-wrap:anywhere}
+.aiActions #aiLimit{width:36%;margin:0}
+#sheet p.aiPause{color:var(--danger)}

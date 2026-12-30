@@ -159,7 +159,7 @@ public final class MainActivity extends Activity implements ServiceConnection {
         checkPair(getIntent());
     }
     private void about(){
-        new AlertDialog.Builder(dialogContext()).setTitle("Ondia 2.4.6")
+        new AlertDialog.Builder(dialogContext()).setTitle("Ondia 2.4.7")
             .setMessage("Emisora personal para Android · es.ivsu.ondia\nMotor de audio · "+(OndiaEngine.available()?"Rust 2.0":"Compatibilidad")+"\n\nEl reproductor combina tu música local con servidores Subsonic y Ondia. Los guiones y las voces sintéticas pueden generarse en el móvil o con los servicios de IA que elijas.\n\nLetras de tu servidor Subsonic, LRCLIB, Unison y lyrics.ovh. Puedes gestionar las descargas en Ajustes → Letras sin conexión.\n\nVoces de Kokoro y Piper con sherpa-onnx. OmniVoice local opcional y Estudio de voces para conectar con el Mac o VoiceStudio. Tipografía DM Sans. Emisión MP3 con Jump3r (LAME, LGPL 2.1 o posterior).")
             .setPositiveButton("Cerrar",null).show();
     }
@@ -349,8 +349,8 @@ public final class MainActivity extends Activity implements ServiceConnection {
         FrameLayout panel=new FrameLayout(this);panel.setPadding(px,px/2,px,0);panel.addView(field,new FrameLayout.LayoutParams(-1,-2));
         String purpose="eleven".equals(provider)?
             "Al guardar, Ondia consultará tus voces de ElevenLabs. La clave necesita permiso de lectura de voces para verlas. La consulta no genera audio. Cuando actives una voz, ElevenLabs recibirá el texto del DJ y podrá cobrar las locuciones y pruebas.":
-            "gemini".equals(provider)?
-            "Si eliges Gemini para escribir los guiones, Google recibirá datos de las canciones cercanas, tus preferencias y las últimas locuciones. Su API puede tener coste. Elige la voz por separado.":
+            ("gemini".equals(provider)||"grok".equals(provider))?
+            "Si eliges guion, "+name+" recibirá datos de las canciones cercanas, preferencias y locuciones recientes. Si eliges voz, recibirá el texto. Las pruebas y las intervenciones pueden tener coste.":
             mag?
             "Usa la clave de Magnific para las voces de ElevenLabs. A Magnific le llegará el texto del DJ. Las pruebas y las locuciones preparadas consumen créditos.":
             "OpenAI recibirá los datos de las canciones cercanas, tus preferencias y las últimas locuciones al generar guiones. La API cobra por las peticiones y las pruebas de voz.";
@@ -588,11 +588,51 @@ public final class MainActivity extends Activity implements ServiceConnection {
         i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
         startActivityForResult(i,tree?2:1);
     }
+    private String googleProject="";
+    void connectGoogle(){
+        EditText project=new EditText(this);
+        project.setHint("ID del proyecto en Google Cloud");
+        project.setSingleLine();
+        new AlertDialog.Builder(dialogContext()).setTitle("Autorizar Gemini con Google")
+            .setMessage("Requiere Gemini API habilitada y un cliente OAuth de Android para esta firma de Ondia. Google solicitará acceso a Cloud y puede facturar al proyecto. Si no administras un proyecto, usa una clave de AI Studio.")
+            .setView(project).setNegativeButton("Cancelar",null).setPositiveButton("Elegir cuenta",(dialog,which)->{
+                googleProject=project.getText().toString().trim();
+                if(!googleProject.matches("[a-z][a-z0-9-]{4,28}[a-z0-9]")){
+                    googleError("Revisa el ID del proyecto en Google Cloud.");return;
+                }
+                try{
+                    startActivityForResult(android.accounts.AccountManager.newChooseAccountIntent(
+                            null,null,new String[]{"com.google"},null,null,null,null),70);
+                }catch(Exception e){googleError("No hay selector de cuentas de Google. Usa una clave de AI Studio.");}
+            }).show();
+    }
+    private void googleError(String message){
+        android.widget.Toast.makeText(this,message,android.widget.Toast.LENGTH_LONG).show();
+    }
+    private void authorizeGoogle(String name){
+        if(name==null||name.isEmpty()||googleProject.isEmpty())return;
+        String project=googleProject;
+        googleProject="";
+        try{
+            android.accounts.Account account=new android.accounts.Account(name,"com.google");
+            android.accounts.AccountManager.get(this).getAuthToken(account,CloudAccounts.GOOGLE_SCOPE,null,this,future->{
+                try{
+                    String token=future.getResult().getString(android.accounts.AccountManager.KEY_AUTHTOKEN);
+                    if(service!=null)service.googleLogin(name,project,token);
+                }catch(Exception ex){googleError("Google no autorizó el proyecto. Revisa el cliente OAuth o usa AI Studio.");}
+            },null);
+        }catch(Exception e){googleError("No se pudo iniciar sesión. Revisa Google Play o usa AI Studio.");}
+    }
     @Override protected void onActivityResult(int code,int result,Intent i){
         super.onActivityResult(code,result,i);
         if(backups.result(code,result,i))return;
         if(omniImport.onActivityResult(code,result,i))return;
         if(result!=RESULT_OK || i==null)return;
+        if(code==70){
+            if("com.google".equals(i.getStringExtra(android.accounts.AccountManager.KEY_ACCOUNT_TYPE)))
+                authorizeGoogle(i.getStringExtra(android.accounts.AccountManager.KEY_ACCOUNT_NAME));
+            return;
+        }
         if(code==12 || code==15){if(service!=null)service.importPack(i.getData(),code==15);return;}
         if(code==16){
             if(service!=null)service.importLyrics(lyricPickerId,i.getData());

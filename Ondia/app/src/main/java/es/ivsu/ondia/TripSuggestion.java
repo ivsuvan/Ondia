@@ -23,8 +23,23 @@ final class TripSuggestion {
     private volatile boolean cancelled;
     private volatile HttpsURLConnection current;
 
+    interface TextAccount{
+        boolean linked(String name);
+        JSONObject query(String name,String key,JSONObject request)throws Exception;
+    }
     static String provider(JSONObject settings){
         String engine=settings.optString("engine");
+        String chosen=settings.optString("djWriter","auto");
+        if(!"auto".equals(chosen)&&!"openai".equals(engine)){
+            TextAccount accounts=settings.opt("_accounts") instanceof TextAccount?(TextAccount)settings.opt("_accounts"):null;
+            switch(chosen){
+                case "openai":return settings.optString("_session").isEmpty()?"":"OpenAI";
+                case "grok":return settings.optString("_grok").isEmpty()?"":"Grok";
+                case "chatgpt":return accounts!=null&&accounts.linked("chatgpt")?"ChatGPT":"";
+                case "gemini":return !settings.optString("_gemini").isEmpty()||accounts!=null&&accounts.linked("gemini")?"Gemini":"";
+                default:return "";
+            }
+        }
         boolean eleven="eleven".equals(engine);
         String writer=eleven?settings.optString("elevenWriter"):"";
         if("gemini".equals(writer)&&!settings.optString("_gemini").isEmpty())return "Gemini";
@@ -103,11 +118,16 @@ final class TripSuggestion {
         check();
         if(p.planner.isEmpty()||!p.planner.equals(provider(settings)))throw new IOException();
         boolean google=p.planner.equals("Gemini");
-        String key=settings.optString(google?"_gemini":"_session");
+        String key=settings.optString(google?"_gemini":"Grok".equals(p.planner)?"_grok":"_session");
         String payload=request(p,google).toString();
-        for(String k:new String[]{"_gemini","_session","_eleven","_magnific","token"}){
+        for(String k:new String[]{"_grok","_gemini","_session","_eleven","_magnific","token"}){
             String value=settings.optString(k);
             if(!value.isEmpty()&&payload.contains(value))throw new IOException();
+        }
+        if(settings.opt("_accounts") instanceof TextAccount){
+            JSONObject response=((TextAccount)settings.opt("_accounts")).query(p.planner,key,new JSONObject(payload));
+            check();
+            return parse(response,google,p.preview.size());
         }
         byte[] data=payload.getBytes(StandardCharsets.UTF_8);
         HttpsURLConnection c=(HttpsURLConnection)new URL(google?GOOGLE:OPEN).openConnection();

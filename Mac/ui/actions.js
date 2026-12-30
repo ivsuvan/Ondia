@@ -1,6 +1,6 @@
 'use strict';
 function useEngine(engine){
- let voice=({openai:'marin',remote:'marin',piper:'1',kokoro:'alex',magnific:'KHCvMklQZZo0O30ERnVn'})[engine]||'';
+ let voice=({google:o().geminiVoice||'Kore',gemini:o().geminiVoice||'Kore',grok:o().grokVoice||'eve',openai:o().openaiVoice||'marin',remote:'marin',piper:'1',kokoro:'alex',magnific:'KHCvMklQZZo0O30ERnVn'})[engine]||'';
  if(engine==='studio')voice=StudioPanel.savedVoice(o().studioMode);
  if(engine==='eleven')voice=o().elevenVoice||'';
  p.update({engine,voice,writer:engine!=='remote'&&o().writerProvider!=='local'});
@@ -13,6 +13,7 @@ function applied(k,v){
  if(k==='voice'&&o().engine==='studio'){StudioPanel.choose(v);return}
  if(k==='voice'&&o().engine==='eleven'){ElevenPanel.choose(v);return}
  const a={[k]:v};
+ if(k==='voice'&&['google','gemini','openai','grok'].includes(o().engine))a[(o().engine==='google'?'gemini':o().engine)+'Voice']=v;
  if(k==='skinId'&&o().accent==='coral'&&o().skinId==='classic')a.accent='auto';
  if(k==='skinId'&&v==='classic'&&o().accent==='auto')a.accent='coral';
  if(k==='writerProvider'){a.writer=v!=='local';if(v!=='openai')a.research=false}
@@ -27,7 +28,7 @@ function applied(k,v){
  }
  if(['beatMix','mixLimit','mixSeconds','wideMix','djShuffle','streamCache'].includes(k))updateBeatUI();
  if(k==='blockMode'||k==='blockSize')preferred();
- else if(['mode','min','writer','writerProvider','magModel','theme','accent','skinId','tray','autoAnalyse','research','enabled','resume'].includes(k)){
+ else if(['mode','min','scriptVariety','writer','writerProvider','magModel','theme','accent','skinId','tray','autoAnalyse','research','enabled','resume'].includes(k)){
    if(page==='settings'||page==='dj')screenPage(true);else strip()
  }
 }

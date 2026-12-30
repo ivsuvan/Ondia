@@ -18,7 +18,7 @@ final class BackupPlan {
     static final class Failure extends IOException {
         Failure(String message){super(message);}
     }
-    private static final String[] PROVIDERS={"openai","magnific","eleven","gemini"};
+    private static final String[] PROVIDERS={"openai","magnific","eleven","gemini","grok"};
     private static final String[] PREFS={"radio","api_vault","programming","viajes","lyrics","lyrics-sync","tempo-choices","ondia.progress"};
     private static final Pattern ID=Pattern.compile("[a-zA-Z0-9][a-zA-Z0-9_-]{0,191}");
     private static final int LIMIT=100000;
@@ -196,7 +196,7 @@ final class BackupPlan {
     }
 
     // Los ajustes portátiles usan unidades y nombres distintos de los de Android.
-    private static final String STRINGS="castMode skinId platterSpeed soul studioModel studioVoice studioName elevenVoice elevenName elevenModel elevenWriter magModel magVoice magName theme accent artShape dialect voiceModel expression length persona grouping bias mode engine voice style station listener dedication eq lastOpenVoice";
+    private static final String STRINGS="scriptVariety djWriter grokVoice geminiVoice castMode skinId platterSpeed soul studioModel studioVoice studioName elevenVoice elevenName elevenModel elevenWriter magModel magVoice magName theme accent artShape dialect voiceModel expression length persona grouping bias mode engine voice style station listener dedication eq lastOpenVoice";
     private static final String FLAGS="wideMix djShuffle beatMix levelMusic swipe resumePosition keepStreams studioWriter studioDirect talkIntro universalCuesOnline magWriter autoEnergy chip enabled research djMuted castRadio ampOn";
     private static final String NUMBERS="speed mixSeconds mixLimit fadeIn jumpSeconds streamCache cacheGb djGain magStability magSpeed voicePace neuralSpeed tanda interval min max bed ampVolume ampBalance ampPre";
 
@@ -213,7 +213,7 @@ final class BackupPlan {
         }
         if(out.has("soul"))out.put("soul",Soul.clean(out.getString("soul")));
         require(out.optString("persona","complice").matches("complice|canalla|sereno|melomano"));
-        require(out.optString("engine","android").matches("android|direct|openai|magnific|eleven|studio|piper|kokoro|omni"));
+        require(out.optString("engine","android").matches("android|direct|openai|magnific|eleven|studio|piper|kokoro|omni|gemini|grok"));
         require(out.optString("skinId","classic").matches("classic|surco|pulso|prisma|cinta|cyber|brisa|pixel|linde|winamp|ipod"));
         require(out.optString("mode","smart").matches("smart|fixed|random"));
         if(out.has("castMode")){
@@ -244,6 +244,7 @@ final class BackupPlan {
         if("studio".equals(engine))o.put("studioMode","server").put("studioServerVoice",o.optString("studioVoice","default"));
         String writer="direct".equals(engine)?"openai":"eleven".equals(engine)?o.optString("elevenWriter","local"):
                 ("studio".equals(engine)&&o.optBoolean("studioWriter")||"magnific".equals(engine)&&o.optBoolean("magWriter"))?"openai":"local";
+        if(!"auto".equals(o.optString("djWriter","auto"))&&!"openai".equals(engine))writer=o.getString("djWriter");
         o.put("writerProvider",writer).put("writer",!"local".equals(writer));
         if("smart".equals(o.optString("mode","smart")))o.put("mode","auto");
         if("blend".equals(o.optString("grouping","blend")))o.put("grouping","mix");
@@ -270,7 +271,8 @@ final class BackupPlan {
         if("eleven".equals(engine)&&o.optString("elevenVoice").isEmpty())o.put("elevenVoice",o.optString("voice"));
         if("studio".equals(engine))o.put("studioVoice",o.optString("studioServerVoice","default"));
         String writer=o.optString("writerProvider","local");
-        if("eleven".equals(engine))o.put("elevenWriter",writer);
+        if("eleven".equals(engine))o.put("elevenWriter",writer.matches("gemini|openai")?writer:"local");
+        if(!o.has("djWriter")&&writer.matches("grok|chatgpt|gemini|openai"))o.put("djWriter",writer);
         if("magnific".equals(engine))o.put("magWriter","openai".equals(writer));
         if("studio".equals(engine))o.put("studioWriter","openai".equals(writer));
         if("auto".equals(o.optString("mode","auto")))o.put("mode","smart");

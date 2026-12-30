@@ -14,9 +14,9 @@ window.WriterPanel=(()=>{
  }
  function provider(){
   const cfg=o();
-  return cfg.engine!=='remote'&&['openai','gemini'].includes(cfg.writerProvider)?cfg.writerProvider:'';
+  return cfg.engine!=='remote'&&['openai','gemini','chatgpt','google','grok'].includes(cfg.writerProvider)?cfg.writerProvider:'';
  }
- const providerName=()=>({openai:'OpenAI',gemini:'Gemini'})[provider()]||'';
+ const providerName=()=>providerNames[provider()]||'';
  function cancel(){
   if(!pending)return;
   const request=pending;pending='';
@@ -67,7 +67,7 @@ window.WriterPanel=(()=>{
  function ask(prompt='',amount=15){
   const model=provider(),name=providerName();
   if(!name||!cfg[model]){
-   popup('Pedir una lista al DJ',`<p>Elige OpenAI o Gemini como guionista y guarda su clave. La voz se configura por separado.</p><div class="actions end">${chip('djSection','text-quote','Elegir guionista','','soul')}${chip('setting','key-round','Claves de API','primary','keys')}</div>`);return;
+   popup('Pedir una lista al DJ',`<p>Conecta y elige un guionista en Mi DJ → Cuentas y uso. La voz se configura por separado.</p><div class="actions end">${chip('djSection','text-quote','Elegir guionista','','soul')}${chip('setting','key-round','Claves de API','primary','keys')}</div>`);return;
   }
   popup('Pedir una lista al DJ',`<form id="writerList">
    <label>¿Qué te apetece escuchar?<textarea name="prompt" rows="3" maxlength="500" required placeholder="Rock suave para una tarde de lluvia, con temas de mi etiqueta Carretera">${esc(prompt)}</textarea></label>

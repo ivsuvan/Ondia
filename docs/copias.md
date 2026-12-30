@@ -1,5 +1,7 @@
 # Una copia de Ondia para iOS, Android y macOS
 
+Los ajustes de guion incluyen la preferencia de variedad. Las claves de API, incluida la de Grok, pueden viajar en la copia cifrada. Las autorizaciones de ChatGPT y de Google se quedan en el dispositivo. Para recuperarlas hay que volver a iniciar sesión. Consulta la [guía de conexiones](cuentas.md).
+
 **Ajustes → Copias de seguridad** permite exportar una copia protegida por contraseña e importar la de otro sistema. Las apps con estos cambios pueden leer las copias anteriores de Android y Mac. Las versiones publicadas antes de incluir iOS no conocen el identificador de esa plataforma. Actualiza la app de destino antes de importar una copia del iPhone.
 
 ## Datos que viajan

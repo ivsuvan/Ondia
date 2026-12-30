@@ -6,7 +6,7 @@ const src=require('./sources.cjs');
 const studio=require('./voice-studio.cjs');
 const {validateSoul}=require('./speech.cjs');
 
-const apis=['openai','gemini','eleven','magnific'];
+const apis=['openai','gemini','grok','eleven','magnific'];
 const services=['subsonic','remote','studio'];
 const check=(ok)=>{if(!ok)throw Error('Datos incompletos o incompatibles en la copia de Ondia.')};
 function record(v){check(v&&typeof v==='object'&&!Array.isArray(v));return v}
@@ -41,11 +41,11 @@ const choices={
   castMode:'radio dj',
   theme:'dark light system',accent:'auto coral aqua violet rose amber',shape:'round square disc',
   skinId:'classic surco pulso prisma cinta cyber brisa pixel linde winamp ipod',platterSpeed:'33 45',
-  engine:'system studio piper kokoro openai eleven magnific remote',studioMode:'local server',
-  writerProvider:'local openai gemini',mode:'auto fixed random',style:'close fun night music',
+  engine:'system studio piper kokoro openai gemini google grok eleven magnific remote',studioMode:'local server',
+  writerProvider:'local openai gemini google chatgpt grok',mode:'auto fixed random',style:'close fun night music',
   bias:'auto stories jokes music',length:'auto short long',blockMode:'mix style energy',
   backing:'auto groove rock night off',dialect:'es-ES sur canarias libre',
-  expression:'natural soft bold',voiceModel:'mini full',magModel:'v4 v3 turbo',
+  scriptVariety:'auto save balanced fresh',expression:'natural soft bold',voiceModel:'mini full',magModel:'v4 v3 turbo',
   elevenModel:'eleven_multilingual_v2 eleven_v4 eleven_v3 eleven_flash_v2_5'
 };
 const ranges={
@@ -62,7 +62,7 @@ function preferences(o,keys,remap){
     const v=o[k];
     if(Number.isFinite(v)&&v>=min&&v<=max)clean[k]=v;
   }
-  for(const k of ['voice','studioLocalVoice','studioServerVoice','studioModel','elevenVoice','station','listener','dedication']){
+  for(const k of ['voice','geminiVoice','grokVoice','openaiVoice','studioLocalVoice','studioServerVoice','studioModel','elevenVoice','station','listener','dedication']){
     if(o[k]!=null)clean[k]=string(o[k]);
   }
   if(o.soul!=null)clean.soul=validateSoul(o.soul,keys);

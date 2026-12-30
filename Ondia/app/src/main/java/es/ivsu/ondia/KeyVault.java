@@ -24,7 +24,8 @@ final class KeyVault {
     private static final String PROVIDER="AndroidKeyStore";
     private static final String CIPHER="AES/GCM/NoPadding";
     private static final String PREFIX="es.ivsu.ondia.api.v1.";
-    private static final int IV=12,TAG=16,LIMIT=8192;
+    private static final int IV=12,TAG=16;
+    private static int limit(String id){return "chatgpt".equals(id)?65536:8192;}
     private static final Object LOCK=new Object();
     private final SharedPreferences prefs;
     private final Keys keys;
@@ -72,7 +73,7 @@ final class KeyVault {
     }
 
     private static String alias(String id){
-        if(!"openai".equals(id) && !"magnific".equals(id) && !"eleven".equals(id) && !"gemini".equals(id) && !"subsonic".equals(id) && !"studio".equals(id))
+        if(!"openai".equals(id) && !"magnific".equals(id) && !"eleven".equals(id) && !"gemini".equals(id) && !"subsonic".equals(id) && !"studio".equals(id) && !"grok".equals(id) && !"chatgpt".equals(id) && !"google".equals(id))
             throw new IllegalArgumentException("Servicio desconocido.");
         return PREFIX+id;
     }
@@ -86,11 +87,11 @@ final class KeyVault {
         synchronized(LOCK){
             String saved=prefs.getString(id,null);
             if(saved==null)return "";
-            if(saved.length()>((1+IV+LIMIT+TAG+2)/3)*4)throw unavailable();
+            if(saved.length()>((1+IV+limit(id)+TAG+2)/3)*4)throw unavailable();
             byte[] box;
             try{box=Base64.getDecoder().decode(saved);}
             catch(IllegalArgumentException ex){throw unavailable();}
-            if(box.length<=1+IV+TAG || box.length>1+IV+LIMIT+TAG || box[0]!=1)throw unavailable();
+            if(box.length<=1+IV+TAG || box.length>1+IV+limit(id)+TAG || box[0]!=1)throw unavailable();
             Cipher cipher=Cipher.getInstance(CIPHER);
             cipher.init(Cipher.DECRYPT_MODE,keys.get(alias,false),new GCMParameterSpec(TAG*8,box,1,IV));
             cipher.updateAAD(alias.getBytes(StandardCharsets.UTF_8));
@@ -102,7 +103,7 @@ final class KeyVault {
 
     void write(String id,String secret) throws Exception {
         String alias=alias(id);
-        if(secret==null || secret.length()>LIMIT)throw new IllegalArgumentException("Clave no válida.");
+        if(secret==null || secret.length()>limit(id))throw new IllegalArgumentException("Clave no válida.");
         synchronized(LOCK){
             if(secret.isEmpty()){
                 // Permite olvidar una clave aunque el sobre esté dañado o falte el alias.
@@ -115,7 +116,7 @@ final class KeyVault {
             byte[] bytes=secret.getBytes(StandardCharsets.UTF_8);
             byte[] encrypted,iv;
             try{
-                if(bytes.length>LIMIT)throw new IllegalArgumentException("Clave no válida.");
+                if(bytes.length>limit(id))throw new IllegalArgumentException("Clave no válida.");
                 Cipher cipher=Cipher.getInstance(CIPHER);
                 cipher.init(Cipher.ENCRYPT_MODE,keys.get(alias,true));
                 iv=cipher.getIV();

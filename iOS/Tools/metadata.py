@@ -8,7 +8,8 @@ def scene(name, delegate):
                  UISceneDelegateClassName='$(PRODUCT_MODULE_NAME).'+delegate)]
 scenes={'UIWindowSceneSessionRoleApplication': scene('UIWindowScene','MainScene')}
 orientations=['UIInterfaceOrientation'+d for d in ['Portrait','LandscapeLeft','LandscapeRight']]
-base=dict(CFBundleName='$(PRODUCT_NAME)',CFBundleDevelopmentRegion='es', CFBundleDisplayName='Ondia',
+base=dict(OndiaGoogleClientID='$(ONDIA_GOOGLE_CLIENT_ID)',OndiaGoogleProject='$(ONDIA_GOOGLE_PROJECT)',
+          CFBundleName='$(PRODUCT_NAME)',CFBundleDevelopmentRegion='es', CFBundleDisplayName='Ondia',
           CFBundleExecutable='$(EXECUTABLE_NAME)',CFBundleIdentifier='$(PRODUCT_BUNDLE_IDENTIFIER)',
           CFBundleInfoDictionaryVersion='6.0',CFBundlePackageType='APPL',
           CFBundleShortVersionString='$(MARKETING_VERSION)',CFBundleVersion='$(CURRENT_PROJECT_VERSION)',

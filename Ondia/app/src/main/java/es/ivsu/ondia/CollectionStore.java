@@ -119,7 +119,7 @@ final class CollectionStore {
     }
     static void stripSecrets(JSONObject o){
         o.remove("token");o.remove("url");o.remove("_session");o.remove("_magnific");o.remove("_studio");o.remove("_omniRevision");
-        o.remove("_eleven");o.remove("_gemini");
+        o.remove("_eleven");o.remove("_gemini");o.remove("_grok");o.remove("_accounts");
     }
     void setOptions(JSONObject o){
         stripSecrets(o);

@@ -5,3 +5,6 @@ Native/*.lib
 Native/*.pdb
 Native/*.dll.a
 Native/*.exp
+*_wpftmp.csproj
+*.dpapi
+*.dpapi.*

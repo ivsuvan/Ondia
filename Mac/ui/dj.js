@@ -772,7 +772,7 @@
     }
     // El texto de un título no es una coletilla. Solo comparamos la parte
     // que aporta el DJ, incluidas las aperturas y cierres de cada locución.
-    function scriptRules(soul,history=[],tracks=[]){
+    function scriptRules(soul,history=[],tracks=[],variety){
         const banned=vetoes(soul),traits=soulTraits(soul);
         const names=[...new Set(tracks.filter(Boolean).flatMap(t=>[t.title,t.artist,t.album]).map(words))]
             .filter(name=>name.length>=4).sort((a,b)=>b.length-a.length);
@@ -810,7 +810,8 @@
             }
             return false;
         }
-        for(const line of history.slice(-12))patterns(line?.script||line,true);
+        const depth=({fresh:32,save:1,balanced:10})[variety]||12;
+        for(const line of history.slice(-depth))patterns(line?.script||line,true);
         return {blocked,echo:line=>patterns(line,false)};
     }
 
@@ -857,7 +858,7 @@
         const story=!profile.noStories&&storyFor(song,recent);
         const hour=new Date().getHours(),night=hour<6||hour>=22,morning=hour>=6&&hour<12;
         const proposals=[];
-        const rules=scriptRules(options.soul,history,[song,before,after]);
+        const rules=scriptRules(options.soul,history,[song,before,after],options.scriptVariety);
         function add(kind,form,raw,weight=1,source){
             if(profile.noJokes&&(['joke','callback','play'].includes(kind)||/^(?:genre-|pulse-|heavy-neck|dj-language|no-mic|door|press)/.test(form)))return;
             if(rules.blocked(raw))return;

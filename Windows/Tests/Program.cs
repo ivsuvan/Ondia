@@ -132,3 +132,4 @@ Check(repeated[SleeveOrder.Neighbor(4,2,-1,1)]=="C"&&repeated[SleeveOrder.Neighb
 (repeated[1],repeated[3])=(repeated[3],repeated[1]);
 Check(repeated[SleeveOrder.Neighbor(4,2,-1,1)]=="D"&&repeated[SleeveOrder.Neighbor(4,2,1,1)]=="C","Reordenación sin cambiar la posición actual");
 Console.WriteLine($"OK · {checks} comprobaciones de las portadas vecinas");
+await AccountTests.Run();

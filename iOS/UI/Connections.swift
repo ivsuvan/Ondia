@@ -450,7 +450,7 @@ struct BackupsView: View {
     }
 
     private func summary(_ db: Library, _ keys: Keys) -> String {
-        let n = ["openai","eleven","magnific","gemini","custom","studio"].filter { !(keys[$0] ?? "").isEmpty }.count
+        let n = ["openai","eleven","magnific","gemini","grok","custom","studio"].filter { !(keys[$0] ?? "").isEmpty }.count
         let hosts = [db.server.url, RemoteAccess.secondary(keys)?.url ?? "", db.settings.studioURL,
                      db.settings.writer == "custom" ? db.settings.endpoint : ""].compactMap { URLComponents(string:$0)?.host }
         let sources = hosts.isEmpty ? "" : "\n" + hosts.joined(separator:" · ")

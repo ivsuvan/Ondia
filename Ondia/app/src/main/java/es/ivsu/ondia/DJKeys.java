@@ -7,7 +7,7 @@ import static es.ivsu.ondia.CollectionStore.put;
 
 /** Credenciales en memoria del servicio. El WebView solo recibe estado público. */
 final class DJKeys {
-    private static final String[] IDS={"openai","magnific","eleven","gemini"};
+    private static final String[] IDS={"openai","magnific","eleven","gemini","grok"};
     private final HashMap<String,String> values=new HashMap<>();
     private final HashSet<String> failed=new HashSet<>();
 
@@ -16,6 +16,7 @@ final class DJKeys {
         if("magnific".equals(id))return "Magnific";
         if("eleven".equals(id))return "ElevenLabs";
         if("gemini".equals(id))return "Gemini";
+        if("grok".equals(id))return "Grok";
         return null;
     }
     // El portapapeles de Android puede incluir marcas de dirección, espacios
@@ -68,6 +69,7 @@ final class DJKeys {
         put(state,"openFailed",failed.contains("openai"));
         put(state,"magFailed",failed.contains("magnific"));
         put(state,"elevenFailed",failed.contains("eleven"));
+        put(state,"grokFailed",failed.contains("grok"));
         put(state,"geminiFailed",failed.contains("gemini"));
         put(state,"busy",busy);
         return state;
@@ -82,17 +84,21 @@ final class DJKeys {
     // de audio y el redactor seleccionados reciben las claves que necesitan.
     void attach(JSONObject job){
         String engine=job.optString("engine");
-        job.remove("_session");job.remove("_magnific");job.remove("_eleven");job.remove("_gemini");
+        job.remove("_session");job.remove("_magnific");job.remove("_eleven");job.remove("_gemini");job.remove("_grok");job.remove("_accounts");
+        String chosen=job.optString("djWriter","auto");
+        if("grok".equals(chosen)||"grok".equals(engine))put(job,"_grok",key("grok"));
+        if("gemini".equals(chosen)||"gemini".equals(engine))put(job,"_gemini",key("gemini"));
+        if("openai".equals(chosen))put(job,"_session",key("openai"));
         if("eleven".equals(engine)){
             job.remove("url");job.remove("token");
             put(job,"_eleven",key("eleven"));
             String writer=job.optString("elevenWriter","local");
-            if("openai".equals(writer))put(job,"_session",key("openai"));
-            else if("gemini".equals(writer))put(job,"_gemini",key("gemini"));
+            if("auto".equals(chosen)&&"openai".equals(writer))put(job,"_session",key("openai"));
+            else if("auto".equals(chosen)&&"gemini".equals(writer))put(job,"_gemini",key("gemini"));
         }else{
             boolean mag="magnific".equals(engine);
-            if("direct".equals(engine)||mag&&job.optBoolean("magWriter")||
-                    "studio".equals(engine)&&job.optBoolean("studioWriter"))put(job,"_session",key("openai"));
+            if("direct".equals(engine)||"auto".equals(chosen)&&(mag&&job.optBoolean("magWriter")||
+                    "studio".equals(engine)&&job.optBoolean("studioWriter")))put(job,"_session",key("openai"));
             if(mag)put(job,"_magnific",key("magnific"));
         }
     }

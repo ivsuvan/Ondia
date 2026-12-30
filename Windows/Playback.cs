@@ -85,11 +85,11 @@ public partial class MainWindow {
         prepared=null;standby.Close();standby=new MediaPlayer();ready=false;mixing=false;mix=0;next=null;
         if(opened)Levels();
     }
-    void Replan(){
+    void Replan(bool prepareVoice=true){
         ResetStandby();UpdateSleeves();
         if(current?.Source=="radio")UpdateStationKeys();
         else if(current!=null){ShowTempo();ForwardKey.IsEnabled=NextIndex()>=0;}
-        if(opened)Prepare();
+        if(opened)Prepare(prepareVoice);
     }
     async Task Measure(Song song){
         if(song.Source!="local"||song.Measured)return;
@@ -98,7 +98,7 @@ public partial class MainWindow {
         if(data[0]>0){song.Bpm=data[0];song.Phase=data[1];}
         song.Gain=data[2];song.Measured=true;
     }
-    async void Prepare(){
+    async void Prepare(bool prepareVoice=true){
         var track=current;
         if(track==null||!opened||track.Source=="radio")return;
         var token=preparation.Token;
@@ -109,7 +109,7 @@ public partial class MainWindow {
             if(db.Mix>0)try{
                 ListenTo(standby);standby.Volume=0;standby.Open(Location(following));
             }catch(InvalidOperationException){ready=false;}
-            if(db.Dj){
+            if(db.Dj&&prepareVoice){
                 if(!decisionMade){introduce=++turns>=Math.Max(1,db.Interval);decisionMade=true;}
                 if(introduce){turns=0;_ = PrepareVoice(track,following,token);}
             }
@@ -242,26 +242,31 @@ public partial class MainWindow {
         device.MediaFailed+=(_,_)=>{if(voice==device){StopVoice();Note("No se pudo reproducir la locución.");}};
         Levels();device.Open(new Uri(path));if(playing)device.Play();
     }
+    static Task LocalVoice(string text,string person,string path,CancellationToken cancel)=>Task.Run(()=>{
+        using var tts=new SpeechSynthesizer();
+        var local=tts.GetInstalledVoices().FirstOrDefault(v=>v.Enabled&&v.VoiceInfo.Culture.Name=="es-ES");
+        if(person.Length>0)tts.SelectVoice(person);
+        else if(local!=null)tts.SelectVoice(local.VoiceInfo.Name);
+        tts.SetOutputToWaveFile(path);tts.Speak(text);
+    },cancel);
     async Task PrepareVoice(Song before,Song after,CancellationToken cancel,bool immediate=false){
         string? path=null;
         try{
+            // Evita gastar una solicitud de guion si ya se conoce el bloqueo de la voz.
+            if(db.VoiceProvider!="Windows"&&db.Ai.Meter(db.VoiceProvider).Exhausted){
+                Note("La voz de "+db.VoiceProvider+" está en pausa o ha alcanzado su límite. Revisa Mi DJ.");
+                return;
+            }
             string text=await Intro(before,after,cancel);
             cancel.ThrowIfCancellationRequested();
-            path=Path.Combine(Catalog.Home,"dj-"+Guid.NewGuid().ToString("N")+(db.VoiceProvider=="Windows"?".wav":".mp3"));
-            if(db.VoiceProvider=="Windows"){
-                var person=db.Voice;
-                await Task.Run(()=>{
-                    using var tts=new SpeechSynthesizer();
-                    var local=tts.GetInstalledVoices().FirstOrDefault(v=>v.Enabled&&v.VoiceInfo.Culture.Name=="es-ES");
-                    if(person.Length>0)tts.SelectVoice(person);
-                    else if(local!=null)tts.SelectVoice(local.VoiceInfo.Name);
-                    tts.SetOutputToWaveFile(path);tts.Speak(text);
-                },cancel);
-            }else await CloudVoice(text,path,cancel);
+            path=Path.Combine(Catalog.Home,"dj-"+Guid.NewGuid().ToString("N")+VoiceExtension(db.VoiceProvider));
+            if(db.VoiceProvider=="Windows")await LocalVoice(text,db.Voice,path,cancel);
+            else await CloudVoice(text,path,cancel);
             cancel.ThrowIfCancellationRequested();
             if(immediate)SpeakFile(path);else prepared=path;
             path=null;
         }catch(OperationCanceledException)when(cancel.IsCancellationRequested){}
+        catch(ProviderError error){Note(error.Message);}
         catch(Exception){Note("DJ no disponible. Revisa la voz, el proveedor y las claves de Mi DJ.");}
         finally{if(path!=null)DeleteVoice(path);}
     }

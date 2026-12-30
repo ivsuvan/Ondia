@@ -40,7 +40,7 @@ struct DJBoard: View {
 
     static func voiceName(_ id: String) -> String {
         switch id {
-        case "openai": return "OpenAI"
+        case "chatgpt","openai","google","gemini","grok": return AIDJ.names[id] ?? id
         case "eleven": return "ElevenLabs"
         case "magnific": return "Magnific"
         case "studio": return "VoiceStudio"
@@ -68,7 +68,7 @@ struct DJBoard: View {
         let name: String?
         switch provider {
         case "apple": name = voices.first { $0.id == draft.appleID }?.name
-        case "openai": name = draft.openVoice.capitalized
+        case "openai","google","gemini","grok": name = AIDJ.voice(draft).capitalized
         case "eleven":
             let chosen = choices.first { $0.id == draft.elevenID }?.name
             name = chosen ?? (draft.elevenID.isEmpty ? nil : "Voz guardada")
@@ -191,6 +191,10 @@ struct DJBoard: View {
             }
             .padding(.vertical,4)
             .listRowSeparator(.hidden)
+            NavigationLink { AIAccountsBoard(draft:$draft) } label: {
+                Label("Cuentas y consumo",systemImage:"person.crop.circle.badge.checkmark")
+                    .font(.body.weight(.medium)).frame(minHeight:44)
+            }
             NavigationLink { AskPlaylist() } label: {
                 Label("Pedir una lista al DJ",systemImage:"music.note.list")
                     .font(.body.weight(.medium)).frame(minHeight:44)
@@ -266,7 +270,7 @@ struct DJBoard: View {
     private var levels: some View {
         Section {
             Level(label: "Volumen del DJ", value: $draft.djDB, range: -24...18, step: 1, unit: "dB")
-            if draft.voice != "magnific" && (draft.voice != "eleven" || ElevenDirection.supportsRate(draft)) {
+            if !AIDJ.usesGoogle(draft.voice) && draft.voice != "magnific" && (draft.voice != "eleven" || ElevenDirection.supportsRate(draft)) {
                 Level(label: "Ritmo de voz", value: $draft.rate, range: 0.75...1.2, step: 0.05, unit: "×")
             }
         } header: {
@@ -280,20 +284,42 @@ struct DJBoard: View {
         Section {
             Picker("Guionista", selection: $draft.writer) {
                 Text("Ondia en el dispositivo").tag("local")
-                Text("OpenAI").tag("openai")
+                ForEach(AIDJ.providers,id: \.self) { id in
+                    Text(Self.voiceName(id)).tag(id)
+                }
+                if draft.writer == "google", !AILogin.googleReady {
+                    Text("Gemini · Google sin configurar").tag("google")
+                }
                 Text("API compatible").tag("custom")
+            }
+            Picker("Variedad de guiones",selection:Binding(
+                get:{ ScriptVariety(rawValue:draft.scriptVariety ?? "") ?? .auto },
+                set:{ draft.scriptVariety = $0.rawValue }
+            )) {
+                ForEach(ScriptVariety.allCases,id:\.self) { Text($0.label).tag($0) }
             }
             if draft.writer != "local" {
                 if draft.writer == "custom" {
                     field("URL base acabada en /v1", text: $draft.endpoint).keyboardType(.URL)
                 }
-                field("Modelo", text: $draft.model)
-                api(draft.writer)
+                if draft.writer == "openai" || draft.writer == "custom" {
+                    field("Modelo", text: $draft.model)
+                }
+                if draft.writer == "custom" { api("custom") }
+                else {
+                    providerLink(draft.writer)
+                    if draft.writer == "chatgpt" {
+                        LabeledContent("Plan ChatGPT", value:draft.chatModel ?? "Primero disponible")
+                        Link("Gestionar uso en ChatGPT",destination:URL(string:"https://chatgpt.com/settings/usage")!)
+                    } else if draft.writer != "openai" {
+                        LabeledContent("Modelo",value:draft.writer == "grok" ? "Grok 4.7" : "Gemini 3.8 Flash")
+                    }
+                }
             }
         } header: {
             DeskHeading("Guionista", 1)
         } footer: {
-            Text("Puedes elegir un servicio para escribir el guion y otro para darle voz.")
+            Text((ScriptVariety(rawValue:draft.scriptVariety ?? "") ?? .auto).detail + " La voz se genera aparte.")
         }.listRowBackground(skin.panel)
         Section {
             Picker("Estilo", selection: $draft.persona) {
@@ -322,23 +348,58 @@ struct DJBoard: View {
         }.listRowBackground(skin.panel)
     }
 
+    @ViewBuilder private func providerLink(_ provider: String) -> some View {
+        if provider == "google", !AILogin.googleReady {
+            Text("Esta compilación no tiene cliente de Google Cloud. Puedes elegir Gemini · API y usar tu clave de AI Studio.")
+                .font(.footnote)
+        } else {
+            accountLink(provider)
+        }
+    }
+
+    private func accountLink(_ provider: String) -> some View {
+        NavigationLink { AIProviderPanel(id:provider,draft:$draft) } label: {
+            LabeledContent("Acceso y uso") {
+                if AIDJ.oauth(provider) { Text(Self.voiceName(provider)) }
+                else { Text((r.keys[provider] ?? "").isEmpty ? "Añadir clave" : "Clave guardada") }
+            }
+        }
+    }
+
+    private var voiceServices: [String] {
+        ["apple"] + AIDJ.providers.filter { $0 != "chatgpt" } + ["eleven","magnific","studio"]
+    }
+
     @ViewBuilder private var sound: some View {
         Section {
             Picker("Proveedor", selection: $draft.voice) {
-                ForEach(["apple", "openai", "eleven", "magnific", "studio"], id: \.self) { id in
+                ForEach(voiceServices, id: \.self) { id in
                     Text(Self.voiceName(id)).tag(id)
+                }
+                if draft.voice == "google", !AILogin.googleReady {
+                    Text("Gemini · Google sin configurar").tag("google")
                 }
             }
             switch draft.voice {
             case "apple":
                 voiceBrowser(items: [VoiceChoice(id: "", name: "Español de España")] + voices,
                              selection: $draft.appleID)
+            case "google","gemini","grok":
+                providerLink(draft.voice)
+                let google = AIDJ.usesGoogle(draft.voice)
+                let catalogue = google ? AIDJ.geminiVoices : AIDJ.grokVoices
+                voiceBrowser(items:catalogue.map { VoiceChoice(id:$0,name:$0.capitalized) },
+                             selection:Binding(get:{ AIDJ.voice(draft) },set:{ value in
+                                if google { draft.geminiVoice = value } else { draft.grokVoice = value }
+                             }))
             case "openai":
-                api("openai")
-                Picker("Voz", selection: $draft.openVoice) {
-                    ForEach(["marin", "cedar", "coral", "alloy", "ash", "ballad", "echo", "fable", "nova", "onyx", "sage", "shimmer", "verse"], id: \.self) {
-                        Text($0.capitalized).tag($0)
-                    }
+                providerLink("openai")
+                Picker("Voz",selection:Binding(get:{ AIDJ.voice(draft) },set:{ draft.openVoice = $0 })) {
+                    ForEach(AIDJ.openVoices,id:\.self) { Text($0.capitalized).tag($0) }
+                }
+                if !AIDJ.openVoices.contains(draft.openVoice) {
+                    Text("Realtime no ofrece \(draft.openVoice.capitalized). Se usará Marin hasta que elijas otra voz.")
+                        .font(.footnote)
                 }
                 Picker("Expresividad", selection: Binding(get: { draft.expression ?? "natural" }, set: { draft.expression = $0 })) {
                     Text("Suave").tag("soft")
@@ -368,8 +429,10 @@ struct DJBoard: View {
                 Text("Expresiva da más libertad a la entonación. Con «Mi voz en ElevenLabs» se respetan los ajustes de tu cuenta. Para comparar con Mac, elige el mismo modelo y deja el ritmo en 1× si está disponible. Cada prueba consume créditos.")
             } else if draft.voice == "magnific" {
                 Text("Al consultar las voces, Ondia usa tu clave con el proveedor elegido. También puedes escribir el identificador de voz.")
-            } else if draft.voice == "openai", draft.writer == "openai" {
-                Text("La voz y el guionista comparten tu clave de OpenAI.")
+            } else if draft.voice == "openai" {
+                Text("La voz se genera con la API Realtime de OpenAI. Cada prueba consume créditos de API.")
+            } else if AIDJ.usesGoogle(draft.voice) || draft.voice == "grok" {
+                Text("Estas voces son sintéticas. Las pruebas y las emisiones consumen cuota de API.")
             }
         }.listRowBackground(skin.panel)
     }
@@ -466,6 +529,7 @@ struct DJBoard: View {
         }
         copy(\.dj); copy(\.interval); copy(\.length); copy(\.overlap)
         copy(\.elevenModel); copy(\.elevenDelivery); copy(\.expression); copy(\.dialect); copy(\.persona); copy(\.soul); copy(\.writer); copy(\.model); copy(\.endpoint)
+        copy(\.scriptVariety); copy(\.chatModel); copy(\.geminiVoice); copy(\.grokVoice)
         copy(\.voice); copy(\.appleID); copy(\.openVoice); copy(\.elevenID); copy(\.magID)
         copy(\.studioURL); copy(\.studioModel); copy(\.studioID); copy(\.djDB); copy(\.rate)
         return next
@@ -477,7 +541,7 @@ struct DJBoard: View {
             let next = changes()
             if next.writer == "custom" { try check(next.endpoint) }
             if next.voice == "studio" { try check(next.studioURL) }
-            if next.writer != "local" && next.model.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            if ["openai","custom"].contains(next.writer) && next.model.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 throw Notice("Indica el modelo del guionista.")
             }
             var credentials = r.keys

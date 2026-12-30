@@ -7,7 +7,7 @@ typealias Keys = [String:String]
 struct VoiceChoice: Identifiable, Hashable { let id: String; let name: String }
 struct Story: Decodable { let artist: String; let title: String; let fact: String }
 
-private final class NoRedirect: NSObject, URLSessionTaskDelegate {
+final class NoRedirect: NSObject, URLSessionTaskDelegate {
     func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
                     newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
         completionHandler(nil)
@@ -15,23 +15,46 @@ private final class NoRedirect: NSObject, URLSessionTaskDelegate {
 }
 
 actor Host {
-    private let session: URLSession = {
+    let session: URLSession
+    let meter: AIMeter
+    init(session: URLSession? = nil, meter: AIMeter = .shared) {
+        self.meter = meter
+        self.session = session ?? Host.freshSession()
+    }
+    private static func freshSession() -> URLSession {
         let c = URLSessionConfiguration.ephemeral
         c.timeoutIntervalForRequest = 40
         c.timeoutIntervalForResource = 85
         c.urlCache = nil
         c.httpCookieStorage = nil
         return URLSession(configuration:c,delegate:NoRedirect(),delegateQueue:nil)
-    }()
+    }
     private var recent: [String] = []
+    private struct SavedScript {
+        let context: [String]
+        let text: String
+        var reused = 0
+    }
+    private var scripts: [SavedScript] = []
+    private var generation = 0
+    private var writerContext: [String] = []
+    func resetScripts() {
+        scripts.removeAll()
+        recent.removeAll()
+        generation += 1
+    }
+    private func remember(_ text: String) -> String {
+        recent = Array((recent + [text]).suffix(12))
+        return text
+    }
     private let stories: [Story] = {
         guard let u = Bundle.main.url(forResource:"stories",withExtension:"json"),
               let d = try? Data(contentsOf:u) else { return [] }
         return (try? JSONDecoder().decode([Story].self,from:d)) ?? []
     }()
-    private typealias Object = [String:Any]
+    typealias Object = [String:Any]
 
-    private func get(_ address: String, _ key: String, _ header: String = "Authorization",
+    func get(_ address: String, _ key: String, _ header: String = "Authorization",
                      body: Object? = nil, publicFile: Bool = false) async throws -> Data {
         guard let url = URL(string:address), url.scheme == "https", url.host != nil,
               url.user == nil, url.password == nil, url.fragment == nil else { throw Notice("Revisa la dirección HTTPS del servicio.") }
@@ -143,26 +166,50 @@ actor Host {
                 }
             }
         }
+        let usage = await meter.snapshot(s.writer)
+        let policy = (ScriptVariety(rawValue:s.scriptVariety ?? "") ?? .auto).effective(usage)
+        let origin = [s.writer,s.endpoint,s.model,s.chatModel ?? "",s.soul,s.persona,s.length,s.voice,s.openVoice]
+        if origin != writerContext {
+            resetScripts()
+            writerContext = origin
+        }
+        let history = recent.suffix(policy.memory)
         let fresh = local.filter { line in
-            !recent.contains(line) && !recent.suffix(2).contains { $0.prefix(10) == line.prefix(10) }
+            !history.contains(line) && !history.suffix(2).contains { $0.prefix(10) == line.prefix(10) }
         }
-        var text = fresh.randomElement() ?? local.first(where: { $0 != recent.last }) ?? local[0]
-        if s.writer != "local" {
-            let endpoint = s.writer == "openai" ? "https://api.openai.com/v1" : s.endpoint.trimmingCharacters(in:CharacterSet(charactersIn:"/"))
-            let instruction = DJDirection.writing(s, short: short)
-            let data: Object = ["tema":name,"antes":previous?.title ?? "","estilo":track.genre,
-                                "tanda":group ? track.genre : "","dato":fact ?? "",
-                                "personalidad":String(s.soul.prefix(3000)), "recientes":recent]
-            let messages = [["role":"system","content":instruction],["role":"user","content":String(decoding:try JSONSerialization.data(withJSONObject:data),as:UTF8.self)]]
-            let reply = try json(try await get(endpoint + "/chat/completions",keys[s.writer] ?? "",body:["model":s.model,"messages":messages]))
-            guard let first = (reply["choices"] as? [Object])?.first, let message = first["message"] as? Object,
-                  let line = (message["content"] as? String)?.trimmingCharacters(in:.whitespacesAndNewlines),
-                  !line.isEmpty, line.count <= 560, !line.localizedCaseInsensitiveContains("la barra"),
-                  !recent.contains(line) else { throw Notice("El guionista no devolvió una intervención válida.") }
-            text = line
+        let text = fresh.randomElement() ?? local.first(where: { $0 != recent.last }) ?? "Ahora suena \(name)."
+        guard s.writer != "local" else { return remember(text) }
+
+        // Los enlaces entre canciones dependen del tema anterior y del inicio de la tanda.
+        let context = [track.id,track.title,track.artist,track.genre,track.album,
+                       previous?.title ?? "",previous?.artist ?? "",group ? "group" : ""]
+        let budget = policy == .save ? 5 : policy == .balanced ? 1 : 0
+        if let i = scripts.firstIndex(where:{ $0.context == context }), scripts[i].reused < budget {
+            if !history.contains(scripts[i].text) {
+                var old = scripts.remove(at:i)
+                old.reused += 1
+                scripts.append(old)
+                return remember(old.text)
+            }
+            if policy == .save { return remember(text) }
         }
-        recent = Array((recent + [text]).suffix(8))
-        return text
+        let cycle = generation
+        let instruction = DJDirection.writing(s, short:short)
+        let data: Object = ["tema":name,"antes":previous?.title ?? "","estilo":track.genre,
+                            "tanda":group ? track.genre : "","dato":fact ?? "",
+                            "personalidad":String(s.soul.prefix(3000)), "recientes":Array(history)]
+        let input = String(decoding:try JSONSerialization.data(withJSONObject:data),as:UTF8.self)
+        let line = try await write(instruction,input,s,keys)
+        try Task.checkCancellation()
+        guard cycle == generation else { throw CancellationError() }
+        guard !line.isEmpty, line.count <= 560, !line.localizedCaseInsensitiveContains("la barra")
+        else { throw Notice("El guionista no devolvió una intervención válida.") }
+        // Un modelo puede repetir su respuesta. Evitar pagar un segundo intento.
+        if recent.suffix(policy.memory).contains(line) { return remember(text) }
+        scripts.removeAll { $0.context == context }
+        if scripts.count >= 128 { scripts.removeFirst() }
+        scripts.append(SavedScript(context:context,text:line))
+        return remember(line)
     }
 
     private func magnify(_ text: String, voice: String, key: String) async throws -> Data {
@@ -196,10 +243,8 @@ actor Host {
         case "studio":
             let base = s.studioURL.trimmingCharacters(in:CharacterSet(charactersIn:"/"))
             data = try await get(base + "/v1/audio/speech",keys["studio"] ?? "",body:["input":text,"voice":s.studioID,"model":s.studioModel,"language":"es","speed":s.rate,"response_format":"wav"])
-        case "openai":
-            data = try await get("https://api.openai.com/v1/audio/speech",keys["openai"] ?? "",
-                      body:["input":text,"model":"gpt-4o-mini-tts","voice":s.openVoice,"speed":s.rate,"response_format":"mp3",
-                            "instructions":DJDirection.reading(s)])
+        case "openai","gemini","google","grok":
+            data = try await synthesize(text,s,keys)
         default: return VoiceItem(text:text,file:nil,voiceID:s.appleID,rate:s.rate,persona:s.persona)
         }
         try Task.checkCancellation()
@@ -212,19 +257,9 @@ actor Host {
 
 extension Host {
     private func writerJSON(_ prompt: String, payload: Object, settings: Settings, keys: Keys) async throws -> Object {
-        guard ["openai","custom"].contains(settings.writer) else {
-            throw Notice("Activa un guionista con modelo en Mi DJ y permite el uso de IA en la nube.")
-        }
-        let base = settings.writer == "openai" ? "https://api.openai.com/v1" : settings.endpoint.trimmingCharacters(in:CharacterSet(charactersIn:"/"))
         let content = String(decoding:try JSONSerialization.data(withJSONObject:payload),as:UTF8.self)
-        let messages = [["role":"system","content":prompt],["role":"user","content":content]]
-        let raw = try await get(base + "/chat/completions",keys[settings.writer] ?? "",
-                                body:["model":settings.model,"messages":messages])
-        let answer = try json(raw)
-        guard let choice = (answer["choices"] as? [Object])?.first,
-              let message = choice["message"] as? Object,
-              let text = message["content"] as? String,
-              let a = text.firstIndex(of:"{"), let b = text.lastIndex(of:"}"), a < b else {
+        let text = try await write(prompt,content,settings,keys)
+        guard let a = text.firstIndex(of:"{"), let b = text.lastIndex(of:"}"), a < b else {
             throw Notice("El modelo no ha devuelto una selección válida.")
         }
         return try json(Data(text[a...b].utf8))

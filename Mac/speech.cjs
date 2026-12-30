@@ -1,4 +1,5 @@
 'use strict';
+const {AIError,LoginError,voices:voiceCatalog}=require('./ai.cjs');
 // Todas las llamadas de voz viven en el proceso principal. Solo se devuelven
 // audio, texto y, en las historias con investigación, el crédito de la fuente.
 const { spawn } = require('node:child_process');
@@ -123,7 +124,7 @@ const rate = o => clamp(o.rate,1,.85,1.15);
 const clean = (s,max=900) => typeof s === 'string' ? s.normalize('NFKC').replace(/[\p{C}\s]+/gu,' ').trim().slice(0,max) : '';
 const norm = s => clean(s,2400).toLowerCase().normalize('NFD').replace(/[^\p{L}\d]/gu,'');
 const sensitive = /:\/\/|www\.|\/(?:Users|private|Volumes|storage|sdcard|tmp|home|var)\/|[a-z]:\\|\b(?:sk[-_]|fp_|mgf_|AIza)[a-z0-9_-]{8,}|\bbearer\s+\S+|[^ ]+@[^ ]+\.\p{L}{2,}/iu;
-const hasSecret = (s, keys) => [keys?.openai,keys?.magnific,keys?.eleven,keys?.gemini,keys?.remote?.token,keys?.subsonic?.secret,keys?.studio?.token,keys?.studio?.pin]
+const hasSecret = (s, keys) => [keys?.openai,keys?.magnific,keys?.eleven,keys?.gemini,keys?.grok,keys?.remote?.token,keys?.subsonic?.secret,keys?.studio?.token,keys?.studio?.pin]
   .some(k=>typeof k==='string' && k.length>=6 && s.includes(k));
 function label(s,max,keys) {
   const x = clean(s,max);
@@ -163,7 +164,7 @@ function fail(message) { throw new SpeechError(message); }
 function keyFor(keys,name) {
   const k=keys?.[name];
   if(typeof k!=='string' || !/^[!-~]{1,2048}$/.test(k))
-    fail('Configura el acceso a '+({openai:'OpenAI',magnific:'Magnific',eleven:'ElevenLabs',gemini:'Gemini',remote:'Ondia'}[name]||'Ondia')+'.');
+    fail('Configura el acceso a '+({openai:'OpenAI',magnific:'Magnific',eleven:'ElevenLabs',gemini:'Gemini',google:'Gemini',chatgpt:'ChatGPT',grok:'Grok',remote:'Ondia'}[name]||'Ondia')+'.');
   return k;
 }
 const isPreview = a => a.preview===true || a.options?.preview===true;
@@ -182,6 +183,7 @@ async function guarded(signal,fn) {
       throw new DOMException('Locución cancelada.','AbortError');
     }
     if(e instanceof SpeechError) throw e;
+    if(e instanceof AIError||e instanceof LoginError)fail(e.message);
     fail('No se pudo preparar la voz. Comprueba la conexión o prueba otra voz.');
   }
 }
@@ -222,7 +224,8 @@ async function read(response,limit) {
   }
   return Buffer.concat(chunks,n);
 }
-async function request(provider,url, headers, body, signal, limit=256*1024, binary=false, allowMissing=false) {
+function metered(k,kind,fn){return k.ai?k.ai.measure('openai',kind,fn):fn()}
+async function request(provider,url, headers, body, signal, limit=256*1024, binary=false, allowMissing=false, observer) {
   signal.throwIfAborted();
   const post=body!=null;
   const r=await fetch(url,{
@@ -231,6 +234,7 @@ async function request(provider,url, headers, body, signal, limit=256*1024, bina
       ...(post?{'Content-Type':'application/json'}:{}),...headers},
     body:post?JSON.stringify(body):undefined
   });
+  observer?.response(r);
   if(!r.ok) {
     await r.body?.cancel();
     if(allowMissing&&[404,405].includes(r.status))return undefined;
@@ -239,8 +243,8 @@ async function request(provider,url, headers, body, signal, limit=256*1024, bina
   const bytes=await read(r,limit);
   if(binary) return bytes;
   // Los identificadores de catálogo v2 pueden tener más de 53 bits.
-  try { return JSON.parse(bytes.toString('utf8'), (name,value,ctx)=>
-    name==='id' && typeof value==='number' && !Number.isSafeInteger(value) ? ctx?.source : value); }
+  try { const data=JSON.parse(bytes.toString('utf8'), (name,value,ctx)=>
+    name==='id' && typeof value==='number' && !Number.isSafeInteger(value) ? ctx?.source : value); observer?.usage(data?.usage);return data; }
   catch { fail(badResponse); }
 }
 function audioFile(data) {
@@ -382,10 +386,11 @@ function identity(o) {
 }
 async function compose(a) {
   const {options:o,keys:k,signal}=a;
-  const gemini=o.writerProvider==='gemini';
-  const key=keyFor(k,gemini?'gemini':'openai');
+  const provider=writerFor(o)||'openai',gemini=provider==='gemini';
+  const external=k.ai&&provider!=='openai';
+  const key=external?'':keyFor(k,provider);
   const info=context(a);
-  if(gemini)info.research=false;
+  if(gemini||external)info.research=false;
   const [min,max]=({short:[3,9],medium:[12,29],long:[38,60]})[info.length];
   const length=`El texto hablado tendrá entre ${info.research?Math.max(min,5):min} y ${max} palabras. Máximo 415 caracteres.`;
   const body={model:'gpt-5.4-mini',store:false,reasoning:{effort:'none'}};
@@ -407,8 +412,12 @@ async function compose(a) {
       length].join('\n');
     body.max_output_tokens=280;
   }
+  if(o.scriptVariety==='fresh')body.instructions+=' Cambia la perspectiva y el ritmo respecto a las intervenciones recientes. Evita las mismas entradas y remates.';
   let text,link={};
-  if(gemini){
+  if(external){
+    text=await k.ai.text(provider,k,body.instructions,body.input,signal);
+    if(typeof text!=='string'||text.length>4096)fail(badResponse);
+  }else if(gemini){
     const r=await request('Gemini','https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
       {Authorization:'Bearer '+key},{model:'gemini-3.8-flash',
        messages:[{role:'system',content:body.instructions},{role:'user',content:body.input}]},signal);
@@ -416,7 +425,7 @@ async function compose(a) {
     text=choice?.message?.content;
     if(typeof text!=='string'||text.length>4096||choice.finish_reason&&choice.finish_reason!=='stop')fail(badResponse);
   }else{
-    const r=await request('OpenAI','https://api.openai.com/v1/responses',{Authorization:'Bearer '+key},body,signal);
+    const r=await metered(k,'script',obs=>request('OpenAI','https://api.openai.com/v1/responses',{Authorization:'Bearer '+key},body,signal,undefined,false,false,obs));
     const messages=Array.isArray(r?.output)?r.output.filter(e=>e?.type==='message' && e.phase!=='commentary'):[];
     const content=messages[0]?.content;
     if(r?.status!=='completed' || messages.length!==1 || content?.length!==1
@@ -436,10 +445,35 @@ async function compose(a) {
   if(!admit(a,text))fail('El guion se repite o incumple tus pautas.');
   return {script:text,...link};
 }
+// Repertorio en memoria, asociado a la identidad del guionista, su perfil y
+// el contexto de la canción. Nunca se conserva un saludo o una dedicatoria.
+const repertoire=new Map();
+function reuseKey(a){
+  const o=a.options,id=writerFor(o);
+  if(!a.keys.ai||!id||!a.track?.id||a.research||a.fact||o.dedication||
+     !['intro','detail','short','play','link',undefined].includes(a.kind))return '';
+  const c=context(a);
+  return createHash('sha256').update(JSON.stringify([id,a.keys[id],a.track.id,c.current,c.previous,c.upcoming,
+    c.station,c.listener,c.style,c.persona,c.kind,c.length,c.moment,o.soul,o.dialect,o.bias,o.voice,o.expression])).digest('hex');
+}
+function clearCache(){repertoire.clear();memo.clear();memoBytes=0}
 async function scriptResult(a) {
   if(isPreview(a)) return {script:a.script};
   const signal=deadline(a.signal,24000);
-  return guarded(signal,()=>compose({...a,signal}));
+  const id=reuseKey(a),mode=a.options.scriptVariety;
+  if(id&&mode!=='fresh'){
+    for(const entry of repertoire.get(id)||[]){
+      if(admit(a,entry.script))return {...entry,reused:true};
+    }
+  }
+  const result=await guarded(signal,()=>compose({...a,signal}));
+  if(id&&!result.sourceUrl){
+    const others=(repertoire.get(id)||[]).filter(v=>v.script!==result.script);
+    repertoire.delete(id);
+    repertoire.set(id,[result,...others].slice(0,4));
+    if(repertoire.size>150)repertoire.delete(repertoire.keys().next().value);
+  }
+  return result;
 }
 async function writeWithSource(args) {
   const a=normalize(args);
@@ -506,7 +540,7 @@ async function classicVoice(a) {
 
 // Sesión de lectura de un único texto. Se revisa la transcripción antes de
 // entregar la onda al reproductor. No se envía el audio de las canciones.
-async function realtimeVoice(a) {
+async function realtimeVoice(a,observer) {
   const {script,options:o,signal,keys:k}=a;
   const voice=openVoice(o);
   const model=o.voiceModel==='full'?'gpt-realtime-2.1':'gpt-realtime-2.1-mini';
@@ -535,6 +569,8 @@ async function realtimeVoice(a) {
       if(done)return;
       try {
         const e=JSON.parse(raw.toString());
+        if(e.type==='rate_limits.updated')observer?.rates(e.rate_limits);
+        if(e.type==='error'&&e.error?.code==='rate_limit_exceeded')observer?.reject(e.error);
         if(e.type==='error') fail('OpenAI rechazó la locución. Revisa el acceso a Realtime y el saldo.');
         if(e.type==='session.created' && !preparing) {
           preparing=true;
@@ -552,12 +588,13 @@ async function realtimeVoice(a) {
           chunks.push(pcm);
         } else if(sent && e.type==='response.output_audio_transcript.done') transcript=e.transcript;
         else if(sent && e.type==='response.done') {
+          observer?.usage(e.response?.usage);
           if(e.response?.status!=='completed') fail('OpenAI no pudo completar la voz.');
           const last=transcript||e.response.output?.find(m=>m.type==='message')?.content?.find(c=>c.transcript)?.transcript;
           if(!last||last.length>1000||norm(last)!==norm(script)) fail('La locución se desvió del guion.');
           finish(null,fromPCM(Buffer.concat(chunks,bytes)));
         }
-      } catch(err) { finish(err instanceof SpeechError?err:new SpeechError(badResponse)); }
+      } catch(err) { finish(err instanceof SpeechError||err instanceof AIError?err:new SpeechError(badResponse)); }
     });
   });
 }
@@ -737,13 +774,14 @@ async function elevenVoice({keys,options,script,signal}){
 }
 function writerFor(o){
   if(o.engine==='remote'||o.writerProvider==='local')return '';
-  if(o.writerProvider==='gemini'||o.writerProvider==='openai')return o.writerProvider;
+  if(['gemini','google','chatgpt','grok','openai'].includes(o.writerProvider))return o.writerProvider;
   return o.writer?'openai':'';
 }
 
 async function voices(engine,keys={},abort) {
   const signal=deadline(abort,16000);
   return guarded(signal,async()=>{
+    if(Object.hasOwn(voiceCatalog,engine))return voiceCatalog[engine].map(id=>({id,name:id.charAt(0).toUpperCase()+id.slice(1),lang:'es'}));
     if(engine==='eleven')return elevenCatalog(keys,signal);
     if(engine==='studio')return (await probeStudio(keys,signal)).voices;
     if(engine==='system') return systemVoices(signal);
@@ -784,10 +822,10 @@ function cache(id,entry) {
 function admit(a,line) {
   a.signal?.throwIfAborted();
   const drafts=a.drafts;
-  const recent=Array.isArray(a.recent)?a.recent.slice(-12):[];
+  const recent=Array.isArray(a.recent)?a.recent.slice(-32):[];
   const pending=drafts?[...drafts.values()]:[];
-  const rules=scriptRules(a.options.soul,[...recent,...pending],[a.track,a.prev,a.next]);
-  if(rules.blocked(line)||rules.echo(line))return false;
+  const rules=scriptRules(a.options.soul,recent,[a.track,a.prev,a.next],a.options.scriptVariety);
+  if(rules.blocked(line)||rules.echo(line)||scriptRules(a.options.soul,pending,[a.track,a.prev,a.next]).echo(line))return false;
   if(drafts){
     drafts.set(a.draftKey??Symbol(),line);
     if(drafts.size>4)drafts.delete(drafts.keys().next().value);
@@ -815,11 +853,15 @@ function normalize(args) {
   }
   return {...args,script,options,keys:args.keys||{}};
 }
+async function cloudVoice({keys,script,options:o,signal}){
+  if(!keys.ai)fail(noVoice);
+  return audioFile(await keys.ai.voice(o.engine,keys,script,o.voice,rate(o),signal));
+}
 async function render(args) {
   const a=normalize(args);
   const {options:o,keys:k}=a;
   const engine=o.engine||'system';
-  const perform={system:systemVoice,openai:realtimeVoice,tts:classicVoice,remote:remoteVoice,magnific:magnify,eleven:elevenVoice,studio:performStudio};
+  const perform={system:systemVoice,gemini:cloudVoice,google:cloudVoice,grok:cloudVoice,openai:a=>metered(a.keys,'voice',obs=>realtimeVoice(a,obs)),tts:a=>metered(a.keys,'voice',()=>classicVoice(a)),remote:remoteVoice,magnific:magnify,eleven:elevenVoice,studio:performStudio};
   if(!Object.hasOwn(perform,engine)) fail(noVoice);
   const signal=deadline(a.signal,engine==='studio'?265000:engine==='remote'?65000:85000);
   return guarded(signal,async()=>{
@@ -828,16 +870,16 @@ async function render(args) {
     if(engine==='eleven')elevenConfig(o,k);
     const id=createHash('sha256').update(JSON.stringify([
       engine,o.voice,o.rate,o.style,o.dialect,o.expression,o.voiceModel,o.magModel,o.magSpeed,o.magStability,
-      engine==='studio'?[studioCredentials(k),o.studioModel,a.kind,o.studioRevision]:engine==='remote'?k.remote:engine==='magnific'?k.magnific:engine==='eleven'?[k.eleven,o.elevenModel]:engine==='system'?null:k.openai,
+      engine==='studio'?[studioCredentials(k),o.studioModel,a.kind,o.studioRevision]:engine==='remote'?k.remote:engine==='magnific'?k.magnific:engine==='eleven'?[k.eleven,o.elevenModel]:engine==='system'?null:k[engine]||k.openai,
       a.script,isPreview(a),provider,writer?k[writer]:null,writer||engine==='remote'?context(a):null
     ])).digest('hex');
-    const hit=cache(id);
+    const hit=o.scriptVariety==='fresh'&&!isPreview(a)?null:cache(id);
     if(hit&&(isPreview(a)||(!writer&&engine!=='remote')||admit(a,hit.script)))return hit;
     if(engine==='openai'||engine==='tts') keyFor(k,'openai');
     if(engine==='magnific') keyFor(k,'magnific');
     if((engine!=='system'&&engine!=='studio')||writer) allowCall();
     let result={script:a.script};
-    if(provider&&!writer)result.warning='Falta la clave de '+(provider==='gemini'?'Gemini':'OpenAI')+'. Se ha utilizado el guion local.';
+    if(provider&&!writer)result.warning=(['chatgpt','google'].includes(provider)?'Conecta tu cuenta en Mi DJ.':'Falta la clave de '+({gemini:'Gemini',openai:'OpenAI',grok:'Grok'}[provider])+'.')+' Se ha utilizado el guion local.';
     if(writer) {
       try { result=await scriptResult(a); }
       catch(e) {
@@ -860,24 +902,26 @@ async function render(args) {
 }
 // Solo texto estructurado. Comparte las claves y los modelos del guionista, sin voz ni búsqueda web.
 async function writerQuery({provider,keys,signal,name,instructions,input,properties,tokens}){
-  if(!['gemini','openai'].includes(provider))fail('Configura el guionista en Mi DJ.');
-  const headers={Authorization:'Bearer '+keyFor(keys,provider)};
+  if(!['gemini','openai','google','chatgpt','grok'].includes(provider))fail('Configura el guionista en Mi DJ.');
+  const external=keys.ai&&provider!=='openai';
+  const headers=external?{}:{Authorization:'Bearer '+keyFor(keys,provider)};
   const shape={name,strict:true,schema:{type:'object',properties,required:Object.keys(properties),additionalProperties:false}};
   const prompt=JSON.stringify(input);
   if(prompt.length>100000||hasSecret(prompt,keys))fail('Revisa la petición. No se pueden enviar datos privados al guionista.');
   try{
     const stop=deadline(signal,45000);
     let text;
-    if(provider==='gemini'){
+    if(external)text=await keys.ai.text(provider,keys,instructions,prompt,stop,shape);
+    else if(provider==='gemini'){
       const reply=await request('Gemini','https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
         headers,{model:'gemini-3.8-flash',messages:[{role:'system',content:instructions},{role:'user',content:prompt}],
         response_format:{type:'json_schema',json_schema:shape},max_tokens:tokens},stop);
       const choice=reply?.choices?.[0];
       if(choice?.finish_reason==='stop')text=choice.message?.content;
     }else{
-      const reply=await request('OpenAI','https://api.openai.com/v1/responses',headers,
+      const reply=await metered(keys,'script',obs=>request('OpenAI','https://api.openai.com/v1/responses',headers,
         {model:'gpt-5.4-mini',store:false,instructions,input:prompt,reasoning:{effort:'none'},
-         text:{format:{type:'json_schema',...shape}},max_output_tokens:tokens},stop);
+         text:{format:{type:'json_schema',...shape}},max_output_tokens:tokens},stop,undefined,false,false,obs));
       const messages=Array.isArray(reply?.output)?reply.output.filter(p=>p?.type==='message'&&p.phase!=='commentary'):[];
       const content=messages[0]?.content;
       if(reply?.status==='completed'&&messages.length===1&&content?.length===1&&content[0]?.type==='output_text')text=content[0].text;
@@ -886,8 +930,9 @@ async function writerQuery({provider,keys,signal,name,instructions,input,propert
     try{return JSON.parse(text);}catch{fail('El formato de la respuesta del guionista no es válido.');}
   }catch(e){
     if(e instanceof SpeechError)throw e;
+    if(e instanceof AIError||e instanceof LoginError)fail(e.message);
     fail(signal.aborted?'Petición cancelada.':'No se pudo consultar al guionista. Comprueba la conexión o inténtalo más tarde.');
   }
 }
-module.exports={render,voices,writeScript,writeWithSource,probeStudio,writerFor,validateSoul,writerQuery};
+module.exports={render,voices,clearCache,writeScript,writeWithSource,probeStudio,writerFor,validateSoul,writerQuery};
 

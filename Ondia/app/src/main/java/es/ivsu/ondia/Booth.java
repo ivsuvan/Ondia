@@ -16,7 +16,7 @@ import java.util.regex.Pattern;
 final class Booth {
     private final Random dice;
     private final ArrayDeque<Heard> history = new ArrayDeque<>();
-    private static final int MEMORY = 32;
+    private static final int MEMORY = 64;
     private static final Pattern SPACE = Pattern.compile("[\\p{Cntrl}\\s]+");
     private static final Pattern MARKS = Pattern.compile("\\p{M}+");
     private static final Pattern NON_WORD = Pattern.compile("[^\\p{L}\\p{N}]+");
@@ -132,9 +132,11 @@ final class Booth {
         Heard(Plan plan, String words) { this.plan=plan; spoken=fold(words); length=span(words); }
     }
 
-    Booth snapshot(){
+    Booth snapshot(){return snapshot(32);}
+    Booth snapshot(int count){
         Booth copy=new Booth(new Random(dice.nextLong()));
         copy.history.addAll(history);
+        while(copy.history.size()>count)copy.history.removeLast();
         copy.persona=persona;copy.length=length;copy.outgoing=outgoing;
         copy.soul=soul;copy.basePersona=basePersona;copy.baseLength=baseLength;
         return copy;

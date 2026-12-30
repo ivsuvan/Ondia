@@ -43,7 +43,7 @@ public partial class MainWindow {
         Fields.Children.Add(p);return p;
     }
     ComboBox Choice(string title,string[] values,string initial){
-        Text(title,13,true);
+        if(title!="")Text(title,13,true);
         var box=new ComboBox{ItemsSource=values,SelectedItem=values.Contains(initial)?initial:values[0],Margin=new Thickness(0,0,0,12),Padding=new Thickness(8,6,8,6)};
         Fields.Children.Add(box);return box;
     }
@@ -122,6 +122,7 @@ public partial class MainWindow {
         Add("Cambiar repetición",()=>{RepeatClick(this,new RoutedEventArgs());Note(Repeat.ToolTip.ToString()!);});
     }
     void DjPage(){
+        DjAccounts();
         var enabled=Check("Presentar canciones durante la sesión",db.Dj);
         var interval=Choice("Una intervención cada… temas",new[]{"1","2","3","4","5","6","8","10"},db.Interval.ToString());
         var profile=Input("Personalidad del DJ",db.Personality,true);
@@ -130,32 +131,7 @@ public partial class MainWindow {
             if(current==null||!playing||current.Source=="radio"){Note("Pon una canción antes de llamar al DJ.");return;}
             await PrepareVoice(current,current,preparation.Token,true);
         });
-        Section("Guion");
-        Hint("Sin clave se usan presentaciones breves locales. Con clave se envían el contexto musical y la personalidad a la dirección configurada.");
-        var url=Input("URL compatible con Chat Completions",db.Endpoint);
-        var writer=Input("Modelo",db.Writer);
-        var key=Password("Clave del guion",db.WriterSecret);
-        url.TextChanged+=(_,_)=>key.Clear();
-        Section("Voz");
-        var provider=Choice("Síntesis",new[]{"Windows","OpenAI","ElevenLabs"},db.VoiceProvider);
-        var voice=Input("Nombre de voz o ID de ElevenLabs",db.Voice);
-        var secret=Password("Clave de voz independiente",db.VoiceSecret);
-        provider.SelectionChanged+=(_,_)=>{voice.Clear();secret.Clear();};
-        Hint("Las voces externas reciben solo el guion. OpenAI usa coral por defecto. Con Windows puedes dejar el nombre vacío para priorizar una voz es-ES.");
-        try{
-            using var tts=new SpeechSynthesizer();
-            Hint("Instaladas en Windows · "+string.Join(", ",tts.GetInstalledVoices().Where(x=>x.Enabled).Select(x=>x.VoiceInfo.Name)));
-        }catch(InvalidOperationException){Hint("No se han detectado voces instaladas en Windows.");}
-        var gain=Choice("Volumen del DJ",new[]{"50","75","100","125","150","200"},Math.Round(db.VoiceVolume*100).ToString());
-        Add("Guardar DJ",()=>{
-            if(!Secure(url.Text.Trim())){Note("El guion necesita una dirección HTTPS.");return;}
-            db.Dj=enabled.IsChecked==true;db.Interval=int.Parse((string)interval.SelectedItem);
-            db.Personality=profile.Text.Trim();db.Endpoint=url.Text.Trim();db.Writer=writer.Text.Trim();
-            db.WriterSecret=Catalog.Protect(key.Password.Trim());db.Voice=voice.Text.Trim();
-            db.VoiceProvider=(string)provider.SelectedItem;db.VoiceSecret=Catalog.Protect(secret.Password.Trim());
-            db.VoiceVolume=double.Parse((string)gain.SelectedItem)/100;
-            turns=0;decisionMade=false;if(!db.Dj)StopVoice();Replan();Save();Note("Configuración del DJ guardada.");
-        },true);
+        DjControls(enabled,interval,profile);
     }
     record Skin(string Base,string Rail,string Tile,string Highlight,string Foreground,string Secondary,string Font,bool light=false);
     static readonly Dictionary<string,Skin> skins=new(){

@@ -92,7 +92,7 @@ public partial class MainWindow {
         translate.Click+=async(_,_)=>{
             if(lyricJob!=null){CancelTranslation();translate.Content="Traducir";return;}
             if(notes!=null){ToggleNotes();return;}
-            if(db.WriterSecret==""){Note("Configura antes el guion en Mi DJ.");return;}
+            if(db.Ai.Writer=="Local"){Note("Configura antes el guion en Mi DJ.");return;}
             var language=Lyrics.Language();
             if(language.Name.Length==0){Note("No se ha podido determinar el idioma de Windows.");return;}
             string warning="Se enviará la letra al modelo de guion configurado. ¿Traducirla a "+language.NativeName+"?";
@@ -112,6 +112,8 @@ public partial class MainWindow {
                 }
                 notes=result;
                 ToggleNotes();
+            }catch(ProviderError error){
+                if(lyricJob==job&&Active())Note(error.Message);
             }catch(ArgumentOutOfRangeException){
                 if(lyricJob==job&&Active())Note("La letra es demasiado extensa para traducirla.");
             }catch(Exception){

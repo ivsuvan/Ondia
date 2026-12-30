@@ -5,6 +5,10 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../ProviderLogin.cs" Link="ProviderLogin.cs" />
+    <Compile Include="../DjProviders.cs" Link="DjProviders.cs" />
+    <Compile Include="../DjRotation.cs" Link="DjRotation.cs" />
+    <Compile Include="../RealtimeVoice.cs" Link="RealtimeVoice.cs" />
     <Compile Include="../Lyrics.cs" Link="Lyrics.cs" />
     <Compile Include="../DialScale.cs" Link="DialScale.cs" />
   </ItemGroup>

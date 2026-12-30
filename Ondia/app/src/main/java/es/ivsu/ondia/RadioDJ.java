@@ -597,7 +597,9 @@ public final class RadioDJ {
         listener.onPlan();
         ui.postDelayed(spot.deadline,(settings.omni || settings.studio!=null)?180000L:PREP_LIMIT_MS);
         if(spot.preview){synthesize(spot);return;}
-        final Booth copy=booth.snapshot();
+        spot.variety=settings.variety();
+        final Booth copy=booth.snapshot(ScriptVariety.memory(spot.variety));
+        final String previous=recent.peekLast();
         copy.setLength(feedback.forSpot(settings.length,spot.manual));
         final Settings prefs=settings;
         final boolean first=!policy.hasSpoken;
@@ -606,6 +608,8 @@ public final class RadioDJ {
             if(spot.cancelled)return;
             try{
                 spot.write(copy,prefs,available,first);
+                for(int retry=0;retry<3&&previous!=null&&previous.equalsIgnoreCase(spot.plan.local);retry++)
+                    spot.write(copy,prefs,available,first);
                 if(!spot.cancelled)ui.post(()->{if(valid(spot))synthesize(spot);});
             }catch(RuntimeException failure){
                 if(!spot.cancelled)ui.post(()->fail(spot,"No se pudo preparar el guion."));
@@ -618,7 +622,7 @@ public final class RadioDJ {
         if(spot.export!=null && settings.synthesized() && !settings.connected()){
             fail(spot,"Comprueba la conexión y la configuración de la voz del DJ.");return;
         }
-        if(settings.synthesized() && settings.connected())fetch(spot);
+        if(settings.synthesized() && settings.connected() || !settings.synthesized() && settings.writer && !spot.preview)fetch(spot);
         else renderLocal(spot);
     }
 
@@ -639,12 +643,22 @@ public final class RadioDJ {
             try{
                 JSONObject script=null;
                 if(spot.writerRequest!=null){
-                    try{script=spot.writerRequest.compose(s.gemini?s.geminiKey:s.personal,body,s.gemini);}
-                    catch(DirectVoice.Failure failure){
+                    String cacheKey=ScriptVariety.key(body);
+                    String reused=s.scripts.reuse(spot.variety,cacheKey,body.getJSONArray("recent"));
+                    if(reused!=null)script=new JSONObject().put("text",reused);
+                    else try{
+                        if("openai".equals(s.selectedWriter)){
+                            spot.writerRequest.limits=s.accounts.observer("openai")::observe;
+                            script=s.accounts.measure("openai","scripts",()->spot.writerRequest.compose(s.personal,body,false));
+                        }else script=s.accounts.compose(s.selectedWriter,s.key(s.selectedWriter),body);
+                        if(!spot.cancelled&&!s.privateText(script.getString("text")))s.scripts.save(spot.variety,cacheKey,script.getString("text"));
+                    }catch(Exception failure){
                         if(spot.cancelled || Thread.currentThread().isInterrupted())return;
                         // No se lee un intento de noticia o anécdota que carece de fuente.
                         if(spot.research)throw failure;
-                        ui.post(()->{if(valid(spot))info(failure.getMessage()+" Se usará el guion local.");});
+                        String hint=failure instanceof DirectVoice.Failure||failure instanceof AIHTTP.Problem?
+                                failure.getMessage():"No se pudo consultar al guionista.";
+                        ui.post(()->{if(valid(spot))info(hint+" Se usará el guion local.");});
                     }
                 }
                 if(spot.cancelled || Thread.currentThread().isInterrupted())return;
@@ -655,7 +669,22 @@ public final class RadioDJ {
                 if(spoken.trim().isEmpty() || spot.research && !link.startsWith("https://"))throw new IllegalArgumentException();
                 final String kind=spot.preview?"short":spot.plan.kind;
                 byte[] audio;
-                if(s.eleven){
+                if(s.privateText(spoken))throw new AIHTTP.Problem(0,"El guion contiene datos privados.");
+                if(!s.cloud){
+                    ui.post(()->{
+                        if(!valid(spot))return;
+                        spot.scriptOverride=spoken;
+                        if(spot.research){spot.webUrl=link;spot.webTitle=reference;}
+                        if(s.neural)fetch(spot);else renderLocal(spot);
+                    });
+                    return;
+                }else if(s.cloudVoice){
+                    audio=s.accounts.speak(s.engine,s.key(s.engine),s.voice,spoken,
+                            StudioVoice.delivery(s.dialect,s.expression,s.style,s.persona,kind),s.voicePace);
+                }else if(s.direct){
+                    audio=s.accounts.measure("openai","voices",()->Base64.decode(
+                            DirectVoice.generate(s.personal,body,spoken).getString("audio"),Base64.DEFAULT));
+                }else if(s.eleven){
                     audio=spot.elevenRequest.generate(s.elevenKey,spoken,s.elevenModel,s.elevenVoice);
                 }else if(s.studio!=null){
                     String direction=s.studioDirect?StudioVoice.delivery(s.dialect,s.expression,s.style,s.persona,kind):"";
@@ -667,14 +696,14 @@ public final class RadioDJ {
                 if(!spot.cancelled)ui.post(()->{
                     if(!valid(spot))return;
                     if(spot.research){spot.webUrl=link;spot.webTitle=reference;}
-                    spot.error=s.eleven?"No se pudo reproducir la voz de ElevenLabs.":
+                    spot.error=s.cloudVoice||s.direct?"No se pudo reproducir el audio del proveedor.":s.eleven?"No se pudo reproducir la voz de ElevenLabs.":
                             s.studio!=null?"No se pudo reproducir la voz del estudio.":"No se pudo reproducir la voz que ha enviado Magnific.";
                     received(spot,spoken,audio);
                 });
             }catch(Exception e){
                 if(spot.cancelled || Thread.currentThread().isInterrupted())return;
-                String reason=(e instanceof ElevenVoice.Failure || e instanceof MagnificVoice.Failure || e instanceof StudioVoice.Failure || e instanceof DirectVoice.Failure)?
-                      e.getMessage():s.eleven?"No se pudo preparar la voz de ElevenLabs.":
+                String reason=(e instanceof AIHTTP.Problem || e instanceof ElevenVoice.Failure || e instanceof MagnificVoice.Failure || e instanceof StudioVoice.Failure || e instanceof DirectVoice.Failure)?
+                      e.getMessage():s.cloudVoice||s.direct?"No se pudo preparar la voz. Revisa Cuentas y consumo.":s.eleven?"No se pudo preparar la voz de ElevenLabs.":
                       s.studio!=null?"No se pudo preparar la voz del estudio.":"No se pudo preparar la voz de ElevenLabs. Revisa Magnific en Mi DJ.";
                 ui.post(()->{if(valid(spot)){spot.error=reason;received(spot,"",null);}});
             }
@@ -684,8 +713,8 @@ public final class RadioDJ {
     private void fetch(Spot spot) {
         final JSONObject body;
         final Settings s = settings;
-        if(s.neural){
-            final String spoken=spot.preview?(s.omni?"Son las once y sigo con esta canción en la cabeza.":CASTING):spot.plan.local;
+        if(s.neural&&(!s.writer||spot.preview||spot.scriptOverride!=null)){
+            final String spoken=spot.preview?(s.omni?"Son las once y sigo con esta canción en la cabeza.":CASTING):spot.scriptOverride!=null?spot.scriptOverride:spot.plan.local;
             final float pace=pace(spot)*s.neuralSpeed/100f;
             spot.future=worker.submit(()->{
                 if(spot.cancelled || Thread.currentThread().isInterrupted())return;
@@ -705,7 +734,7 @@ public final class RadioDJ {
         }
         // En viajes se aprueba el número de intervenciones antes de descargar.
         // TapeRecorder no admite más de una petición por cada turno de ese plan.
-        if(spot.export==null && (s.direct || s.mag || s.eleven || s.writer && !spot.preview)){
+        if(spot.export==null && (s.direct || s.cloudVoice || s.mag || s.eleven || s.writer && !spot.preview)){
             long nowMs=SystemClock.elapsedRealtime();
             while(!directCalls.isEmpty() && nowMs-directCalls.peekFirst()>=3600000L)directCalls.removeFirst();
             if(directCalls.size()>=40){spot.error="Has alcanzado el límite de 40 locuciones por hora.";fallback(spot);return;}
@@ -726,7 +755,7 @@ public final class RadioDJ {
                     .put("length",spot.preview?"short":spot.plan.length)
                     .put("moment",spot.manual || spot.bridge?"now":"before").put("research",spot.research)
                     .put("fact",spot.fact==null?"":spot.fact.optString("fact"))
-                    .put("recent", spot.preview ? new JSONArray() : recentScripts(s))
+                    .put("recent", spot.preview ? new JSONArray() : recentScripts(s,spot.variety))
                     .put("played", spot.preview ? 0 : Math.max(0, spot.played - (spot.manual ? 1 : 0)))
                     .put("preview", spot.preview);
             // El servidor anterior entiende «now» y evita presentar el tema
@@ -736,23 +765,22 @@ public final class RadioDJ {
             // una búsqueda, sin incluir la nota en el JSON que viaja al buscador.
             if(!spot.preview && !s.soul.isEmpty() && (s.direct || s.writer || !spot.research && !s.url.isEmpty()))
                 body.put("soul",s.soul);
-            if(s.direct && !spot.preview && !spot.research)body.put("_localLine",spot.plan.local);
             if(spot.block!=null) body.put("blockLabel",spot.block.optString("label"))
                     .put("blockCount",spot.block.optInt("count"))
                     .put("blockReason",spot.block.optString("reason"));
         } catch (JSONException invalid) { fallback(spot);return; }
-        if(s.mag || s.eleven || s.studio!=null){externalVoice(spot,s,body);return;}
+        if(s.direct || s.cloudVoice || s.writer || s.mag || s.eleven || s.studio!=null){externalVoice(spot,s,body);return;}
         spot.future = worker.submit(() -> {
             if (spot.cancelled || Thread.currentThread().isInterrupted()) return;
             try {
-                JSONObject response = s.direct?DirectVoice.generate(s.personal,body):Net.post(s.url, s.token, "/v1/dj", body);
+                JSONObject response = Net.post(s.url, s.token, "/v1/dj", body);
                 if (spot.cancelled) return;
                 String spoken = clean(response.optString("text", ""), 415);
                 String encoded = response.optString("audio", "");
                 if (spoken.isEmpty() || encoded.length() < 150 || encoded.length() > 3000000) {
                     throw new IllegalArgumentException();
                 }
-                if(!s.direct && !spot.preview){
+                if(!spot.preview){
                     // Compatibilidad con instalaciones antiguas del servidor.
                     String line=Soul.editorial(spoken,body);
                     boolean reject=Soul.from(s.soul).veto(line)||Soul.echo(s.soul,spoken)
@@ -774,18 +802,16 @@ public final class RadioDJ {
                     }
                     received(spot, spoken, bytes);
                 });
-            } catch (DirectVoice.Failure failure) {
-                ui.post(()->{spot.error=failure.getMessage();received(spot,"",null);});
             } catch (Exception error) {
                 ui.post(() -> received(spot, "", null));
             }
         });
     }
 
-    private JSONArray recentScripts(Settings s){
+    private JSONArray recentScripts(Settings s,String variety){
         // Los seis anteriores adicionales se comparan solo en el dispositivo.
         JSONArray scripts=new JSONArray();
-        int start=s.url.isEmpty()?0:Math.max(0,recent.size()-6);
+        int start=Math.max(0,recent.size()-(s.url.isEmpty()?("fresh".equals(variety)?24:12):6));
         for(String line:recent)if(start--<=0)scripts.put(line);
         return scripts;
     }
@@ -968,7 +994,7 @@ public final class RadioDJ {
         if(!settings.synthesized())for(Voice v:localVoices){
             if(v.getName().equals(settings.voice)){chosen=v;break;}
         }
-        String text=spot.preview?previewText():spot.plan.local;
+        String text=spot.preview?previewText():spot.scriptOverride!=null?spot.scriptOverride:spot.plan.local;
         local.render(tts,chosen,text,pace(spot),"Nocturno".equals(settings.style)?.95f:1f,
                 audio->received(spot,text,audio));
     }
@@ -1022,7 +1048,7 @@ public final class RadioDJ {
     }
     private void rememberSpot(Spot spot,boolean complete){
         feedback.end(complete);
-        remember(recent,clean(spot.text,415),12);
+        remember(recent,clean(spot.text,415),24);
         booth.heard(spot.plan,spot.text);
     }
     private void silence(){silence(false);}
@@ -1085,6 +1111,7 @@ public final class RadioDJ {
         StudioVoice.Request studioRequest;
         ElevenVoice.Request elevenRequest;
         DirectVoice.Writer writerRequest;
+        String scriptOverride,variety="balanced";
         volatile boolean cancelled;
         final Runnable deadline=()->fail(this,"El DJ no ha llegado a tiempo. La música continúa.");
 
@@ -1368,7 +1395,7 @@ public final class RadioDJ {
         if(text.isEmpty() || audio.length>TAPE_MAX || settings.privateText(combined)){
             fail(spot,"No se pudo guardar esta intervención del DJ.");return;
         }
-        remember(recent,clean(text,415),12);
+        remember(recent,clean(text,415),24);
         booth.heard(spot.plan,text);
         stories.heard(spot.fact);
         policy.hasSpoken=true;
@@ -1531,7 +1558,11 @@ public final class RadioDJ {
         final String bias;
         final String personal,magKey,magModel,magVoice;
         final boolean mag,writer;
-        final boolean eleven,gemini;
+        final boolean eleven,cloudVoice;
+        final CloudAccounts accounts;
+        final int authRevision;
+        final String engine,selectedWriter,grokKey,scriptVariety;
+        final ScriptVariety scripts=new ScriptVariety();
         final String elevenKey,elevenVoice,elevenModel,elevenWriter,geminiKey;
         final int stability,magSpeed;
         final String station, listener, style, voice, mode, url, token;
@@ -1558,8 +1589,13 @@ public final class RadioDJ {
             elevenVoice=eleven?config.optString("elevenVoice","").trim():"";
             elevenModel=eleven?config.optString("elevenModel","eleven_multilingual_v2"):"";
             elevenWriter=eleven?config.optString("elevenWriter","local"):"";
-            gemini="gemini".equals(elevenWriter);
-            geminiKey=gemini?config.optString("_gemini",""):"";
+            engine=config.optString("engine","android");
+            scriptVariety=config.optString("scriptVariety","auto");
+            cloudVoice="gemini".equals(engine)||"grok".equals(engine);
+            accounts=config.opt("_accounts") instanceof CloudAccounts?(CloudAccounts)config.opt("_accounts"):null;
+            authRevision=accounts==null?0:accounts.revision;
+            geminiKey=config.optString("_gemini","");
+            grokKey=config.optString("_grok","");
             mag="magnific".equals(config.optString("engine"));
             magKey=mag?config.optString("_magnific",""):"";
             magModel=config.optString("magModel","v4");
@@ -1574,11 +1610,14 @@ public final class RadioDJ {
             studioModel=studio!=null?config.optString("studioModel","tts-1"):"";
             boolean openWriter="openai".equals(elevenWriter) || mag && config.optBoolean("magWriter")
                     || studio!=null && config.optBoolean("studioWriter");
-            personal=direct||openWriter?config.optString("_session",""):"";
-            writer=openWriter && !personal.isEmpty() || gemini && !geminiKey.isEmpty();
-            boolean server="openai".equals(config.optString("engine"));
-            cloud = direct || mag || eleven || studio!=null || server;
-            research=config.optBoolean("research") && (direct || server || openWriter && writer);
+            boolean server="openai".equals(engine);
+            String selection=config.optString("djWriter","auto");
+            selectedWriter=server?"local":!"auto".equals(selection)?selection:
+                    direct||openWriter?"openai":"gemini".equals(elevenWriter)?"gemini":"local";
+            personal=direct||"openai".equals(selectedWriter)?config.optString("_session",""):"";
+            writer=accounts!=null && !"local".equals(selectedWriter) && available(selectedWriter);
+            cloud = direct || cloudVoice || mag || eleven || studio!=null || server;
+            research=config.optBoolean("research") && (server || writer && "openai".equals(selectedWriter));
             String name = clean(config.optString("station", ""), 60);
             station = name.isEmpty() ? "Ondia" : name;
             listener = clean(config.optString("listener", ""), 60);
@@ -1592,14 +1631,27 @@ public final class RadioDJ {
             token = server ? config.optString("token", "").trim() : "";
         }
 
+        String variety(){
+            return writer?accounts.variety(selectedWriter,scriptVariety):ScriptVariety.mode(scriptVariety,-1,-1);
+        }
         boolean synthesized(){return cloud||neural;}
+        String key(String id){
+            return "grok".equals(id)?grokKey:"gemini".equals(id)?geminiKey:"openai".equals(id)?personal:"";
+        }
+        boolean available(String id){
+            if(accounts==null)return false;
+            if("chatgpt".equals(id))return accounts.chat.available();
+            if("gemini".equals(id)&&accounts.google())return true;
+            return !key(id).isEmpty();
+        }
         boolean privateText(String s){
             if(studio!=null && studio.privateValue(s))return true;
-            for(String secret:new String[]{personal,magKey,geminiKey,elevenKey,token})
+            for(String secret:new String[]{personal,magKey,geminiKey,grokKey,elevenKey,token})
                 if(secret.length()>=6 && s.contains(secret))return true;
             return false;
         }
         boolean connected() {
+            if(cloudVoice)return available(engine);
             if(neural || studio!=null)return true;
             if(eleven)return !elevenKey.isEmpty() && ElevenVoice.validId(elevenVoice) && ElevenVoice.validModel(elevenModel);
             if(mag)return !magKey.isEmpty();
@@ -1611,7 +1663,8 @@ public final class RadioDJ {
         }
 
         boolean same(Settings s) {
-            return soul.equals(s.soul) && studio==s.studio && missingStudio==s.missingStudio && studioVoice.equals(s.studioVoice) && studioModel.equals(s.studioModel)
+            return scriptVariety.equals(s.scriptVariety) && authRevision==s.authRevision && engine.equals(s.engine) && selectedWriter.equals(s.selectedWriter)
+                    && grokKey.equals(s.grokKey) && soul.equals(s.soul) && studio==s.studio && missingStudio==s.missingStudio && studioVoice.equals(s.studioVoice) && studioModel.equals(s.studioModel)
                     && studioDirect==s.studioDirect && omni==s.omni && omniRevision==s.omniRevision &&
                     eleven==s.eleven && elevenKey.equals(s.elevenKey) && elevenModel.equals(s.elevenModel)
                     && elevenVoice.equals(s.elevenVoice) && elevenWriter.equals(s.elevenWriter) && geminiKey.equals(s.geminiKey) &&

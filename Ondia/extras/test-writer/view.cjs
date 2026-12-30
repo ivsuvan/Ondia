@@ -19,6 +19,9 @@ const root=path.resolve(__dirname,'../../app/src/main/assets');
     Ondia:{lyricsLanguage:()=> 'es-419'},settings:{engine:'direct'},keys:{openai:true},state:{position:1070,duration:9000}
    });
   });
+  // La vista de letras aislada usa la selección real de cuenta de Mi DJ.
+  const app=require('node:fs').readFileSync(path.join(root,'app.js'),'utf8');
+  await page.addScriptTag({content:app.slice(app.indexOf('function aiReady('),app.indexOf('function writerLabel('))});
   await page.addScriptTag({path:path.join(root,'collection24.js')});
   await page.addScriptTag({path:path.join(root,'lyrics.js')});
   page.setDefaultTimeout(5000);

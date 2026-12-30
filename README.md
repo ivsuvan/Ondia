@@ -4,7 +4,9 @@ Ondia convierte tu colección de música en una emisora de radio. Elige un disco
 
 ## En desarrollo
 
-**Android 2.4.6, Mac 2.5.2, Windows 2.4.2 e iOS 2.5.0 beta 4** incorporan un dial adaptado a cada diseño. En el móvil está al alcance del pulgar. En el escritorio puedes seguir usándolo mientras exploras la biblioteca.
+**Android 2.4.7, Mac 2.5.3, Windows 2.4.3 e iOS 2.5.0 en desarrollo** incorporan [cuentas, consumo y variedad del DJ](docs/cuentas.md). Puedes escribir con tu plan de ChatGPT si tienes acceso, o usar Gemini o Grok para el guion y la voz. Cada servicio muestra su forma de conexión. El modo automático ajusta la reutilización de guiones al margen conocido.
+
+El dial se adapta a cada diseño. En el móvil está al alcance del pulgar. En el escritorio puedes seguir usándolo mientras exploras la biblioteca.
 
 - **Música.** Pulsa el contador para alternar entre el tiempo transcurrido y el que queda. Arrastra la aguja para ver a qué instante vas a saltar y suelta para ir allí. Si la forma de onda aún no está disponible, la escala sigue funcionando cuando se conoce la duración.
 - **Radio.** El dial reúne tus emisoras de Internet. Los números corresponden a canales de tu lista. Puedes recorrerlos antes de soltar la aguja para cambiar de emisión.

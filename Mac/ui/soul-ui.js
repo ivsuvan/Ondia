@@ -10,7 +10,7 @@ const SoulPanel=(()=>{
   const profile=draft??current();
   const writer=o().engine==='remote'?'El servidor de Ondia':providerNames[o().writerProvider];
   const note=writer?writer+' recibirá estas pautas para escribir el guion. Evita datos privados.':
-    'Con OpenAI, Gemini o el servidor de Ondia, el guionista recibirá el texto completo. Evita datos privados.';
+    'Si usas un guionista en línea, recibirá estas pautas. Evita incluir datos privados.';
   return card('Personalidad del DJ',pref('style','Tono de partida',tones)+
    `<div id="soulPanel">
     <div class="between"><label for="djSoul">Cómo quieres que te hable</label>

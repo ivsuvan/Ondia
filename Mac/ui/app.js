@@ -1,7 +1,7 @@
 'use strict';
 const p=player,stage=$('#stage'),modal=$('#modal'),o=()=>p.options;
 let page='radio',key='',cfg={},models={},platform='',fullQueue=true,filtered=[],groupBy='all',source='all',currentList='',limit=100,drag=false,dragIndex=-1,volume=.8,searchTimer,toastTimer,scanInfo=null;
-const navHistory=[],forward=[],engines={system:'Voces del Mac',studio:'Estudio de voces',piper:'Piper',kokoro:'Kokoro 82M',openai:'OpenAI Realtime',eleven:'ElevenLabs · Directo',magnific:'ElevenLabs · Magnific',remote:'Servidor de Ondia'};
+const navHistory=[],forward=[],engines={system:'Voces del Mac',studio:'Estudio de voces',piper:'Piper',kokoro:'Kokoro 82M',google:'Gemini · Google Cloud',gemini:'Gemini · API',grok:'Grok · API',openai:'OpenAI Realtime',eleven:'ElevenLabs · Directo',magnific:'ElevenLabs · Magnific',remote:'Servidor de Ondia'};
 const sources={demo:'De muestra',local:'Este Mac',remote:'Servidor de Ondia',subsonic:'Subsonic'};
 const fold=t=>String(t||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
 const count=n=>n.toLocaleString('es-ES')+(n===1?' canción':' canciones');

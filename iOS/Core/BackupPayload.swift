@@ -5,7 +5,7 @@ import Foundation
 enum BackupPayload {
     private typealias Object = [String: Any]
     private static let invalid = Notice("La copia contiene datos incompatibles con esta versión de Ondia.")
-    private static let names = ["server", "studio", "openai", "custom", "eleven", "magnific"]
+    private static let names = ["server", "studio", "openai", "custom", "gemini", "grok", "eleven", "magnific"]
     private struct Native: Decodable {
         var format = "ondia"
         var version = 1
@@ -22,7 +22,7 @@ enum BackupPayload {
         var second: Double
     }
 
-    private static let providers = ["openai","gemini","eleven","magnific"]
+    private static let providers = ["openai","gemini","grok","eleven","magnific"]
 
     private static func milliseconds(_ seconds: Double) -> Int {
         guard seconds.isFinite, seconds > 0 else { return 0 }
@@ -70,17 +70,18 @@ enum BackupPayload {
     }
 
     private static func options(_ s: Settings, keys: Keys, credentials: Object) -> Object {
-        let writer = s.writer == "openai" ? "openai" : "local"
+        let writer = ["openai","gemini","grok"].contains(s.writer) ? s.writer : "local"
         let mode = s.interval == 0 ? "auto" : (s.interval > 0 ? "fixed" : "random")
         let voice = ["openai":s.openVoice, "eleven":s.elevenID, "magnific":s.magID,
-                     "studio":s.studioID][s.voice] ?? ""
+                     "studio":s.studioID, "grok":s.grokVoice ?? "eve", "gemini":s.geminiVoice ?? "Kore"][s.voice] ?? ""
         let skin = ["Surco":"surco","Pulso":"pulso","Prisma":"prisma","Cinta":"cinta","Cyberpunk":"cyber",
                     "Brisa":"brisa","8 bits":"pixel","Linde":"linde","iPod Classic":"ipod","Winamp":"winamp"][s.skin] ?? "classic"
         return [
             "levelMusic":s.normalize, "beatMix":s.mix, "wideMix":s.wideMix, "mixSeconds":Int(s.mixSeconds.rounded()),
             "speed":s.speed, "eq":s.eq, "enabled":s.dj, "djMuted":false, "djGain":Int(s.djDB.rounded()),
             "talkIntro":s.overlap, "mode":mode, "interval":s.interval > 0 ? s.interval : 3, "soul":portableSoul(s.soul,keys:keys,credentials:credentials),
-            "writerProvider":writer, "writer":writer != "local", "engine":s.voice == "apple" ? "system" : s.voice,
+            "scriptVariety":s.scriptVariety ?? "auto",
+            "writerProvider":writer, "writer":writer != "local", "engine":["apple","google"].contains(s.voice) ? "system" : s.voice,
             "voice":clipped(voice,400), "elevenVoice":clipped(s.elevenID,400), "magVoice":clipped(s.magID,400),
             "studioServerVoice":clipped(s.studioID,400), "studioModel":clipped(s.studioModel,400), "studioMode":"server",
             "elevenModel":ElevenDirection.model(s),
@@ -347,8 +348,8 @@ enum BackupPayload {
               db.pending.allSatisfy(validReference),
               ["subsonic","key","music","ondia"].contains(db.server.kind),
               keys.values.allSatisfy({ $0.utf8.count <= 8192 && $0.rangeOfCharacter(from: .controlCharacters) == nil }),
-              ["local","openai","custom"].contains(s.writer),
-              ["apple","openai","eleven","magnific","studio"].contains(s.voice),
+              ["local","openai","custom","chatgpt","google","gemini","grok"].contains(s.writer),
+              ["apple","openai","google","gemini","grok","eleven","magnific","studio"].contains(s.voice),
               (0.5...2).contains(s.speed), (0.5...2).contains(s.rate),
               (0...30).contains(s.mixSeconds), (-24...24).contains(s.djDB),
               (-1...30).contains(s.interval), (0...8).contains(s.preload), (0...2).contains(s.loop),
@@ -463,8 +464,11 @@ enum BackupPayload {
         s.djDB = o["djGain"] as? Double ?? s.djDB
         s.overlap = o["talkIntro"] as? Bool ?? s.overlap
         s.soul = text("soul")
-        s.voice = ["studio","openai","eleven","magnific"].contains(text("engine")) ? text("engine") : "apple"
-        s.writer = text("writerProvider") == "openai" ? "openai" : "local"
+        s.voice = ["studio","openai","gemini","grok","eleven","magnific"].contains(text("engine")) ? text("engine") : "apple"
+        s.writer = ["openai","gemini","grok"].contains(text("writerProvider")) ? text("writerProvider") : "local"
+        s.scriptVariety = ScriptVariety(rawValue:text("scriptVariety"))?.rawValue
+        if s.voice == "gemini", !text("voice").isEmpty { s.geminiVoice = text("voice") }
+        if s.voice == "grok", !text("voice").isEmpty { s.grokVoice = text("voice") }
         if s.voice == "openai", !text("voice").isEmpty { s.openVoice = text("voice") }
         s.elevenID = text("elevenVoice")
         if ElevenDirection.models.contains(text("elevenModel")) {

@@ -38,7 +38,7 @@ public partial class MainWindow : Window {
         catch(UnauthorizedAccessException){Note("No se pudo escribir en la carpeta de Ondia.");}
     }
     public MainWindow(){
-        InitializeComponent();ConnectDials();
+        SetupProviders();InitializeComponent();ConnectDials();
         foreach(var s in db.Songs)catalog[s.Id]=s;
         foreach(var id in db.Queue)if(catalog.TryGetValue(id,out var t)&&!t.Hidden)queue.Add(t);
         Volume.Value=db.Volume;
@@ -66,7 +66,7 @@ public partial class MainWindow : Window {
             Loaded+=async(_,_)=>await Import(Environment.GetCommandLineArgs().Skip(1).ToArray());
     }
     void Navigate(string name,string selected=""){
-        EndStory();ClearLyrics();CancelStationSearch();page=name;list=selected;Heading.Text=list.Length>0?list:name;
+        CancelAccountView();EndStory();ClearLyrics();CancelStationSearch();page=name;list=selected;Heading.Text=list.Length>0?list:name;
         foreach(var pair in links){
             pair.Value.SetResourceReference(BackgroundProperty,pair.Key==name?"Hover":"Chrome");
             pair.Value.SetResourceReference(ForegroundProperty,pair.Key==name?"Accent":"Muted");
@@ -233,6 +233,6 @@ public partial class MainWindow : Window {
         e.Handled=true;
     }
     void ClosingApp(object? sender,CancelEventArgs e){
-        closing=true;StopSleeves();CancelEnergy();CancelStationSearch();timer.Stop();persist.Stop();EndStory();ClearLyrics();Save();ResetStandby();StopVoice();main.Close();standby.Close();
+        closing=true;CancelAccounts();StopSleeves();CancelEnergy();CancelStationSearch();timer.Stop();persist.Stop();EndStory();ClearLyrics();Save();ResetStandby();StopVoice();main.Close();standby.Close();
     }
 }

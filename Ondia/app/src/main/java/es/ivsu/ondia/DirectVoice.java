@@ -299,7 +299,9 @@ final class DirectVoice {
 
     static class Failure extends Exception {
         private static final long serialVersionUID = 1L;
-        private Failure(String safe) { super(safe); }
+        final boolean limited;
+        private Failure(String safe) {this(safe,false);}
+        private Failure(String safe,boolean limited) {super(safe);this.limited=limited;}
     }
 
     private static final class RejectedScript extends Failure {
@@ -308,6 +310,10 @@ final class DirectVoice {
     }
 
     static JSONObject generate(String key, JSONObject data) throws Exception {
+        return generate(key,data,null);
+    }
+
+    static JSONObject generate(String key, JSONObject data, String supplied) throws Exception {
         try {
             if (key == null || !key.matches("[!-~]{12,512}"))
                 throw new Failure("Introduce una clave de la API de OpenAI válida.");
@@ -319,7 +325,10 @@ final class DirectVoice {
             String style = style(clean(data.opt("style"), 20));
             boolean preview = Boolean.TRUE.equals(data.opt("preview"));
             JSONObject script;
-            if(preview)script=new JSONObject().put("text", SAMPLE);
+            if(supplied!=null){
+                if(supplied.isEmpty()||supplied.contains(key))throw new Failure("Revisa el guion.");
+                script=new JSONObject().put("text",supplied);
+            }else if(preview)script=new JSONObject().put("text", SAMPLE);
             else{
                 JSONObject info=context(data);
                 try{
@@ -381,7 +390,7 @@ final class DirectVoice {
         if (status == 403 || status == 404)
             return new Failure(voice ? "Revisa el acceso a Realtime en tu proyecto de OpenAI."
                     : "Revisa el acceso al modelo de texto en tu proyecto de OpenAI.");
-        if (status == 429) return new Failure("Revisa el saldo y los límites de la API de OpenAI.");
+        if (status == 429) return new Failure("Revisa el saldo y los límites de la API de OpenAI.",true);
         return new Failure(voice ? "No se pudo abrir la sesión de voz de OpenAI."
                 : "OpenAI no pudo crear el guion de esta intervención.");
     }
@@ -450,7 +459,7 @@ final class DirectVoice {
         out.put("played", Math.min(100000, Math.max(0, data.optInt("played", 0))));
         JSONArray recent = data.optJSONArray("recent"), trimmed = new JSONArray();
         if (recent != null)
-            for (int i = Math.max(0, recent.length() - 12); i < recent.length(); i++) {
+            for (int i = Math.max(0, recent.length() - 24); i < recent.length(); i++) {
                 String line = publicText(recent.opt(i), MAX_SCRIPT);
                 if (!line.isEmpty()) trimmed.put(line);
             }
@@ -522,6 +531,7 @@ final class DirectVoice {
     static final class Writer {
         private volatile boolean cancelled;
         private volatile HttpsURLConnection pending;
+        java.util.function.BiConsumer<HttpsURLConnection,Integer> limits;
 
         void cancel() {
             cancelled = true;
@@ -585,6 +595,7 @@ final class DirectVoice {
                 check();
                 try (OutputStream out = c.getOutputStream()) { out.write(bytes); }
                 int status = c.getResponseCode();
+                if(limits!=null)limits.accept(c,status);
                 if (status != 200) {
                     if (!gemini) throw httpError(status, false);
                     if (status == 401 || status == 403) throw new Failure("Revisa la clave y el acceso a Gemini.");
@@ -655,7 +666,7 @@ final class DirectVoice {
         return validate(text, result, context);
     }
 
-    private static JSONObject validate(String text, JSONObject result, JSONObject context) throws Exception {
+    static JSONObject validate(String text, JSONObject result, JSONObject context) throws Exception {
         text = clean(text, 4096).replaceAll("^[\"“”«»]+|[\"“”«»]+$", "").trim();
         Length length = Length.from(context);
         if("outro".equals(context.opt("moment")) && Soul.badBridge(text,context))throw new RejectedScript();

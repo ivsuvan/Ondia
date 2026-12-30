@@ -94,6 +94,10 @@ struct Settings: Codable, Equatable, Sendable {
     var voice = "apple"
     var appleID = ""
     var openVoice = "marin"
+    var scriptVariety: String?
+    var chatModel: String?
+    var geminiVoice: String?
+    var grokVoice: String?
     var elevenID = ""
     var magID = ""
     var studioURL = ""

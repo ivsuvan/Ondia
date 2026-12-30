@@ -182,7 +182,7 @@ function createWriter(query=speech.writerQuery){
     const {kind,request}=p;
     if(!['djList','translateLyrics'].includes(kind)||typeof request!=='string'||!/^[\w.:-]{1,96}$/.test(request))invalid();
     const provider=speech.writerFor(state.options||{});
-    if(!provider||!keys[provider])throw Error('Elige OpenAI o Gemini como guionista y guarda su clave en Mi DJ.');
+    if(!provider||!keys[provider])throw Error('Inicia sesión o guarda una clave y elige un guionista en Mi DJ → Cuentas y uso.');
     if(provider!==p.provider)throw Error('Ha cambiado el guionista. Vuelve a abrir la petición.');
     const controller=new AbortController(),context={keys,provider,signal:controller.signal};
     active.get(kind)?.controller.abort();

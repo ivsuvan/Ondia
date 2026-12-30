@@ -227,7 +227,8 @@ import AVFoundation
             if previous.loop != newValue.loop || previous.dj != newValue.dj || previous.preload != newValue.preload || previous.interval != newValue.interval {
                 stageNext()
             } else if previous.soul != newValue.soul || previous.writer != newValue.writer || previous.voice != newValue.voice ||
-                        previous.appleID != newValue.appleID || previous.elevenID != newValue.elevenID ||
+                        previous.scriptVariety != newValue.scriptVariety || previous.chatModel != newValue.chatModel || previous.geminiVoice != newValue.geminiVoice ||
+                        previous.grokVoice != newValue.grokVoice || previous.appleID != newValue.appleID || previous.elevenID != newValue.elevenID ||
                         previous.expression != newValue.expression || previous.dialect != newValue.dialect ||
                         previous.elevenModel != newValue.elevenModel || previous.elevenDelivery != newValue.elevenDelivery || previous.openVoice != newValue.openVoice || previous.persona != newValue.persona || previous.length != newValue.length ||
                         previous.magID != newValue.magID || previous.rate != newValue.rate || previous.studioID != newValue.studioID ||
@@ -338,6 +339,7 @@ import AVFoundation
     func storeKeys(_ value: Keys) throws {
         try Vault.write(value)
         keys = value
+        Task { await host.resetScripts() }
         djIssue = nil
         updateCue()
     }
@@ -761,7 +763,7 @@ import AVFoundation
         guard !connecting, !importing, travel == nil else { throw Notice("Espera a que termine la importación o el viaje.") }
         var new = library
         var restored = replacement
-        for service in ["openai","eleven","magnific","gemini"] where restored[service] == nil {
+        for service in ["openai","eleven","magnific","gemini","grok"] where restored[service] == nil {
             restored[service] = keys[service]
         }
         if new.server.url.isEmpty && replacement["server"] == nil {
@@ -802,6 +804,7 @@ import AVFoundation
         delayedSave?.cancel()
         try Store.replace(new,keys:restored)
         keys = restored
+        Task { await host.resetScripts() }
         db = new
         rebuild()
         meter.second = db.second

@@ -111,7 +111,7 @@ public final class TestKeyVault {
         Settings prefs=new Settings();
         FakeKeys keys=new FakeKeys();
         KeyVault initial=new KeyVault(prefs.prefs(),keys);
-        String[] providers={"openai","magnific","eleven","gemini"};
+        String[] providers={"openai","magnific","eleven","gemini","grok","chatgpt","google"};
         for(String id:providers){
             check(initial.read(id).isEmpty());
             initial.write(id,"synthetic-api-secret-"+id);

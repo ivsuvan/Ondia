@@ -67,7 +67,7 @@ const button=(a,k,title,cls='',extra='',fill=false)=>`<button class="icon ${cls}
 const flat=(a,k,text,cls='secondary',extra='')=>`<button class="${cls}" data-a="${a}" ${extra}>${I(k)}${esc(text)}</button>`;
 const rowbtn=(a,k,text,extra='',cls='')=>flat(a,k,text,'linebtn '+cls,extra);
 const soundDefaults={wideMix:true,djShuffle:true,beatMix:false,mixSeconds:8,mixLimit:8,levelMusic:true,speed:100,eq:'flat',fadeIn:0,jumpSeconds:10,swipe:true,resumePosition:true};
-const defaults={...soundDefaults,streamCache:4,keepStreams:false,cacheGb:5,skinId:'classic',platterSpeed:'33',soul:'',studioModel:'tts-1',studioVoice:'default',studioName:'',studioWriter:false,studioDirect:true,djGain:6,talkIntro:true,universalCuesOnline:true,elevenVoice:'',elevenName:'',elevenModel:'eleven_multilingual_v2',elevenWriter:'local',magModel:'v4',magVoice:'KHCvMklQZZo0O30ERnVn',magStability:50,magSpeed:100,magWriter:false,theme:'dark',accent:'coral',artShape:'soft',dialect:'es-ES',voiceModel:'mini',expression:'natural',voicePace:100,autoEnergy:true,chip:false,length:'auto',persona:'complice',neuralSpeed:100,grouping:'blend',enabled:true,research:false,bias:'mix',tanda:0,mode:'smart',interval:3,min:2,max:5,engine:'android',voice:'',style:'Cercano',station:'Ondia',listener:'',bed:18};
+const defaults={...soundDefaults,djWriter:'auto',scriptVariety:'auto',streamCache:4,keepStreams:false,cacheGb:5,skinId:'classic',platterSpeed:'33',soul:'',studioModel:'tts-1',studioVoice:'default',studioName:'',studioWriter:false,studioDirect:true,djGain:6,talkIntro:true,universalCuesOnline:true,elevenVoice:'',elevenName:'',elevenModel:'eleven_multilingual_v2',elevenWriter:'local',magModel:'v4',magVoice:'KHCvMklQZZo0O30ERnVn',magStability:50,magSpeed:100,magWriter:false,theme:'dark',accent:'coral',artShape:'soft',dialect:'es-ES',voiceModel:'mini',expression:'natural',voicePace:100,autoEnergy:true,chip:false,length:'auto',persona:'complice',neuralSpeed:100,grouping:'blend',enabled:true,research:false,bias:'mix',tanda:0,mode:'smart',interval:3,min:2,max:5,engine:'android',voice:'',style:'Cercano',station:'Ondia',listener:'',bed:18};
 const tabs=[['radio','En el aire'],['mic','Mi DJ'],['library','Biblioteca'],['fm','Radio FM'],['settings','Ajustes']];
 let tracks=[],lookup=new Map(),settings={...defaults},shelves={fav:[],lists:[],tags:{}},page='radio',filter='own',listIndex=-1,query='',limit=65,shown=[];
 let queue={ids:[],index:0,shuffle:false,repeat:1},state={},url='',ai=false,voices=[],busy='',sheet='',focusId='',toastID,dragging=false,started=false,deadline=0,qstart=0,qlimit=45;
@@ -117,8 +117,8 @@ function quote(){
 }
 let pack={installed:false,percent:-1},energy={},chip={},lastLookup=0;
 const gear='settings';
-const isPaid=()=>['eleven','magnific','openai','direct'].includes(settings.engine);
-const engines={studio:'Estudio',omni:'OmniVoice',magnific:'Magnific',eleven:'ElevenLabs',android:'Android',direct:'OpenAI',openai:'OpenAI',piper:'Piper',kokoro:'Kokoro'};
+const isPaid=()=>['eleven','magnific','openai','direct','gemini','grok'].includes(settings.engine);
+const engines={gemini:'Gemini',grok:'Grok',studio:'Estudio',omni:'OmniVoice',magnific:'Magnific',eleven:'ElevenLabs',android:'Android',direct:'OpenAI',openai:'OpenAI',piper:'Piper',kokoro:'Kokoro'};
 const personas={
  complice:['Cómplice','Una conversación de tú a tú, con guiños a lo que acaba de sonar.'],
  canalla:['Canalla','Humor seco, ironía y algún remate inesperado.'],
@@ -932,6 +932,7 @@ const universal=(()=>{
    case 'kokoro':return hdVoices.find(v=>v.id===voice)?.label;
    case 'piper':return voice==='1'?'Voz femenina':'Voz masculina';
    case 'android':return voices?.find(v=>v.id===voice)?.label||'Automática';
+   case 'gemini':case 'grok':return voice;
    case 'direct':case 'openai':return (voiceRoster.find(v=>v[0]===voice)||voiceRoster[0])[1];
   }
  }
@@ -1079,7 +1080,7 @@ function preferences(){
  ])}
  <div id="prefNone" class="empty" hidden>Prueba con «voz», «BPM» o «letras».<button data-a="resetFind" class="under">Borrar búsqueda</button></div>
  </div>
- <button data-a="about" class="under ondiaAbout">Ondia 2.4.6 · Acerca de la app</button></div>`;
+ <button data-a="about" class="under ondiaAbout">Ondia 2.4.7 · Acerca de la app</button></div>`;
 }
 const prefHints={
  universal:'otras apps reproductor externo música sesión multimedia acceso notificaciones spotify apple music youtube yt music',
@@ -1095,7 +1096,7 @@ const prefHints={
  sources:'importar musica carpeta archivos biblioteca conectar nextcloud subsonic servidor qr enlace',
  lyricSync:'letra letras sincronizar sincronizacion lrc descarga unison',
  analysis:'intensidad estilo energia deteccion nivelar ritmo bpm voz',
- keys:'api secretas proveedor elevenlabs eleven labs openai chatgpt magnific',
+ keys:'api secretas proveedor elevenlabs eleven labs openai chatgpt magnific gemini google grok cuotas cuentas límites consumo',
  packSettings:'piper kokoro omnivoice local descargar voces modelo',
  studio:'mac voxcpm2 voicestudio servidor perfil remoto',
  stationEdit:'nombre radio fondo instrumental dedicatoria',
@@ -1308,7 +1309,7 @@ const voiceRoster=[
 ];
 const hdVoices=[{id:'alex',label:'Álex'},{id:'dora',label:'Dora'},{id:'santa',label:'Santa'}];
 let keys={},magCatalog=[],catalogBusy=false,magError='',magLimit=50,magQuery='';
-const providers={eleven:'ElevenLabs',openai:'OpenAI',gemini:'Gemini',magnific:'Magnific'};
+const providers={eleven:'ElevenLabs',openai:'OpenAI',gemini:'Gemini',grok:'Grok',magnific:'Magnific'};
 const keyName=id=>providers[id];
 const hasIssue=id=>keys[{magnific:'magFailed',openai:'openFailed'}[id]||id+'Failed'];
 function keyStatus(id){
@@ -1323,8 +1324,113 @@ function keyCount(){
  if(ids.some(hasIssue))return 'Revisa las claves guardadas';
  return ids.filter(id=>keys[id]).map(keyName).join(' · ')||Object.values(providers).join(' · ');
 }
+// Las credenciales y los tokens viven en el servicio. Solo se representan estados y contadores.
+const aiNames={chatgpt:'ChatGPT',gemini:'Gemini',grok:'Grok',openai:'OpenAI API'};
+const aiVoices={
+ gemini:'Zephyr Puck Charon Kore Fenrir Leda Orus Aoede Callirrhoe Autonoe Enceladus Iapetus Umbriel Algieba Despina Erinome Algenib Rasalgethi Laomedeia Achernar Alnilam Schedar Gacrux Pulcherrima Achird Zubenelgenubi Vindemiatrix Sadachbia Sadaltager Sulafat'.split(' '),
+ grok:'carina zagan helix orion luna iris altair zenith perseus helios lux kepler rigel cosmo celeste ursa sirius lumen castor naksh atlas aurora liora ara eve leo rex sal'.split(' ')
+};
+function aiReady(id){
+ if(id==='chatgpt')return !!keys.accounts?.plan;
+ return !!keys[id]||id==='gemini'&&!!keys.accounts?.google;
+}
+function currentWriter(){
+ if(settings.engine==='openai')return 'server';
+ if(settings.djWriter&&settings.djWriter!=='auto')return settings.djWriter;
+ if(settings.engine==='eleven')return settings.elevenWriter||'local';
+ return settings.engine==='direct'||settings.engine==='magnific'&&settings.magWriter||
+   settings.engine==='studio'&&settings.studioWriter?'openai':'local';
+}
+function writerLabel(){return aiNames[currentWriter()]||(currentWriter()==='server'?'Servidor':'Ondia en el móvil')}
+function varietyControls(){
+ const hints={
+  auto:'Cuando queden dos peticiones o menos, o hasta el 20 % de cuota, ahorra. Con más del 60 %, busca máxima variedad. Si no conoce el margen, equilibra.',
+  save:'Recupera guiones de esta sesión cuando coinciden las canciones y el contexto. Evita repetir el último. La voz se genera aparte.',
+  balanced:'Solo permite reutilizar un guion después de otras diez intervenciones.',
+  fresh:'Escribe de nuevo en cada turno y compara más intervenciones anteriores. Puede gastar más cuota.'
+ };
+ return select('scriptVariety','Variedad de guiones',[
+  {id:'auto',label:'Automática · según la cuota'},{id:'save',label:'Ahorro'},
+  {id:'balanced',label:'Equilibrada'},{id:'fresh',label:'Máxima variedad'}
+ ])+'<p>'+hints[settings.scriptVariety]+'</p>';
+}
+function writerControls(){
+ if(settings.engine==='openai')return '<p>Tu servidor gestiona el guion y la voz. Cambia la voz para elegir guionista.</p>';
+ const choices=[{id:'auto',label:'Según la voz'},{id:'local',label:'Ondia en el móvil'}];
+ for(const [id,name] of Object.entries(aiNames))if(aiReady(id))choices.push({id,label:name});
+ return select('djWriter','Quién escribe el guion',choices)+
+  '<p>Guion actual · '+writerLabel()+'. La voz se elige por separado. El guionista externo recibe datos de canciones, preferencias e intervenciones recientes. Puede consumir saldo.</p>'+
+  rowbtn('accounts','key','Conectar otro guionista');
+}
+function aiVoiceControls(){
+ const id=settings.engine;
+ const voices=aiVoices[id].map(v=>({id:v,label:v[0].toUpperCase()+v.slice(1)}));
+ return select('voice','Voz de '+aiNames[id],voices)+(id==='grok'?range('voicePace','Velocidad de voz',85,115,' %'):'')+
+  '<p>'+voices.length+' voces · '+(id==='grok'?'Grok Voice':'Gemini 3.8 Flash TTS')+'. Guion de '+writerLabel()+'.</p>';
+}
+let accountFocus='';
+function accountPanel(id='',refresh=false){
+ accountFocus=id;
+ const a=keys.accounts||{};
+ const caps=p=>p==='chatgpt'?'Solo guion':'Guion y voz'+(aiVoices[p]?' · '+aiVoices[p].length+' voces':'');
+ const connection=p=>p==='chatgpt'?a.plan?'Plan autorizado':a.chat?'Falta autorizar el plan':'Sin vincular':
+  p==='gemini'&&a.google?'Cuenta de Google':keys[p]?'Clave guardada':'Sin conectar';
+ const stats=p=>`${a[p]?.scripts||0} guiones · ${a[p]?.voices||0} voces · ${a[p]?.text||0} consultas · ${a[p]?.errors||0} errores`;
+ if(!id){
+  modal('accounts','Cuentas y consumo',`<p>Elige quién escribe y quién habla en Mi DJ. Al conectar podrás elegir el proveedor. Las pruebas y las intervenciones pueden consumir saldo.</p>
+   ${a.error?'<p>'+esc(a.error)+'</p>':''}
+   ${Object.entries(aiNames).map(([p,label])=>`<button class="aiRow" data-a="account" data-value="${p}">
+   <span><b>${label}</b><small>${caps(p)}</small></span>${I('right')}
+   <span class="aiMeta">${connection(p)}${aiReady(p)?' · '+(a[p]?.requests||0)+' solicitudes hoy':''}</span></button>`).join('')}
+   <p class="note">La cuota depende de cada plan o proyecto. La API de OpenAI se factura aparte de ChatGPT.</p>`,sheet==='accounts');
+ }else{
+  const c=a[id]||{},ready=aiReady(id),busy=keys.busy||keys.accountBusy;
+  const chat=id==='chatgpt',google=id==='gemini'&&a.google;
+  const btn=(op,text)=>`<button class="keyAct" data-a="aiAction" data-id="${id}" data-value="${op}" ${busy&&op!=='cancel'?'disabled':''}>${text}</button>`;
+  const twice=(x,y)=>'<div class="aiActions">'+x+y+'</div>';
+  const pause=c.pause>Date.now()?(c.pause>8e15?'En pausa. Revisa la cuota y vuelve a comprobar el acceso.':'En pausa hasta '+new Date(c.pause).toLocaleString('es-ES')):'';
+  const unit=chat?'Los guiones consumen tu plan si la cuenta y el espacio lo permiten. Para voz, elige otro proveedor.':
+    id==='gemini'?'Usa un proyecto con Gemini API. La suscripción de la app Gemini es independiente. Google requiere un cliente OAuth registrado para esta firma de Ondia.':
+    id==='grok'?'Entra en la consola de xAI y crea una clave. La API se factura aparte de la suscripción personal de Grok.':
+    'Tu clave de OpenAI puede generar guiones y voz Realtime. Los costes son independientes del plan de ChatGPT.';
+  modal('account',aiNames[id],`<div class="aiProfile"><b>${caps(id)}</b><small>${connection(id)}</small>
+   ${chat&&a.chat?'<small>'+esc(a.chat)+(a.model?' · '+esc(a.model):'')+'</small>':''}
+   ${google?'<small>'+esc(a.google)+'</small>':''}</div>
+   <p>${unit}</p>
+   ${chat?twice(btn('login',a.chat?'Volver a autorizar':'Continuar con ChatGPT'),a.chat?btn('switch','Otra cuenta'):'')+
+    (keys.accountBusy?twice(btn('cancel','Cancelar espera'),''):''):
+    (id==='gemini'&&!google?twice(btn('login','Continuar con Google'),''):'')+
+    (!google?twice(btn('manage',id==='gemini'?'AI Studio':id==='grok'?'Consola xAI':'Obtener clave'),btn('key',keys[id]?'Cambiar clave':'Guardar clave')):'')}
+   ${ready?twice(btn('check','Comprobar acceso'),btn('usage','Ver cuota oficial')):twice(btn('usage','Ver cuota oficial'),'')}
+   ${busy?'<p role="status">Conectando…</p>':''}
+   ${c.checked?'<p>Catálogo verificado · '+new Date(c.checked).toLocaleString('es-ES')+'</p>':''}
+   ${pause?'<p class="aiPause">'+pause+'</p>':''}
+   <div class="aiStats"><b>Hoy en este móvil</b><strong>${c.requests||0}${c.cap?' / '+c.cap:''}</strong><small>${stats(id)}</small>
+   ${c.cap?`<progress value="${Math.min(c.requests||0,c.cap)}" max="${c.cap}"></progress>`:''}
+   ${c.remaining>=0?'<p>Última cuota comunicada · '+c.remaining+(c.limit>=0?' de '+c.limit:'')+' solicitudes disponibles</p>':''}
+   </div>
+   <p>Se cuenta cada intento de guion, voz o consulta de texto del DJ, incluidas las pruebas y las entradas preparadas. El contador diario se reinicia a medianoche. La cuota global se consulta en el proveedor.</p>
+   <label for="aiLimit">Máximo diario en Ondia · 0 sin límite</label>
+   <div class="aiActions"><input id="aiLimit" aria-label="Máximo diario" type="number" min="0" max="10000" value="${c.cap||0}" inputmode="numeric">${btn('limit','Guardar límite')}</div>
+   ${(chat&&a.chat||google)?twice(btn('logout','Desvincular de Ondia'),''):keys[id]?twice(btn('delete','Borrar clave'),''):''}
+   ${rowbtn('accounts','left','Todas las cuentas')}`,sheet==='account');
+ }
+ if(refresh)send('account',{op:'status'});
+}
+function aiAction(id,op){
+ if(op==='key')return send('personal',{provider:id,activate:false});
+ if(op==='delete')return modal('forgetKey','Borrar clave','<p>La clave se eliminará de este móvil. Si la usaba el DJ, pasará a guion o voz local.</p>'+flat('forgetKey','x','Borrar clave','primary','data-value="'+id+'"')+flat('accounts','left','Cancelar'));
+ if(op==='limit'){
+  const n=Number($('#aiLimit').value);
+  if(!Number.isInteger(n)||n<0||n>10000)return toast('Elige un máximo entre 0 y 10.000.');
+  return send('account',{id,op,value:n});
+ }
+ send('account',{id,op});
+}
+
 function keyPanel(){
  modal('keys','Claves de API',`<p>Se guardan cifradas en este móvil y se conservan al actualizar Ondia. Puedes cambiar de motor sin volver a escribirlas.</p>
+ ${rowbtn('accounts','key','Cuentas y consumo')}
  ${Object.keys(providers).map(id=>`<div class="keyItem">
  <div class="between"><div><b>${keyName(id)}</b><small>${keyStatus(id)}</small></div>${I(keys[id]?'check':'key')}</div>
  ${id==='eleven'&&keys.eleven?flat('elevenCast','wave','Ver mis voces','primary directVoices',keys.busy?'disabled':''):''}
@@ -1389,7 +1495,7 @@ function elevenVoiceButton(v){
 function elevenControls(){
  const writer=elevenWriters.find(w=>w.id===settings.elevenWriter)||elevenWriters[0];
  const model=elevenModels.find(m=>m.id===settings.elevenModel)||elevenModels[0];
- return elevenVoiceButton(settings)+`<div class="prefList cloudRows">${cardRow('elevenEdit','sliders','Guion · '+writer.label,'Modelo de voz · '+model.label)}</div>`;
+ return elevenVoiceButton(settings)+`<div class="prefList cloudRows">${cardRow('elevenEdit','sliders','Guion · '+(settings.djWriter==='auto'?writer.label:writerLabel()),'Modelo de voz · '+model.label)}</div>`;
 }
 function elevenKeyButton(id){
  return flat('elevenSecret','key','Añadir clave de '+keyName(id),'primary','data-value="'+id+'"'+(keys.busy?' disabled':''));
@@ -1439,14 +1545,15 @@ function editEleven(id=settings.elevenVoice,name=settings.elevenName){
 }
 function elevenPanel(){
  const writer=elevenDraft.elevenWriter;
- const info=writer==='local'?'Ondia escribe el guion en el móvil.':keyName(writer)+' recibe los datos de las canciones, las preferencias del DJ y sus intervenciones recientes. El guion se factura por separado.';
+ const automatic=settings.djWriter==='auto';
+ const info=!automatic?'Guionista seleccionado en Mi DJ · '+writerLabel()+'.':writer==='local'?'Ondia escribe el guion en el móvil.':keyName(writer)+' recibe los datos de las canciones, las preferencias del DJ y sus intervenciones recientes. El guion se factura por separado.';
  const ready=writer==='local'||keys[writer];
  const action=settings.engine==='eleven'?'Guardar cambios':'Activar ElevenLabs';
  modal('elevenEdit','Guion y voz',elevenVoiceButton(elevenDraft)+
-  select('elevenWriter','Quién escribe el guion',elevenWriters,elevenDraft)+
+  (automatic?select('elevenWriter','Quién escribe el guion',elevenWriters,elevenDraft):'')+
   select('elevenModel','Modelo de voz',elevenModels,elevenDraft)+
   '<p class="apiHint">'+info+' ElevenLabs recibe el texto final para crear el audio.</p>'+
-  (writer==='openai'&&settings.research?'<p>La búsqueda web está activada y puede tener un coste adicional.</p>':'')+
+  ((automatic?writer:settings.djWriter)==='openai'&&settings.research?'<p>La búsqueda web está activada y puede tener un coste adicional.</p>':'')+
   '<p>Las pruebas y las locuciones que el DJ prepara en segundo plano consumen créditos, incluso si saltas la canción.</p>'+
   (ready?flat('elevenApply','check',action,'primary',keys.busy?'disabled':''):elevenKeyButton(writer)),sheet==='elevenEdit');
 }
@@ -1480,8 +1587,8 @@ function magStudio(){
  <div class="voiceExtra">Estabilidad</div>
  <div class="segment">${['Creativa','Natural','Estable'].map((l,i)=>`<button data-a="stability" data-value="${i*50}" class="${settings.magStability===i*50?'selected':''}">${l}</button>`).join('')}</div>
  ${turbo?range('magSpeed','Velocidad de voz',70,120,' %'):''}
- <div class="between writer"><b>Guiones de OpenAI</b><button role="switch" aria-label="Guiones de OpenAI" aria-checked="${!!settings.magWriter}" class="toggle ${settings.magWriter?'on':''}" data-a="writer"></button></div>
- <p>${settings.magWriter?'OpenAI escribe el guion y Magnific genera la voz. Se utilizan las dos API.':'El DJ escribe en el móvil. Magnific recibe el texto para generar la voz.'}</p>`;
+ ${settings.djWriter==='auto'?`<div class="between writer"><b>Guiones de OpenAI</b><button role="switch" aria-label="Guiones de OpenAI" aria-checked="${!!settings.magWriter}" class="toggle ${settings.magWriter?'on':''}" data-a="writer"></button></div>
+ <p>${settings.magWriter?'OpenAI escribe el guion y Magnific genera la voz. Se utilizan las dos API.':'El DJ escribe en el móvil. Magnific recibe el texto para generar la voz.'}</p>`:'<p>Guionista de Mi DJ · '+writerLabel()+'</p>'}`;
 }
 function magCast(){
  const selected=magCurrent();
@@ -1585,8 +1692,8 @@ function studioControls(){
  ${segment('expression',[['soft','Contenida'],['natural','Natural'],['bold','Marcada']])}
  <p>El DJ ajusta el tono a cada historia o broma. El acento y la expresividad dependen de la voz y del motor.</p>`:'<p>El estudio decide cómo interpretar el guion.</p>'}`}
  ${range('voicePace','Velocidad de voz',85,115,' %')}
- <div class="between writer"><b>Guiones de OpenAI</b><button role="switch" aria-label="Guiones de OpenAI" aria-checked="${!!settings.studioWriter}" class="toggle ${settings.studioWriter?'on':''}" data-a="studioWriter"></button></div>
- <p>${settings.studioWriter?'OpenAI escribe los guiones y cobra por su API. La voz se genera en el estudio.':'El DJ escribe en el móvil y envía el texto al estudio.'}</p>`;
+ ${settings.djWriter==='auto'?`<div class="between writer"><b>Guiones de OpenAI</b><button role="switch" aria-label="Guiones de OpenAI" aria-checked="${!!settings.studioWriter}" class="toggle ${settings.studioWriter?'on':''}" data-a="studioWriter"></button></div>
+ <p>${settings.studioWriter?'OpenAI escribe los guiones y cobra por su API. La voz se genera en el estudio.':'El DJ escribe en el móvil y envía el texto al estudio.'}</p>`:'<p>Guionista de Mi DJ · '+writerLabel()+'</p>'}`;
 }
 function studioWriter(){
  if(settings.studioWriter){settings.studioWriter=false;config();render();return;}
@@ -2117,6 +2224,7 @@ function select(key,label,items,draft=null){
  return `<label for="cfg-${key}">${label}</label><select ${draft?'data-eleven':'data-key'}="${key}" id="cfg-${key}">${items.map(v=>`<option value="${esc(v.id)}" ${(draft||settings)[key]===v.id?'selected':''}>${esc(v.label)}</option>`).join('')}</select>`;
 }
 function voiceSelect(){
+ if(aiVoices[settings.engine])return aiVoiceControls();
  if(settings.engine==='studio')return studioControls();
  if(settings.engine==='omni')return select('voice','Perfil de voz',omniVoices())+rowbtn('omniSetup','sliders','Referencia y modelo');
  if(settings.engine==='magnific')return magStudio();
@@ -2141,11 +2249,12 @@ function djPage(){
  <span>${esc((engines[settings.engine]||'Voz')+' · '+personas[settings.persona][0])}</span></div>
  ${universal.entry()}
  <button class="onLive24" data-a="c24Ask">${I('list')} Pedir una lista al DJ${I('right')}</button>
+ <button class="onLive24" data-a="accounts">${I('key')} Cuentas y consumo${I('right')}</button>
  <div class="djTabs" role="group" aria-label="Secciones de Mi DJ">
  ${[['show','radio','Emisión'],['voice','mic','Voz'],['script','pen','Guion']].map(([key,icon,label])=>`<button data-a="djPart" data-value="${key}" aria-pressed="${part===key}">${I(icon)}${label}</button>`).join('')}</div>
  ${part==='voice'?` <div class="block providersDesk"><h3>Proveedor de voz</h3>
  ${segment('engine',[['android','Android'],['piper','Piper'],['kokoro','Kokoro']])}
- <div class="cloudModes">${[['studio','Estudio de voces',linkedStudio.saved?studioName():'Mac o VoiceStudio'],['omni','OmniVoice',omni.installed?'En el móvil':'Local · 1,4 GB'],['openai','OpenAI','Voz y guion'],['magnific','Magnific','Voces de ElevenLabs'],['eleven','ElevenLabs','Cuenta propia']].map(([id,title,sub])=>`<button data-a="choice" data-key="engine" data-value="${id}" aria-pressed="${settings.engine===id||id==='openai'&&settings.engine==='direct'}"><b>${title}</b><small>${sub}</small></button>`).join('')}</div>
+ <div class="cloudModes">${[['studio','Estudio de voces',linkedStudio.saved?studioName():'Mac o VoiceStudio'],['omni','OmniVoice',omni.installed?'En el móvil':'Local · 1,4 GB'],['openai','OpenAI','Voz Realtime · API'],['gemini','Gemini','30 voces · API'],['grok','Grok','28 voces · API'],['magnific','Magnific','Voces de ElevenLabs'],['eleven','ElevenLabs','Cuenta propia']].map(([id,title,sub])=>`<button data-a="choice" data-key="engine" data-value="${id}" aria-pressed="${settings.engine===id||id==='openai'&&settings.engine==='direct'}"><b>${title}</b><small>${sub}</small></button>`).join('')}</div>
  <div id="voicebox">${voiceSelect()}</div>
  ${select('style','Tono de voz',['Cercano','Nocturno','Enérgico','Minimalista'].map(id=>({id,label:id})))}
  ${(localAI||settings.engine==='piper'||settings.engine==='kokoro')?range('neuralSpeed','Velocidad de voz',80,120,' %'):''}
@@ -2156,7 +2265,7 @@ function djPage(){
  ${studio?rowbtn('studio','server','Gestionar conexión'):''}
  ${['direct','magnific','eleven'].includes(settings.engine)?rowbtn('keys','key','Gestionar claves de API'):''}
  </div>
-`:part==='script'?` <section class="block profile"><h3>Personalidad del DJ</h3>
+`:part==='script'?` <div class="block">${writerControls()}${varietyControls()}</div><section class="block profile"><h3>Personalidad del DJ</h3>
  <div class="personaGrid">${Object.keys(personas).map(k=>`<button data-a="choice" data-key="persona" data-value="${k}" aria-pressed="${settings.persona===k}" class="${settings.persona===k?'chosen':''}"><span></span>${personas[k][0]}</button>`).join('')}</div>
  <p>${personas[settings.persona][1]}</p>
  <button class="soulEdit" data-a="soul">${I('pen')}<span class="grow"><b>${settings.soul?'Editar mis pautas':'Escribir mis pautas'}</b><small class="ellipsis">${esc(settings.soul||'Tono, temas y humor')}</small></span>${I('right')}</button>
@@ -2167,7 +2276,7 @@ function djPage(){
  <div class="block"><h3>Qué te cuenta</h3>
  ${select('bias','En las intervenciones normales',[{id:'mix',label:'Sorpréndeme'},{id:'stories',label:'Más anécdotas'},{id:'fun',label:'Más humor'},{id:'music',label:'Más sobre las canciones'}])}
  <p>Alterna historias, bromas y guiños a lo que ha sonado. Incluye curiosidades de 32 artistas sin conexión.</p>
- ${(settings.engine==='eleven'?settings.elevenWriter==='openai':cloud&&(settings.engine!=='magnific'||settings.magWriter)||studio&&settings.studioWriter)?`<div class="divider"></div><div class="between"><b>Buscar historias en la web</b><button class="toggle ${settings.research?'on':''}" data-a="research" role="switch" aria-label="Buscar historias en la web" aria-checked="${settings.research}"></button></div><p>Si falta una historia, el DJ puede consultar el artista, la canción y el álbum con OpenAI. Cada búsqueda puede tener un coste adicional en la API.</p>`:''}
+ ${['server','openai'].includes(currentWriter())?`<div class="divider"></div><div class="between"><b>Buscar historias en la web</b><button class="toggle ${settings.research?'on':''}" data-a="research" role="switch" aria-label="Buscar historias en la web" aria-checked="${settings.research}"></button></div><p>Si falta una historia, el DJ puede consultar el artista, la canción y el álbum con OpenAI. Cada búsqueda puede tener un coste adicional en la API.</p>`:''}
  </div>
  <section class="block" id="transcript" ${state.speech?'':'hidden'}>${transcript()}</section>
 `:`
@@ -2233,7 +2342,7 @@ function sources(){
  ${flat('pair','server','Enlazar equipo','primary')}`}
  </section>
  <section class="block"><h3>Cómo empezar</h3>${rowbtn('guide','radio','Preparar la emisora') }${rowbtn('demo','music','Escuchar las tres muestras') }${rowbtn('timer','moon','Temporizador')}</section>
- <div class="empty"><small>Ondia · Versión 2.4.6</small></div></div>`;
+ <div class="empty"><small>Ondia · Versión 2.4.7</small></div></div>`;
 }
 function render(reset=false){
  if(!started||(!track()&&!(state.station&&page==='radio')&&page!=='fm'))return;
@@ -2366,6 +2475,14 @@ function timer(){
  modal('timer','Temporizador','<p>'+text+'</p>'+ending+[15,30,45,60,90,0].map(v=>rowbtn('sleep',v?'clock':'x',v?v+' minutos':'Desactivar','data-i="'+v+'"')).join(''));
 }
 function choose(key,value){
+ if(key==='engine'&&aiVoices[value]){
+  if(!aiReady(value))return accountPanel(value,true);
+  if(settings.engine===value)return;
+  settings.engine=value;
+  const last=settings[value+'Voice'];
+  settings.voice=aiVoices[value].includes(last)?last:value==='gemini'?'Kore':'carina';
+  config();render();return;
+ }
  if(key==='engine'&&value==='eleven')return elevenCast();
  if(key==='engine'&&value==='studio'){
   if(!linkedStudio.saved)return studioPanel();
@@ -2597,6 +2714,9 @@ document.addEventListener('click',e=>{
  case 'import':modal('import','Añadir música',rowbtn('device','search','Buscar música en el móvil')+rowbtn('folder','folder','Añadir una carpeta')+rowbtn('files','music','Elegir archivos')+rowbtn('tab','server','Conectar un servidor','data-page="source"'));break;
  case 'about':send(a);break;
  case 'device':hide();send(a);break;
+ case 'accounts':accountPanel('',true);break;
+ case 'account':accountPanel(value);break;
+ case 'aiAction':aiAction(id,value);break;
  case 'keys':keyPanel();break;
  case 'showSync':hide();if(window.LyricsSync)LyricsSync.open();break;
  case 'editSecret':case 'personal':
@@ -2685,9 +2805,10 @@ document.addEventListener('change',e=>{
  if(t.id==='seek'){dragging=false;if(!t.disabled)send('seek',{ms:Number(t.value)})}
  if(k){
   settings[k]=t.type==='range'||['jumpSeconds','fadeIn','mixSeconds','mixLimit','streamCache','cacheGb'].includes(k)?Number(t.value):t.value;
+  if(k==='voice'&&aiVoices[settings.engine])settings[settings.engine+'Voice']=t.value;
   if(k==='min'&&settings.max<settings.min)settings.max=settings.min;
   if(k==='max'&&settings.min>settings.max)settings.min=settings.max;
-  config();if(k==='streamCache')updateConnection();if(k==='cacheGb')diskUsage.measure();if(k==='min'||k==='max'||k==='magModel'||page==='settings'||sheet==='beatPanel')render();
+  config();if(k==='streamCache')updateConnection();if(k==='cacheGb')diskUsage.measure();if(k==='scriptVariety'||k==='djWriter'||k==='min'||k==='max'||k==='magModel'||page==='settings'||sheet==='beatPanel')render();
  }
 });
 function cancelSeek(){if(dragging){dragging=false;progress(state.position)}}
@@ -2729,10 +2850,11 @@ window.receive=(event,data)=>{
   if(page==='mic'||page==='settings')render();break;
  case 'credentials':
   keys=data;
-  if(sheet==='keys')keyPanel();
+  if(sheet==='accounts'||sheet==='account')accountPanel(accountFocus);
+  else if(sheet==='keys')keyPanel();
   else if(sheet==='elevenSetup'&&!keys.eleven)elevenCast();
   else if(sheet==='elevenEdit')elevenPanel();
-  if(page==='settings')render();break;
+  if(page==='settings'||page==='mic')render();break;
  case 'clearElevenCatalog':
   resetElevenCatalog();
   if(['elevenCast','elevenEdit','elevenId'].includes(sheet))hide();

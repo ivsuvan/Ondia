@@ -20,19 +20,15 @@ window.Collection24=(function(){
  }
  let target='',draft=[],pending='',last='',size=15,proposal,offered='';
  function writerInfo(){
-   const s=settings;
-   let name='';
-   if(s.engine==='eleven'&&s.elevenWriter==='gemini')name='Gemini';
-   else if(s.engine==='direct'||s.engine==='eleven'&&s.elevenWriter==='openai'||
-           s.engine==='studio'&&s.studioWriter||s.engine==='magnific'&&s.magWriter)name='OpenAI';
-   const ready=!!name&&!!keys[name.toLowerCase()];
-   const detail=name?'Guarda tu clave de '+name+' en el móvil para usar este guionista.':
-     'En Mi DJ, abre Voz y elige OpenAI directo o un proveedor con guionista externo. Con ElevenLabs puedes elegir OpenAI o Gemini sin cambiar de voz.';
+   const id=currentWriter();
+   const name=({gemini:'Gemini',grok:'Grok',openai:'OpenAI',chatgpt:'ChatGPT'})[id]||'';
+   const ready=!!name&&aiReady(id);
+   const detail=name?'Conecta '+name+' en Cuentas y consumo.':'En Mi DJ, abre Guion y elige un guionista externo.';
    return {name,ready,detail,button:name?'Gestionar claves':'Configurar guionista'};
  }
  function configureWriter(){
-   if(writerInfo().name)keyPanel();
-   else{hide();showDJ('voice')}
+   if(writerInfo().name)accountPanel(currentWriter(),true);
+   else{hide();showDJ('script')}
  }
  function showTags(){
   const suggestions=index().filter(x=>!draft.some(t=>fold(t)===fold(x.name))).slice(0,20);

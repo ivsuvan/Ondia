@@ -16,7 +16,7 @@ class WriterModel {
 
     private static final String OPEN="https://api.openai.com/v1/responses";
     private static final String GOOGLE="https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
-    private static final String[] KEYS={"_gemini","_session","_eleven","_magnific","token"};
+    private static final String[] KEYS={"_grok","_gemini","_session","_eleven","_magnific","token"};
     private final JSONObject settings;
     private final Predicate<String> privateValue;
     final String provider;
@@ -33,7 +33,7 @@ class WriterModel {
 
     void ready()throws Problem,InterruptedIOException{
         if(cancelled||Thread.currentThread().isInterrupted())throw new InterruptedIOException();
-        if(provider.isEmpty())throw new Problem("Elige OpenAI directo o Gemini como guionista y guarda su clave en Mi DJ.");
+        if(provider.isEmpty())throw new Problem("Conecta tu cuenta y elige un guionista en Mi DJ.");
     }
 
     private boolean hasSecret(String text){
@@ -78,7 +78,11 @@ class WriterModel {
         }
         String payload=body.toString();
         if(payload.length()>100000||hasSecret(payload))throw new Problem("Revisa el texto. No se pueden enviar datos privados al guionista.");
-        JSONObject response=post(payload);
+        JSONObject response;
+        if(settings.opt("_accounts") instanceof TripSuggestion.TextAccount){
+            String key=settings.optString(google?"_gemini":"Grok".equals(provider)?"_grok":"_session");
+            response=((TripSuggestion.TextAccount)settings.opt("_accounts")).query(provider,key,body);
+        }else response=post(payload);
         ready();
         String result="";
         if(google){

@@ -14,7 +14,7 @@ xcrun lipo Bridge/Libs/iphoneos/libondia_ios.a -verify_arch arm64
 xcrun lipo Bridge/Libs/iphonesimulator/libondia_ios.a -verify_arch arm64
 xcrun lipo Bridge/Libs/iphonesimulator/libondia_ios.a -verify_arch x86_64
 plutil -lint Apple/*.plist Apple/CarPlay.entitlements Apple/PrivacyInfo.xcprivacy
-for test in Programming LyricTranslation Source LibraryCatalog ArtworkPrint Transition PlayerLayout DialScale StationTuning WrappedSound HistoryExchange Backup Collection DJ; do
+for test in Programming LyricTranslation Source LibraryCatalog ArtworkPrint Transition PlayerLayout DialScale StationTuning WrappedSound HistoryExchange Backup Collection DJ AIAccounts; do
     case "$test" in
       Programming) files=(Core/Models.swift Core/Programming.swift);;
       LyricTranslation) files=(Core/Models.swift Core/Programming.swift Core/LyricTranslation.swift);;
@@ -27,8 +27,8 @@ for test in Programming LyricTranslation Source LibraryCatalog ArtworkPrint Tran
       StationTuning) files=(Core/Models.swift UI/StationTuning.swift);;
       WrappedSound) files=(Core/Models.swift Core/WrappedSound.swift);;
       HistoryExchange) files=(Core/Models.swift Core/HistoryExchange.swift);;
-      Collection|DJ) files=(Core/Models.swift Core/Host.swift Core/HistoryExchange.swift Core/BackupPayload.swift UI/LibraryCatalog.swift UI/TransitionPlan.swift);;
-      Backup) files=(-import-objc-header Apple/Ondia.h Core/Models.swift Core/Host.swift Core/HistoryExchange.swift Core/BackupPayload.swift App/Backup.swift);;
+      Collection|DJ|AIAccounts) files=(Core/Models.swift Core/Host.swift Core/AIProviders.swift Core/IAAccess.swift Core/OAuthLogin.swift Core/HistoryExchange.swift Core/BackupPayload.swift UI/LibraryCatalog.swift UI/TransitionPlan.swift);;
+      Backup) files=(-import-objc-header Apple/Ondia.h Core/Models.swift Core/Host.swift Core/AIProviders.swift Core/IAAccess.swift Core/OAuthLogin.swift Core/HistoryExchange.swift Core/BackupPayload.swift App/Backup.swift);;
     esac
     xcrun --sdk macosx swiftc -swift-version 5 "${files[@]}" "Tests/$test"Tests.swift -o ".build/test-$test"
     ".build/test-$test"

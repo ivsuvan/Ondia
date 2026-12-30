@@ -647,7 +647,9 @@ public final class RadioService extends Service implements RadioDJ.Listener {
     // El catálogo de la cuenta directa no espera al servidor local ni a Magnific.
     private final ExecutorService elevenIO=Executors.newSingleThreadExecutor();
     private DJKeys apiKeys=new DJKeys();
-    private boolean keyBusy;
+    private boolean keyBusy,accountBusy;
+    private CloudAccounts accounts;
+    private final ExecutorService loginIO=Executors.newSingleThreadExecutor();
     private ElevenVoice.Request elevenCatalog;
     private Future<?> elevenLookup;
     private Runnable elevenTimeout;
@@ -780,6 +782,7 @@ public final class RadioService extends Service implements RadioDJ.Listener {
         }
         String engine=o.optString("engine");
         apiKeys.attach(o);
+        put(o,"_accounts",accounts);
         if("studio".equals(engine) && studio!=null)put(o,"_studio",studio);
         if("omni".equals(engine))put(o,"_omniRevision",omniRevision);
         return o;
@@ -788,9 +791,112 @@ public final class RadioService extends Service implements RadioDJ.Listener {
         dj.configure(djSettings());
         if(universal!=null)universal.configurationChanged();
     }
-    private JSONObject credentials(){return apiKeys.status(keyBusy);}
+    private JSONObject credentials(){
+        JSONObject state=apiKeys.status(keyBusy);
+        put(state,"accounts",accounts.status());put(state,"accountBusy",accountBusy);
+        return state;
+    }
+    private void updateWriters(JSONObject o){
+        apiKeys.availableWriters(o);
+        String chosen=o.optString("djWriter","auto");
+        if(!"auto".equals(chosen)&&!"local".equals(chosen)&&
+                (!Arrays.asList(CloudAccounts.IDS).contains(chosen)||!accounts.available(chosen,apiKeys)))
+            put(o,"djWriter","local");
+    }
+    private static String accountLink(String id,boolean usage){
+        switch(id){
+            case "chatgpt":return "https://chatgpt.com/settings/usage";
+            case "gemini":return usage?"https://aistudio.google.com/usage":"https://aistudio.google.com/apikey";
+            case "grok":return "https://console.x.ai/";
+            case "openai":return usage?"https://platform.openai.com/usage":"https://platform.openai.com/api-keys";
+            default:throw new IllegalArgumentException();
+        }
+    }
+    private void browse(String url){
+        try{
+            view.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE));
+        }catch(Exception e){accounts.chat.cancel();msg("No se pudo abrir el navegador.");}
+    }
+    void googleLogin(String name,String project,String token){
+        accountJob("gemini",true,()->{
+            accounts.google(name,project,token);
+            accounts.changed("gemini");
+            return "Gemini conectado con Google.";
+        });
+    }
+    private void accountJob(String id,boolean changes,Callable<String> operation){
+        boolean googleBefore=accounts.google();
+        if(accountBusy||keyBusy||dead||!ready)return;
+        accountBusy=true;emit("credentials",credentials());
+        loginIO.execute(()->{
+            String message;
+            try{message=operation.call();}
+            catch(AIHTTP.Problem problem){message=problem.getMessage();}
+            catch(Exception failure){message="No se pudo completar la conexión. Comprueba los permisos e inténtalo de nuevo.";}
+            final String result=message;
+            ui.post(()->{
+                if(dead)return;
+                accountBusy=false;
+                if(changes){
+                    trips.invalidate();
+                    if("gemini".equals(id)&&!accounts.google()&&googleBefore){
+                        // No pasar de OAuth a una clave facturable anterior sin elegirla.
+                        if("gemini".equals(store.options.optString("djWriter")))put(store.options,"djWriter","local");
+                        if("gemini".equals(store.options.optString("elevenWriter")))put(store.options,"elevenWriter","local");
+                        if("gemini".equals(store.options.optString("engine"))){
+                            put(store.options,"engine","android");put(store.options,"voice","");
+                        }
+                    }
+                    JSONObject o=store.options;
+                    updateWriters(o);
+                    if(!canUse(o)){put(o,"engine","android");put(o,"voice","");}
+                    store.setOptions(o);configureDJ();emit("options",visibleOptions());
+                }
+                emit("credentials",credentials());msg(result);
+            });
+        });
+    }
+    private void accountCommand(JSONObject cmd,String id){
+        if(view==null||!view.active()||dead)return;
+        String op=cmd.optString("op","");
+        if("status".equals(op)){emit("credentials",credentials());return;}
+        if(!Arrays.asList(CloudAccounts.IDS).contains(id))return;
+        switch(op){
+            case "cancel":accounts.chat.cancel();return;
+            case "usage":case "manage":browse(accountLink(id,"usage".equals(op)));return;
+            case "limit":
+                accounts.cap(id,cmd.optLong("value",0));emit("credentials",credentials());return;
+            case "check":
+                if(!accounts.available(id,apiKeys)){msg("Conecta primero el proveedor.");return;}
+                String key=apiKeys.key(id);
+                accountJob(id,false,()->{
+                    accounts.check(id,key,true);
+                    return "Acceso al catálogo verificado. La generación depende de la cuota y los permisos.";
+                });
+                return;
+        }
+        if("gemini".equals(id)){
+            if("login".equals(op))view.connectGoogle();
+            if("logout".equals(op))accountJob(id,true,()->{
+                accounts.forgetGoogle();accounts.changed(id);return "Cuenta de Google desvinculada de Ondia.";
+            });
+        }
+        if(!"chatgpt".equals(id))return;
+        if("logout".equals(op))accountJob(id,true,()->{
+            boolean revoked=accounts.chat.logout();accounts.changed(id);
+            return revoked?"Sesión cerrada.":"Sesión eliminada del móvil. Revisa el acceso en ChatGPT.";
+        });
+        if("login".equals(op)||"switch".equals(op))accountJob(id,true,()->{
+            accounts.chat.login(url->ui.post(()->browse(url)),"switch".equals(op));
+            accounts.changed(id);
+            if(!accounts.chat.available())return "Sesión iniciada. Falta autorizar el uso del plan para generar guiones.";
+            accounts.check(id,"",false);
+            return "ChatGPT conectado. Puedes elegirlo como guionista.";
+        });
+    }
     private boolean canUse(JSONObject o){
         String engine=o.optString("engine");
+        if("gemini".equals(engine)||"grok".equals(engine))return accounts.available(engine,apiKeys);
         if("eleven".equals(engine))return apiKeys.has("eleven") && validEleven(o);
         return !("studio".equals(engine) && studio==null || "direct".equals(engine) && !apiKeys.has("openai") ||
                 "magnific".equals(engine) && !apiKeys.has("magnific"));
@@ -838,7 +944,7 @@ public final class RadioService extends Service implements RadioDJ.Listener {
     private void applyKey(String provider,String value,boolean activate,boolean ok){
         boolean mag="magnific".equals(provider),eleven="eleven".equals(provider);
         boolean changed=!apiKeys.key(provider).equals(value);
-        if(changed)trips.sourceChanged(provider);
+        if(changed){trips.sourceChanged(provider);accounts.changed(provider);}
         apiKeys.update(provider,value,!ok);
         JSONObject o=store.options;
         boolean reselect=changed && "eleven".equals(o.optString("engine")) &&
@@ -855,7 +961,7 @@ public final class RadioService extends Service implements RadioDJ.Listener {
             cancelElevenCatalog();emit("clearElevenCatalog",new JSONObject());
             if(changed || value.isEmpty()){o.remove("elevenVoice");o.remove("elevenName");}
         }
-        apiKeys.availableWriters(o);
+        updateWriters(o);
         if(!canUse(o)||reselect){put(o,"engine","android");put(o,"voice","");}
         emit("credentials",credentials());
         if(activate && !value.isEmpty() && (mag || "openai".equals(provider)))activateSaved(provider);
@@ -936,7 +1042,7 @@ public final class RadioService extends Service implements RadioDJ.Listener {
     public final class Local extends Binder {RadioService service(){return RadioService.this;}}
     @Override public IBinder onBind(Intent intent){return new Local();}
     @Override public void onCreate(){
-        super.onCreate();listening=new ListeningLog(this);
+        super.onCreate();accounts=new CloudAccounts(getApplicationContext());listening=new ListeningLog(this);
         store=new CollectionStore(this);readLikes();
         amp=AmpSettings.read(store.options);
         // La opción retirada solo se migra si ya se concedieron las notificaciones.
@@ -966,7 +1072,7 @@ public final class RadioService extends Service implements RadioDJ.Listener {
             public void progress(JSONObject state){if(!dead)emit("pack",state);}
             public void finished(boolean activate,boolean hd,String note){
                 if(dead)return;
-                if(activate && !"eleven".equals(store.options.optString("engine")) && !"studio".equals(store.options.optString("engine")) && !"omni".equals(store.options.optString("engine")) && !"magnific".equals(store.options.optString("engine")) && !"direct".equals(store.options.optString("engine")) && !"openai".equals(store.options.optString("engine")))
+                if(activate && !"gemini".equals(store.options.optString("engine")) && !"grok".equals(store.options.optString("engine")) && !"eleven".equals(store.options.optString("engine")) && !"studio".equals(store.options.optString("engine")) && !"omni".equals(store.options.optString("engine")) && !"magnific".equals(store.options.optString("engine")) && !"direct".equals(store.options.optString("engine")) && !"openai".equals(store.options.optString("engine")))
                     selectVoice(hd?"kokoro":"piper",hd?"alex":"1");
                 msg(note);
             }
@@ -1033,6 +1139,7 @@ public final class RadioService extends Service implements RadioDJ.Listener {
         else registerReceiver(unplug,new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY));
         getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel(CHANNEL,"Reproducción",NotificationManager.IMPORTANCE_LOW));
         io.execute(()->{
+            accounts.load();
             DJKeys loaded=DJKeys.read(new KeyVault(getApplicationContext()));
             StudioVoice savedStudio=null;
             boolean failedStudio=false;
@@ -1048,7 +1155,7 @@ public final class RadioService extends Service implements RadioDJ.Listener {
                 studio=saved;studioFailed=failed;
                 if(failed)studioNote="Android no pudo abrir el acceso del estudio. Vuelve a conectarlo.";
                 validateOmni(store.options);
-                apiKeys.availableWriters(store.options);
+                updateWriters(store.options);
                 String savedNote=Soul.clean(store.options.optString("soul",""));
                 put(store.options,"soul",privateNote(savedNote)?"":savedNote);
                 if(!canUse(store.options)){put(store.options,"engine","android");put(store.options,"voice","");}
@@ -2578,6 +2685,7 @@ public final class RadioService extends Service implements RadioDJ.Listener {
         if(cast!=null)cast.release();
         saveAmp.run();
         dead=true;dialAnalysis.close();spectrum.close();vinyl.audio.close();if(trips!=null)trips.release();if(testing!=null && !subSaving)testing.cancel();if(sub!=null)sub.cancel();
+        accounts.chat.close();loginIO.shutdownNow();
         studio=null;OmniVoice.close();cancelElevenCatalog();apiKeys.clear();keysIO.shutdown();voicesIO.shutdownNow();elevenIO.shutdownNow();ui.removeCallbacksAndMessages(null);if(!restoring)savePosition(position);
         unregisterReceiver(unplug);dj.release();piper.close();lyrics.close();energy.close();beats.close();cache.close();chip.close();playerPanel=null;bed.release();music.close();releasePlayer();manager.abandonAudioFocusRequest(focus);
         voiceSearch.shutdownNow();stationIO.shutdownNow();session.release();storageIO.shutdownNow();io.shutdownNow();artwork.shutdownNow();view=null;super.onDestroy();
@@ -2734,6 +2842,7 @@ public final class RadioService extends Service implements RadioDJ.Listener {
         if(!ready)return;
         String action=cmd.getString("action"),id=cmd.optString("id");
         if("listeningStats".equals(action)){meter();listening.query(cmd,data->emit("listeningStats",data));return;}
+        if("account".equals(action)){accountCommand(cmd,id);return;}
         if("dialRequest".equals(action)){
             JSONObject track=current();
             if(dead || station!=null || castVoice!=null || view==null || !view.active() ||
@@ -2991,7 +3100,7 @@ public final class RadioService extends Service implements RadioDJ.Listener {
                         emit("options",visibleOptions());msg("Añade la clave de "+DJKeys.name(writer)+" para los guiones.");return;
                     }
                 }
-                apiKeys.availableWriters(o);
+                updateWriters(o);
                 validateOmni(o);
                 if(studio==null){
                     o.remove("studioVoice");o.remove("studioName");o.remove("studioModel");o.remove("studioWriter");
@@ -3366,7 +3475,7 @@ public final class RadioService extends Service implements RadioDJ.Listener {
             if(!result.mode.isEmpty())chip.mode(result.mode);
             JSONObject sync=new JSONObject();put(sync,"mode",result.sync);
             lyrics.configure(sync);lyrics.library(store.tracks,store.address,store.token);
-            validateOmni(store.options);apiKeys.availableWriters(store.options);
+            validateOmni(store.options);updateWriters(store.options);
             if(!store.options.has("enabled"))put(store.options,"enabled",true);
             if(privateNote(store.options.optString("soul")))put(store.options,"soul","");
             String engine=store.options.optString("engine","");

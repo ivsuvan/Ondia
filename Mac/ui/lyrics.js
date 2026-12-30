@@ -500,9 +500,9 @@ window.Lyrics = (() => {
         title='Traducir letra';
         const writer=WriterPanel.providerName();
         content=writer?`<p class="ol-confirm"></p>
-          <p>Al confirmar, Ondia enviará el texto de la letra a ${writer}. El uso de su API puede tener coste.</p>
+          <p>Al confirmar, Ondia enviará el texto de la letra a ${writer}. ${writer==='ChatGPT'?'Cuenta para el uso de tu plan.':'El uso de su API puede tener coste.'}</p>
           <div class="ol-actions">${primary('confirmLanguage','Traducir','translate')}</div>`
-          :'<p>En Mi DJ, elige OpenAI o Gemini como guionista y guarda su clave para poder traducir.</p>';
+          :'<p>Conecta y elige un guionista en Mi DJ → Cuentas y uso para traducir.</p>';
       }else if(name==='editor'){
         cancelTranslation();
         editing='editor';
