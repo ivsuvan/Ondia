@@ -83,7 +83,7 @@ public partial class MainWindow {
                 CancelEnergy();resume=0;ShowConsole();Artwork.Source=null;Placeholder.Visibility=Visibility.Visible;
                 PlayingTitle.Text=Title="Ondia";PlayingTitle.ToolTip=Artist.ToolTip=null;
                 Session.Text="EN EL AIRE";Artist.Text="Elige música para empezar";Play.Content="\uE768";
-                Heart.Content="\uEB51";Label.SetResourceReference(System.Windows.Shapes.Shape.FillProperty,"Accent");}
+                Heart.Content="\uEB51";}
             else{queue.RemoveAll(t=>t.Hidden);index=Math.Max(0,queue.IndexOf(current!));Replan();}
             Save();Navigate("Biblioteca");Note($"{total:N0} canciones del servidor.");
         }catch(Exception){Note("No se pudo leer Subsonic. Comprueba la URL base, el usuario y la contraseña.");}

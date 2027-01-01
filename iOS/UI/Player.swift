@@ -42,6 +42,7 @@ struct Player: View {
                     } else if layout.split {
                         HStack(spacing:24) {
                             disc(side:layout.side)
+                                .offset(x:layout.edition == .platter ? -layout.inset : 0)
                             VStack(spacing:layout.gap) {
                                 title
                                 console(layout)
@@ -226,6 +227,13 @@ struct Player: View {
 
     @ViewBuilder private func portrait(_ layout: PlayerLayout) -> some View {
         switch layout.edition {
+        case .platter:
+            // El corte cae en el borde de la mesa y no en el margen de los títulos.
+            disc(side:layout.side)
+                .frame(maxWidth:.infinity,alignment:.leading)
+                .padding(.leading,-layout.inset)
+            title
+            console(layout)
         case .poster:
             title
             disc(side:layout.side)
@@ -375,7 +383,7 @@ struct Player: View {
     }
     private func accepts(_ point: CGPoint,side: CGFloat) -> Bool {
         guard skin.name == "Surco" else { return true }
-        return hypot(point.x-side/2,point.y-side/2) <= side*0.455*0.28
+        return PlatterGeometry(side:side).acceptsSwipe(point)
     }
 
     private var title: some View { credits(overCover:false) }

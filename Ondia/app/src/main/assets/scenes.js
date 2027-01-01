@@ -35,13 +35,12 @@ window.Scenes=(()=>{
      <path stroke="#383b40" stroke-width="2.5" d="M37 45h32M37 55h40M37 65h28M37 75h34"/>
      <circle cx="117" cy="55" r="26" fill="#17191d"/><circle cx="117" cy="55" r="10" fill="#aeb4bb"/>
      <path d="M96 55l5 -3v6zM138 55l-5 -3v6zM113 76v-6l5 3z" fill="#fff"/><text x="117" y="39" text-anchor="middle" font-size="5" fill="#fff">MENU</text>`,
-   surco:`<circle cx="79" cy="50" r="2.6" fill="#151412" stroke="#e2dac5"/>
-     <circle cx="145" cy="18" r="13" fill="#231f1b" stroke="#ae9c7d"/>
-     <circle cx="145" cy="18" r="9" fill="#9e9587" stroke="#100f0f" stroke-width="3"/>
-     <path d="M145 10V54Q145 63 141 67L124 82" fill="none" stroke="#171614" stroke-width="8"/>
-     <path d="M144 10V54Q144 63 140 67L124 82" fill="none" stroke="#ece9da" stroke-width="4"/>
-     <path d="M134 72l-11 11" stroke="#231f1b" stroke-width="11"/><path d="M124 82l-5 5" stroke="#ef6f47" stroke-width="10"/>
-     <circle cx="13" cy="86" r="7" fill="#202020" stroke="#cec4ad" stroke-width="2"/>`,
+   surco:`<circle cx="32.4" cy="50" r="2.1" fill="#151412" stroke="#e2dac5"/>
+     <path d="M92 13L82 57Q81 62 76 66L61 75" fill="none" stroke="#171614" stroke-width="6"/>
+     <path d="M92 13L82 57Q81 62 76 66L61 75" fill="none" stroke="#ece9da" stroke-width="3"/>
+     <path d="M71 68l-10 7" stroke="#231f1b" stroke-width="9"/><path d="M61 75l-3 2" stroke="#ef6f47" stroke-width="6"/>
+     <circle cx="92" cy="13" r="10" fill="#231f1b" stroke="#ae9c7d"/>
+     <circle cx="92" cy="13" r="6" fill="none" stroke="#bdb6af" stroke-width="3"/>`,
    pulso:`<path d="M0 0h94l-7 14H0zM0 86h82l-8 14H0z" fill="#161817"/>
      <text x="4" y="76" font-size="79" font-weight="700" font-family="Bill,sans-serif" letter-spacing="-3" fill="#151615">FM</text>`,
    cinta:`<rect x="17" y="4" width="146" height="92" rx="6" fill="#18191a" stroke="#626464" stroke-width="2"/>

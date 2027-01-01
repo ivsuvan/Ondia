@@ -4,7 +4,7 @@ Se pueden indicar CHROMIUM_BIN y un directorio para capturas con SHOTS_DIR.
 """
 import json, os
 from pathlib import Path
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 ASSETS = Path(__file__).resolve().parents[2] / 'app/src/main/assets'
 songs = json.loads((ASSETS/'demo/tracks.json').read_text())
@@ -124,11 +124,14 @@ def run(browser, skin, size, theme, reduced=False):
     ready()
     assert visible('.hero') and not visible('#mini')
     assert len(calls())==count
-    page.locator('.hero').tap()
-    page.locator('.hero').tap()
+    # En Surco el doble toque de favorito corresponde al eje de la etiqueta.
+    # Calcular las coordenadas una vez para enviar los dos toques seguidos.
+    x,y=geometry('.spindle' if skin=='surco' else '.hero')
+    for _ in range(2):page.touchscreen.tap(x,y)
     assert calls()[-1]['action']=='shelves' and calls()[-1]['value']['fav']==['d2'],calls()
     x,y=geometry('.hero')
-    for _ in range(2):page.touchscreen.tap(x+page.locator('.hero').bounding_box()['width']*.32,y)
+    edge=x+page.locator('.hero').bounding_box()['width']*.32
+    for _ in range(2):page.touchscreen.tap(edge,y)
     assert calls()[-1]==dict(action='skipTime',seconds=10)
     page.locator('header [data-a=queue]').tap()
     drag_from='#sheet [data-a=jump][data-i="0"] .cover'
@@ -191,8 +194,10 @@ def run(browser, skin, size, theme, reduced=False):
         x,y=geometry('.hero')
         finger('Start',x,y)
         finger('Move',x-116,y)
-        assert 'Sal en el aire' in page.locator('.gSong').text_content()
+        expect(page.locator('.gSong')).to_contain_text('Sal en el aire',timeout=800)
         finger('Move',x+121,y)
+        # Chromium puede entregar el cambio de sentido en el siguiente cuadro.
+        expect(page.locator('.gSong')).to_contain_text('La luz del patio',timeout=800)
         page.evaluate('fitTitle()')
         assert 'La luz del patio' in page.locator('.gSong').text_content()
         assert page.locator('.gSong h1').evaluate('n=>getComputedStyle(n).opacity')=='1'

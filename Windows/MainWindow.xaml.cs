@@ -154,7 +154,6 @@ public partial class MainWindow : Window {
     void QueueClick(object sender,RoutedEventArgs e)=>Navigate("Cola");
     void LyricsClick(object sender,RoutedEventArgs e)=>Navigate("Letra");
     void MixClick(object sender,RoutedEventArgs e)=>Navigate("Mezcla");
-    void DjClick(object sender,RoutedEventArgs e)=>Navigate("Mi DJ");
     void More(object sender,RoutedEventArgs e){
         var b=(Button)sender;var s=(Song)b.DataContext;
         var menu=new ContextMenu{PlacementTarget=b,Placement=PlacementMode.Bottom};

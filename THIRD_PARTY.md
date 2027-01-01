@@ -12,6 +12,7 @@ Las licencias de terceros se mantienen separadas. Un archivo de licencias de un 
 | Curiosidades del DJ | Las entradas de [stories.json](Ondia/app/src/main/assets/stories.json) identifican las fuentes de las historias. No incluyen letras completas ni audio de los artistas. |
 | Tipografías | DM Sans, DM Mono, Barlow, Jost, Nunito, Cormorant, Fraunces, Caveat, Space Grotesk y Bebas Neue bajo SIL OFL 1.1. Los textos OFL acompañan a los archivos en [Android](Ondia/app/src/main/assets/), [Mac](Mac/ui/) e [iOS](iOS/Resources/). El [generador de Ondia Chip](tools/chip.py) usa fontTools. |
 | Iconos de escritorio | [Lucide y Feather](Mac/ui/LICENSE-lucide.txt), ISC y MIT. |
+| Cola de Android y Mac | [Motion mini](https://github.com/motiondivision/motion) 15.1.0, licencia MIT. [Fuentes y generación](tools/queue-motion), avisos incluidos en [Android](Ondia/app/src/main/assets/LICENSE-motion.txt) y [Mac](Mac/ui/LICENSE-motion.txt). |
 | Descompresor bzip2 de Android | Tres clases de Apache Ant 1.10.15 con su [aviso y licencia Apache 2.0](Ondia/app/src/main/assets/LICENSE-ant.txt). |
 | Gradle | Los scripts y el JAR de arranque conservan los avisos de Gradle. Se descarga la distribución 8.11.1 con la huella indicada en [gradle-wrapper.properties](Ondia/gradle/wrapper/gradle-wrapper.properties). |
 

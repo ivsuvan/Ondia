@@ -132,4 +132,27 @@ Check(repeated[SleeveOrder.Neighbor(4,2,-1,1)]=="C"&&repeated[SleeveOrder.Neighb
 (repeated[1],repeated[3])=(repeated[3],repeated[1]);
 Check(repeated[SleeveOrder.Neighbor(4,2,-1,1)]=="D"&&repeated[SleeveOrder.Neighbor(4,2,1,1)]=="C","Reordenación sin cambiar la posición actual");
 Console.WriteLine($"OK · {checks} comprobaciones de las portadas vecinas");
+
+checks=0;
+foreach(var (width,height) in new[]{(310,220),(310,465),(380,358),(420,213),(420,480)}){
+    var deck=Turntable.Fit(width,height);
+    double r=deck.Radius;
+    Check(deck.X<r&&deck.X+r<width&&deck.Y>=r&&deck.Y+r<=height,"Solo se recorta el lado izquierdo del vinilo");
+    Check(deck.X>r*Turntable.Label&&deck.X<=.34*width,"La etiqueta queda entera y descentrada");
+    Check(deck.PivotX+.20*r<width&&deck.PivotY-.20*r>0,"El pivote y el contrapeso caben en el reproductor");
+    Check(deck.Angle(-10,100)==deck.Angle(0,100)&&deck.Angle(10,0)==deck.Angle(0,100)
+          &&deck.Angle(120,100)==deck.Angle(100,100),"Duración desconocida y extremos de búsqueda");
+    double previous=double.NegativeInfinity;
+    for(int ms=0;ms<=100;ms+=10){
+        double angle=deck.Angle(ms,100)*Math.PI/180;
+        double x=deck.PivotX+Math.Cos(angle)*deck.ArmLength;
+        double y=deck.PivotY+Math.Sin(angle)*deck.ArmLength;
+        double distance=Math.Sqrt((x-deck.X)*(x-deck.X)+(y-deck.Y)*(y-deck.Y))/r;
+        double groove=Turntable.FirstGroove-(Turntable.FirstGroove-Turntable.LastGroove)*ms/100;
+        Check(angle>previous&&Math.Abs(distance-groove)<1e-8&&distance>Turntable.Label+.05
+              &&x>.05*r&&x<width-.05*r&&y>.05*r&&y<height-.05*r,"La aguja recorre los surcos sin salirse ni tapar la etiqueta");
+        previous=angle;
+    }
+}
+Console.WriteLine($"OK · {checks} comprobaciones del plato de Surco");
 await AccountTests.Run();

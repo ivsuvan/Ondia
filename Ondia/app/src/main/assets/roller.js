@@ -179,7 +179,7 @@ window.MixWheel=(()=>{
  }
  function groove({out,into,thumb},u){
    const disc=thumb||root.dataset.compactCover==='yes';
-   const pivot=disc?'50% 50%':'47.5% 50%';
+   const pivot=disc?'50% 50%':'var(--hub,47.5%) 50%';
    out.style.transform='rotate('+(125*u)+'deg) scale('+(1-.27*u)+')';
    into.style.transform='rotate('+(-125*(1-u))+'deg)';
    into.style.clipPath='circle('+(u*(disc?72:22))+'% at '+pivot+')';

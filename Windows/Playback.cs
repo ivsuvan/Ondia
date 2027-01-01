@@ -142,8 +142,6 @@ public partial class MainWindow {
         if(current==null)return;
         Artwork.Source=current.Image(700);
         Decorate();
-        if(Artwork.Source!=null)Label.Fill=new ImageBrush(Artwork.Source){Stretch=Stretch.UniformToFill};
-        else Label.SetResourceReference(System.Windows.Shapes.Shape.FillProperty,"Accent");
         Placeholder.Visibility=Show(Artwork.Source==null);
     }
     void ResizeArt(object sender,SizeChangedEventArgs e){
@@ -164,7 +162,6 @@ public partial class MainWindow {
         bool live=current.Source=="radio";
         if(!seeking&&!live){
             Seek.MoveTo(pos);ShowClock(pos);
-            if(Vinyl.IsVisible)Needle.X2=289-88*Math.Clamp(pos/Math.Max(1,current.Ms),0,1);
             if(page=="Letra")SyncLyric(pos);
         }
         if(!main.IsBuffering&&(live||pos>lastPosition)&&!seeking){

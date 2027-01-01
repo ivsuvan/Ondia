@@ -1,10 +1,18 @@
-# Ondia 2.4.7
+# Ondia 2.4.8
 
 Una emisora privada con la música del móvil, la de tu servidor y un DJ en español. Esta versión se ha preparado para Android 8 o posterior. Conviene tener Android System WebView actualizado.
 
 Al abrir una letra y pulsar **Traducir**, Ondia mantiene cada verso original y muestra la traducción debajo, entre paréntesis y en un tamaño menor. El resaltado por palabras sigue el texto original. La traducción utiliza el idioma configurado para la aplicación o, si no has elegido uno, el del dispositivo. Puedes ocultarla y volver a verla mientras mantengas la letra abierta.
 
 El diseño **Original** muestra a la izquierda la carátula de la pista anterior y a la derecha la de la siguiente. Las dos siguen el orden de la cola aunque actives el modo aleatorio o muevas una canción.
+
+Para pedir una intervención durante la reproducción, abre **Mi DJ** y pulsa **Habla ahora**. La franja del reproductor aparece mientras se prepara tu petición o suena la voz. Puedes interrumpirla y tocar el texto para leer el guion. Al terminar, la música recupera ese espacio. Las sesiones sin conexión mantienen el indicador del viaje y Winamp conserva su botón de DJ.
+
+## Mover canciones en la cola
+
+Arrastra la portada o pulsa **Subir** o **Bajar** junto a la canción. Con las flechas, la fila se desplaza cuando el reproductor confirma el orden. Puedes volver a pulsar la misma flecha sin buscar la canción. Al llegar al extremo, el foco pasa al título. TalkBack anuncia el nombre y la posición final, incluso si hay dos copias de una pista.
+
+El arrastre responde directamente al dedo. Si activas la reducción de movimiento, las flechas cambian el orden de inmediato. En una sesión preparada para escuchar sin conexión se conserva el orden de las canciones y sus locuciones.
 
 ## Cuentas, voces y variedad en la versión 2.4.7
 
@@ -67,7 +75,7 @@ En **Recientes**, la cruz de una fila borra esa entrada del dispositivo. Si tamb
 
 ## Actualizar desde una versión anterior
 
-Instala el APK sobre la aplicación existente. La versión 2.4.7 conserva el historial de escuchas y admite la actualización desde las versiones anteriores de la serie 2.4. No necesitas importar una copia para actualizar. Si desinstalas Ondia o borras sus datos del sistema, perderás el historial local.
+Instala el APK sobre la aplicación existente. La versión 2.4.8 conserva el historial de escuchas y admite la actualización desde las versiones anteriores de la serie 2.4. No necesitas importar una copia para actualizar. Si desinstalas Ondia o borras sus datos del sistema, perderás el historial local.
 
 Las compilaciones propias solo pueden actualizar una instalación con la misma firma e identificador. El repositorio no incluye claves de firma. Una compilación de desarrollo utiliza su propio certificado. Conserva tus datos antes de cambiar de firma. Para escuchar tu música local basta el móvil. Si tienes el servidor 1.5 puedes seguir utilizándolo. El nuevo motor de voz y la sincronización se ejecutan desde Android. Para recuperar las letras de un ordenador con una versión anterior a 1.5, actualiza el servidor y pulsa **Actualizar biblioteca** en el móvil.
 
@@ -163,6 +171,8 @@ En **Ajustes** busca «píldora». La pantalla permite probar los controles y co
 En vivo, **Administrar fuentes de audio** describe las fuentes del widget Reproductor Origin. La lista la gestiona OriginOS. Ondia ofrece la canción actual y hasta las nueve siguientes a los clientes del sistema con permiso de control multimedia. Comparte la sesión de reproducción existente. La integración con el widget y el diseño de Isla Origin dependen del teléfono.
 
 ### Tocar el disco en Surco
+
+La portada ocupa la etiqueta del vinilo, desplazada a la izquierda. Desde la etiqueta puedes deslizar para cambiar de tema o minimizar. Los surcos responden al giro.
 
 1. Reproduce una canción y mantén el dedo sobre el vinilo para frenarlo.
 2. Arrastra el borde en sentido horario o antihorario. La marca del disco sigue tu mano. Cambia de sentido para hacer scratch.

@@ -262,9 +262,10 @@ window.Amp=(()=>{
    requestAnimationFrame(measureLabel);
  }
  // Solo se montan las filas visibles, también en bibliotecas muy largas.
+ const rowHeight=phone?34:29;
  function rows(focus=false){
    if(!host?.isConnected||closed.pl||folds.pl)return;
-   const sc=by('.wa-scroll'),line=phone?34:29,list=ids(),n=list.length,idx=index();
+   const sc=by('.wa-scroll'),line=rowHeight,list=ids(),n=list.length,idx=index();
    const max=Math.max(0,n*line-sc.clientHeight);
    let y=focus?clamp((idx-1)*line,0,max):sc.scrollTop;
    const first=Math.max(0,Math.floor(y/line)-7),last=Math.min(n,Math.ceil((y+sc.clientHeight)/line)+7);
@@ -273,7 +274,7 @@ window.Amp=(()=>{
      let markup='<div aria-hidden="true" style="height:'+first*line+'px"></div>';
      for(let i=first;i<last;i++){
        const t=item(list[i]),name=esc(t?textTitle(t):'Sin información');
-       markup+='<button type="button" class="wa-row" data-amp="jump" data-i="'+i+'"'+(phone?'':' draggable="true" data-index="'+i+'"')+
+       markup+='<button type="button" class="wa-row" data-amp="jump" data-i="'+i+'"'+(phone?'':' draggable="true" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown" data-index="'+i+'"')+
         (idx===i?' aria-current="true"':'')+(sel===i?' aria-pressed="true"':'')+' title="'+name+'" style="height:'+line+'px"><span>'+(i+1)+'.</span><span>'+name+'</span><span>'+(t?.duration?fmt(t.duration):'–:––')+'</span></button>';
      }
      markup+='<div aria-hidden="true" style="height:'+Math.max(0,n-last)*line+'px"></div>';
@@ -284,6 +285,14 @@ window.Amp=(()=>{
    }
    if(focus)sc.scrollTop=y;
    const scroll=range('scroll');scroll.disabled=max<1;scroll.value=max?Math.round(1000*sc.scrollTop/max):0;
+ }
+ function focusRow(i){
+   if(!host?.isConnected||closed.pl||folds.pl)return;
+   const sc=by('.wa-scroll'),top=i*rowHeight;
+   if(top<sc.scrollTop)sc.scrollTop=top;
+   else if(top+rowHeight>sc.scrollTop+sc.clientHeight)sc.scrollTop=top+rowHeight-sc.clientHeight;
+   rows();
+   sc.querySelector('[data-i="'+i+'"]')?.focus({preventScroll:true});
  }
  function queueState(focus){
    const n=index(),list=ids();
@@ -465,5 +474,5 @@ window.Amp=(()=>{
    const name=({z:'prev',x:'play',c:'pause',v:'stop',b:'next',j:'focus'})[e.key.toLowerCase()];
    if(name){e.preventDefault();action(name)?.click()}
  });
- return {html,sync,leave,frames,preview,mix};
+ return {html,sync,leave,frames,preview,mix,focusRow};
 })();

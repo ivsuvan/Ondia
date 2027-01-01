@@ -152,9 +152,7 @@ public partial class MainWindow {
         Set("Ink",skin.Foreground);Set("Muted",skin.Secondary);Set("OnAccent",skin.light?"#FFFFFF":"#0E1117");
         Set("Hover",skin.light?"#CAD9E7":"#3B4049");Set("Line",skin.light?"#ABBCCB":"#464853");
         Heading.FontFamily=FontFamily;
-        Vinyl.Visibility=Show(name=="Surco");
         ArtFrame.CornerRadius=new CornerRadius(name is "Cyberpunk" or "Winamp" or "8 bits"?0:12);
-        Artwork.Visibility=Show(name!="Surco");
         if(current==null)Decorate();else ShowArtwork();
         StyleDials();
     }

@@ -44,6 +44,7 @@ struct GroovedRecord<Cover: View>: View {
     private var seconds: Double { live ? turnState?.position ?? clock.second : 0 }
     private var progress: Double { clock.duration > 0 ? min(1,max(0,seconds/clock.duration)) : 0 }
     private var d: CGFloat { max(0,diameter) }
+    private var geometry: PlatterGeometry { PlatterGeometry(side:d) }
     private var visible: Bool {
         live && r.current?.id == track && phase == .active && !r.loading && r.playing
     }
@@ -72,8 +73,9 @@ struct GroovedRecord<Cover: View>: View {
                         @unknown default: break
                         }
                     }
+                    .position(geometry.center)
             } else {
-                platter.accessibilityHidden(true)
+                platter.position(geometry.center).accessibilityHidden(true)
             }
             tonearm.allowsHitTesting(false).accessibilityHidden(true)
             if let state = turnState {
@@ -81,11 +83,13 @@ struct GroovedRecord<Cover: View>: View {
                     Text(label(state.rate(at:tick.date.timeIntervalSinceReferenceDate)))
                 }.font(.system(size:d*0.042,weight:.bold,design:.monospaced))
                     .foregroundStyle(Color(ink:0xffc48b)).padding(.horizontal,d*0.035).padding(.vertical,d*0.012)
-                    .background(Color(ink:0x151515),in:Capsule()).offset(y:0.32*d)
+                    .background(Color(ink:0x151515),in:Capsule())
+                    .position(x:geometry.center.x,y:geometry.center.y+0.32*d)
                     .allowsHitTesting(false).accessibilityHidden(true)
             }
         }
         .frame(width:d,height:d)
+        .coordinateSpace(name:owner)
         .onChange(of:visible,initial:true) { _,shown in
             if shown { r.deck.showPlatter(owner,track:track) }
             else { release(cancelled:true); r.deck.hidePlatter(owner) }
@@ -93,6 +97,7 @@ struct GroovedRecord<Cover: View>: View {
         .onChange(of:tracking) { _,touching in if !touching { release(cancelled:true) } }
         .onChange(of:ready) { _,now in if !now { release(cancelled:true) } }
         .onChange(of:period) { _,_ in release(cancelled:true) }
+        .onChange(of:d) { _,_ in release(cancelled:true) }
         .onDisappear { release(cancelled:true); r.deck.hidePlatter(owner) }
         .task(id:session) {
             guard let token = session else { return }
@@ -112,7 +117,7 @@ struct GroovedRecord<Cover: View>: View {
     private var platter: some View {
         ZStack {
             Circle().fill(Color(ink:0x131316))
-                .shadow(color:.black.opacity(0.30),radius:d*0.013,y:d*0.014)
+                .shadow(color:.black.opacity(0.30),radius:d*0.009,y:d*0.009)
             Circle().fill(AngularGradient(colors:[
                 Color.clear,.white.opacity(0.04),.white.opacity(0.21),.white.opacity(0.05),.clear,
                 .black.opacity(0.67),.clear,.white.opacity(0.17),.white.opacity(0.05),.clear,.black.opacity(0.42),.clear
@@ -120,28 +125,43 @@ struct GroovedRecord<Cover: View>: View {
             Canvas { c,s in
                 let outer = CGRect(origin:.zero,size:s).insetBy(dx:1,dy:1)
                 c.stroke(Path(ellipseIn:outer),with:.color(.white.opacity(0.38)),lineWidth:0.8)
+                // Los surcos son concéntricos. Al girar basta mover la etiqueta.
+                // Limitamos la densidad al reducir la vista para evitar muaré.
+                let scale = s.width / (2*PlatterGeometry.rim)
+                let edge = (PlatterGeometry.rim-PlatterGeometry.outer)*scale
+                let band = (PlatterGeometry.outer-PlatterGeometry.inner)*scale
+                let lines = max(1,min(48,Int(band/2)))
+                var grooves = Path(), dividers = Path()
+                for n in 0...lines {
+                    let inset = edge + band*CGFloat(n)/CGFloat(lines)
+                    let groove = CGRect(origin:.zero,size:s).insetBy(dx:inset,dy:inset)
+                    if n.isMultiple(of:9) { dividers.addEllipse(in:groove) }
+                    else { grooves.addEllipse(in:groove) }
+                }
+                c.stroke(grooves,with:.color(.white.opacity(0.095)),lineWidth:0.55)
+                c.stroke(dividers,with:.color(.black.opacity(0.48)),lineWidth:1)
             }
-            Circle().fill(.black.opacity(0.64)).frame(width:d*0.444)
+            Circle().fill(.black.opacity(0.64)).frame(width:d*0.45)
             Motor(seconds:seconds,degreesPerSecond:360/period,spinning:r.playing && live,manual:contact,
-                  content:cover.frame(width:d*0.417,height:d*0.417).clipShape(Circle()))
-            Circle().strokeBorder(.white.opacity(0.43),lineWidth:0.75).frame(width:d*0.417)
+                  content:cover.frame(width:geometry.labelSize,height:geometry.labelSize).clipShape(Circle()))
+            Circle().strokeBorder(.white.opacity(0.43),lineWidth:0.75).frame(width:geometry.labelSize)
             Circle().fill(Color(ink:0x121212)).frame(width:d*0.047)
             Circle().fill(LinearGradient(colors:[.white,.gray,.black],startPoint:.topLeading,endPoint:.bottomTrailing))
                 .frame(width:d*0.027)
-        }.frame(width:d*0.91,height:d*0.91)
+        }.frame(width:geometry.radius*2,height:geometry.radius*2)
     }
 
     private var tonearm: some View {
         Canvas { c,s in
-            c.scaleBy(x:s.width/400,y:s.height/400)
-            c.translateBy(x:360,y:42)
+            c.scaleBy(x:s.width/PlatterGeometry.canvas,y:s.height/PlatterGeometry.canvas)
+            c.translateBy(x:PlatterGeometry.pivot.x,y:PlatterGeometry.pivot.y)
             let steel = GraphicsContext.Shading.linearGradient(
                 Gradient(colors:[.gray,.white,Color(ink:0xbdb9ad),Color(ink:0x6a6b69)]),
                 startPoint:CGPoint(x:-6,y:0),endPoint:CGPoint(x:6,y:0))
             c.fill(Path(ellipseIn:CGRect(x:-27,y:-27,width:54,height:54)),with:.color(Color(ink:0x363434)))
             c.stroke(Path(ellipseIn:CGRect(x:-26,y:-26,width:52,height:52)),with:.color(Color(ink:0xc2bdb2)),lineWidth:1.6)
             // La punta sigue un radio continuo entre el borde exterior y la etiqueta.
-            c.rotate(by:.radians(Tonearm.rotation(progress)))
+            c.rotate(by:.radians(PlatterGeometry.rotation(progress)))
             var arm = Path()
             arm.move(to:CGPoint(x:0,y:-16))
             arm.addLine(to:CGPoint(x:0,y:64))
@@ -166,14 +186,13 @@ struct GroovedRecord<Cover: View>: View {
     }
 
     private var turn: some Gesture {
-        DragGesture(minimumDistance:0,coordinateSpace:.local)
+        DragGesture(minimumDistance:0,coordinateSpace:.named(owner))
             .updating($tracking) { _,state,_ in state = true }
             .onChanged { value in
-                let radius = d*0.455
-                guard ready, radius > 0, !rejected else { return }
-                let sx = value.startLocation.x-radius, sy = value.startLocation.y-radius
+                let shape = geometry
+                guard ready, !rejected, shape.acceptsScratch(value.startLocation) else { return }
+                let sx = value.startLocation.x-shape.center.x, sy = value.startLocation.y-shape.center.y
                 let start = hypot(sx,sy)
-                guard start > radius*0.28 else { return }
                 let time = value.time.timeIntervalSinceReferenceDate
                 if !contact {
                     // Toque breve y barrido radial quedan libres. Capturamos
@@ -197,8 +216,8 @@ struct GroovedRecord<Cover: View>: View {
                     begin(angle:angle,time:time-1.0/60)
                 }
                 guard let session, var state = turnState else { return }
-                let dx = value.location.x-radius, dy = value.location.y-radius
-                let angle = hypot(dx,dy) > radius*0.12 ? atan2(Double(dy),Double(dx)) : nil
+                let dx = value.location.x-shape.center.x, dy = value.location.y-shape.center.y
+                let angle = hypot(dx,dy) > shape.radius*0.12 ? atan2(Double(dy),Double(dx)) : nil
                 state.move(angle:angle,at:time)
                 turnState = state
                 if !r.deck.movePlatter(owner,session:session,to:state.position) {

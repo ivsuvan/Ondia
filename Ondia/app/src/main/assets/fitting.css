@@ -53,14 +53,14 @@
 
 .editions [data-design=surco]{--preview-face:italic 400 21px/1.1 var(--editorial)}
 .editions [data-design=surco] .skinPreview{
- background:repeating-linear-gradient(3deg,#622b0c33 0 1px,transparent 1px 3px),linear-gradient(145deg,#b97f51,#72472e 80%)
+ background:#e8dfce
 }
 .editions [data-design=surco] .skinPreview::before{
- width:52%;aspect-ratio:1;top:3.2%;left:17.9%;border-radius:50%;
+ width:52%;aspect-ratio:1;top:3.2%;left:-8%;border-radius:50%;
  background:repeating-radial-gradient(closest-side,#15151588 0 2%,#08080830 3% 6%),conic-gradient(#090909,#666 15%,#0c0c0c 28%,#111 48%,#666 66%,#090909 80%);
  box-shadow:inset 0 0 0 1px #222,0 0 0 1px #a39576,0 1px 4px #000
 }
-:root :is(#sheet,#stage) .editions [data-design=surco] .skinPreview .pvPhoto{left:32.4%;top:29.3%;width:23%;border-radius:50%}
+:root :is(#sheet,#stage) .editions [data-design=surco] .skinPreview .pvPhoto{left:6.5%;top:29.3%;width:23%;border-radius:50%}
 
 .editions [data-design=pulso]{--preview-face:700 24px/1 var(--condensed);--preview-case:uppercase}
 .editions [data-design=pulso] .skinPreview{background:#d0ff32}

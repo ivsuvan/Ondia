@@ -3,7 +3,54 @@ import Foundation
 
 @main
 struct TransitionTests {
+    static func turntable() {
+        let empty = PlatterGeometry(side:0)
+        precondition(!empty.acceptsScratch(.zero) && !empty.acceptsSwipe(.zero))
+        for side in [CGFloat(80),128,185,292,349,386,520] {
+            let table = PlatterGeometry(side:side)
+            let center = table.center, radius = table.radius
+            precondition((0.30...0.34).contains(center.x/side) && center.y == side/2)
+            precondition(center.x-radius < 0 && center.x+radius < side)
+            precondition(center.y-radius > 0 && center.y+radius < side)
+            precondition(center.x > table.labelSize/2)
+            precondition(table.acceptsSwipe(center) && !table.acceptsScratch(center))
+            let screenCenter = CGPoint(x:side/2,y:side/2)
+            precondition(table.acceptsSwipe(screenCenter) && !table.acceptsScratch(screenCenter))
+            let groove = CGPoint(x:center.x+radius*0.6,y:center.y)
+            precondition(!table.acceptsSwipe(groove) && table.acceptsScratch(groove))
+            precondition(!table.acceptsScratch(CGPoint(x:-1,y:center.y)))
+            precondition(!table.acceptsScratch(CGPoint(x:side*0.91,y:center.y)))
+            let pivot = PlatterGeometry.pivot
+            precondition(pivot.x+27 < PlatterGeometry.canvas && pivot.y-27 > 0)
+            var previous = radius
+            for frame in 0...100 {
+                let angle = PlatterGeometry.rotation(Double(frame)/100)
+                // Extremo real del diamante y esquinas de la cápsula.
+                let phi = 41.0*Double.pi/180
+                func point(_ x: Double,_ y: Double) -> CGPoint {
+                    let dx = -39.0 + x*cos(phi) - y*sin(phi)
+                    let dy = 227.0 + x*sin(phi) + y*cos(phi)
+                    return CGPoint(x:(pivot.x+CGFloat(dx*cos(angle)-dy*sin(angle)))*table.scale,
+                                   y:(pivot.y+CGFloat(dx*sin(angle)+dy*cos(angle)))*table.scale)
+                }
+                let tip = point(0,21)
+                let distance = table.distance(tip)
+                precondition(distance < previous && distance > table.labelSize/2)
+                precondition(table.acceptsScratch(tip) && !table.acceptsSwipe(tip))
+                previous = distance
+                for x in [-12.0,12.0] {
+                    for y in [-19.0,21.0] {
+                        precondition(CGRect(x:0,y:0,width:side,height:side).contains(point(x,y)))
+                    }
+                }
+            }
+        }
+        precondition(PlatterGeometry.rotation(-1) == PlatterGeometry.rotation(0))
+        precondition(PlatterGeometry.rotation(2) == PlatterGeometry.rotation(1))
+    }
+
     static func main() throws {
+        turntable()
         let themes = ["Ondia","Surco","Pulso","Prisma","Cinta","Cyberpunk","Brisa","8 bits","Linde","Winamp","iPod Classic"]
         for name in themes {
             for caption in [false,true] {

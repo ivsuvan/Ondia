@@ -72,7 +72,7 @@ Toca la paleta de la cabecera. Desliza la portada o elige una miniatura para cam
 | Diseño | Qué probar en el iPhone |
 | --- | --- |
 | Ondia | La portada tiñe el fondo. Desliza a izquierda y derecha para cambiar de tema. |
-| Surco | Gira el disco para cambiar la posición o sujétalo para frenar. La aguja sigue el tiempo. |
+| Surco | El vinilo sale por la izquierda, con la carátula circular en el eje y la aguja a la derecha. Gira los surcos para hacer scratch o sujeta el disco para frenar. |
 | Pulso | El título va arriba. La portada muestra el tempo medido o el número de pista. |
 | Prisma | Los créditos se superponen a la imagen en vertical si hay espacio suficiente. |
 | Cinta | Las bobinas giran durante la escucha. Las teclas quedan encima de la barra de tiempo. |
@@ -104,7 +104,9 @@ En horizontal y en ventanas anchas los mandos pasan a la derecha. Si necesitas l
 
 ### Controles del reproductor
 
-Desliza la portada hacia un lado para ver el tema adyacente y suéltala para cambiar. Si el contenido cabe en la pantalla, desliza hacia abajo para volver a la última pestaña. En Surco, gira el borde del vinilo para mover la aguja o mantén pulsado para frenarlo. Usa la etiqueta central o el título para pasar de tema. La aguja recorre el fragmento de audio en ambos sentidos.
+Desliza la portada hacia un lado para ver el tema adyacente y suéltala para cambiar. Si el contenido cabe en la pantalla, desliza hacia abajo para volver a la última pestaña.
+
+En **Surco** el plato queda a la vista sin funda cuadrada. Para cambiar de tema desliza el dedo desde el centro de la etiqueta, desplazado a la izquierda, o desde el título. En los surcos puedes frenar y girar en ambos sentidos. La aguja sigue la posición real de la pista. Con VoiceOver, ajusta el plato deslizando hacia arriba o abajo para avanzar o retroceder una vuelta. **Reducir movimiento** detiene la animación automática de la carátula y conserva el giro manual.
 
 La imagen y el título siguen el progreso del fundido. La barra de tiempo muestra la energía medida en la canción cuando se completa el análisis. Puedes pulsar una línea de letra sincronizada para escucharla desde ese punto o desplazarte y pulsar **Seguir la letra** para volver a la voz.
 

@@ -68,7 +68,9 @@ public partial class MainWindow {
         UpdateSleeves();
         bool live=current?.Source=="radio";
         bool wheel=db.Skin=="iPod Classic"&&!live;
-        ArtFrame.Visibility=TrackConsole.Visibility=MusicTools.Visibility=ShuffleKey.Visibility=Repeat.Visibility=Show(!live);
+        ArtFrame.Visibility=Show(!live&&db.Skin!="Surco");
+        Vinyl.Visibility=Show(!live&&db.Skin=="Surco");
+        TrackConsole.Visibility=MusicTools.Visibility=ShuffleKey.Visibility=Repeat.Visibility=Show(!live);
         RadioFace.Visibility=Tuning.Visibility=ChangeStation.Visibility=SoundOutput.Visibility=StationHeart.Visibility=Show(live);
         Wheel.Visibility=Show(wheel);Transport.Visibility=Show(!wheel);
         BackKey.IsEnabled=current!=null;
@@ -130,6 +132,7 @@ public partial class MainWindow {
         ShowClock(Seek.Value);
     }
     void ShowClock(double ms){
+        if(Vinyl.Visibility==Visibility.Visible)Vinyl.Seek(ms,Seek.Maximum);
         bool known=Seek.Maximum>0;
         string time=!known?"–:––":remaining?"−"+DialScale.Clock(Seek.Maximum-ms,true):DialScale.Clock(ms);
         if(Elapsed.Text!=time){

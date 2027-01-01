@@ -7,15 +7,6 @@ window.ClassicWheel=(()=>{
  function trackNumber(){
    return queue.ids.length?((state.index??0)+1)+' de '+queue.ids.length:'';
  }
- function dj(){
-   if(journey.active())return journey.sessionStrip();
-   const speaking=state.holding||state.live,b=blockAt(state.index);
-   const detail=state.overlap?'DJ sobre la intro':state.live?'DJ al micrófono':state.holding?'Preparando al DJ…':
-     b?blockName(b)+' · '+(state.index-b.start+1)+' de '+b.count:settings.enabled?'Mi DJ':'DJ en pausa';
-   return `<div class="djstrip"><button class="voice" data-a="${speaking?'silence':settings.enabled?'request':'enable'}" aria-label="${speaking?'Interrumpir voz':'Llamar al DJ'}">${I(speaking?'stop':'mic')}</button>
-    <button class="grow" data-a="detail"><b>${esc(detail)}</b>${state.live?'<small>'+esc(state.speech)+'</small>':''}</button>
-    ${button('tab','right','Ajustes del DJ','','data-page="mic"')}</div>`;
- }
  function menu(t){
    const rows=[
      ...tabs.map(([id,label])=>[label,id==='radio'?'':tab(id)]),
@@ -40,11 +31,11 @@ window.ClassicWheel=(()=>{
    </div></div>`;
  }
  function html(){
-   const t=playingItem(),id='data-id="'+esc(t.id)+'"',off=journey.active()?'disabled':'';
+   const strip=playerDJ(),t=playingItem(),id='data-id="'+esc(t.id)+'"',off=journey.active()?'disabled':'';
    // La vista se reconstruye, entre otros motivos, al pausar o cambiar de pista.
    const selected=player()?.querySelector('.cwMenu:not([hidden]) .cwList .cwChosen');
    const cursor=selected?Array.prototype.indexOf.call(selected.parentElement.children,selected):-1;
-   return `<div class="radio cw" data-cursor="${cursor}">
+   return `<div class="radio cw${strip?'':' djIdle'}" data-cursor="${cursor}">
     <div class="cwLcd" aria-hidden="true"></div>
     <header class="between cwBar">
       <button class="cwTitle" data-a="look" aria-label="Personalizar Ondia">${I(playIcon())}<b>Ahora suena</b></button>
@@ -68,7 +59,7 @@ window.ClassicWheel=(()=>{
      <button id="mixDeck" data-a="beatPanel" aria-label="Mezcla al ritmo">${I('blend')}<span>${deckCaption()}</span></button>
      <button data-a="playSettings">${I('sliders')}Sonido</button>
     </div>
-    ${dj()}${menu(t)}${transport()}
+    ${strip}${menu(t)}${transport()}
    </div>`;
  }
  function highlight(lcd,n,focus=false){
@@ -167,7 +158,7 @@ window.ClassicWheel=(()=>{
    if(e.type==='pointerup'&&d.seek.isConnected){
      d.seek.dispatchEvent(new Event('change',{bubbles:true}));
    }else{
-     dragging=false;
+     finishSeek();
      if(d.seek.isConnected)progress(state.position);
    }
  }

@@ -177,17 +177,10 @@
        <Viewbox Name="ArtOverlay" IsHitTestVisible="False">
         <Canvas Name="Decoration" Width="300" Height="300" ClipToBounds="True"/>
        </Viewbox>
-       <Viewbox Name="Vinyl" Visibility="Collapsed">
-        <Canvas Width="300" Height="300">
-         <Ellipse Width="284" Height="284" Canvas.Left="8" Canvas.Top="8" Fill="#111115" Stroke="#434347" StrokeThickness="2"/>
-         <Ellipse Name="Label" Width="102" Height="102" Canvas.Left="99" Canvas.Top="99" Fill="{DynamicResource Accent}"/>
-         <Ellipse Width="10" Height="10" Canvas.Left="145" Canvas.Top="145" Fill="#FDFDFD"/>
-         <Line Name="Needle" X1="275" Y1="20" X2="288" Y2="150" Stroke="#CBCBCE" StrokeThickness="7" StrokeEndLineCap="Round"/>
-         <Ellipse Width="26" Height="26" Canvas.Left="262" Canvas.Top="7" Fill="#989BA0" Stroke="#575860" StrokeThickness="3"/>
-        </Canvas>
-       </Viewbox>
       </Grid>
      </Border>
+     <local:VinylFace x:Name="Vinyl" Cover="{Binding ElementName=Artwork, Path=Source}"
+                      Margin="-19,0,-19,0" ClipToBounds="True" IsHitTestVisible="False" Visibility="Collapsed"/>
     </Grid>
     <StackPanel Grid.Row="2">
      <StackPanel Name="TrackConsole">
@@ -251,7 +244,6 @@
      <UniformGrid Name="MusicTools" Rows="1" Margin="0,10,0,9">
       <Button Content="Letra" Click="LyricsClick"/>
       <Button Content="Mezcla" Click="MixClick"/>
-      <Button Content="Mi DJ" Click="DjClick"/>
      </UniformGrid>
      <DockPanel Margin="3,0">
       <TextBlock Text="&#xE767;" FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center" Margin="0,0,12,0"/>

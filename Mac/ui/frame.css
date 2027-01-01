@@ -34,7 +34,11 @@
 #shell #upcoming .sceneArc{background:transparent;box-shadow:none;border:none;padding:9px 0 13px;border-radius:0;margin:6px 9px 0;border-bottom:1px solid var(--line)}
 #shell #upcoming .arcSteps button{line-height:1.15;font-size:11px}
 #shell #upcoming .arcSteps button:hover span i{opacity:.88}
-#shell .qscroll .srow.drop{border-top:2px solid var(--accent)}
+#upcoming .queuePlay{gap:inherit;min-width:0;flex:1;justify-content:flex-start;text-align:left;font:inherit;transform:none;border-radius:inherit}
+#upcoming .queuePlay img{-webkit-user-drag:none}
+#upcoming .queuePlay:focus-visible{outline-offset:2px}
+#shell .qscroll .srow.drop{border-top:0;box-shadow:inset 0 var(--queue-edge,2px) var(--accent)}
+#shell [data-index].dropAfter{--queue-edge:-2px}
 #upcoming .qscroll .trackNumber{font-variant-numeric:tabular-nums;color:var(--muted);flex-shrink:0}
 #upcoming .qscroll .current .trackNumber{color:var(--accent)}
 #upcoming .qfoot .chip,#upcoming .qfoot .ib{min-height:36px}

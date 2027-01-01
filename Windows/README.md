@@ -1,4 +1,4 @@
-# Ondia para Windows · 2.4.3
+# Ondia para Windows · 2.4.4
 
 Versión de escritorio para Windows x64, con ventanas WPF y el motor de audio de Ondia compilado como DLL de Rust. El ejecutable autocontenido incorpora .NET 8. Para abrirlo, extrae el ZIP y ejecuta Ondia.exe. La aplicación no lleva firma Authenticode.
 
@@ -28,7 +28,8 @@ Puedes alternar **Ocultar traducción** y **Mostrar traducción** sin nuevas pet
 - En **Listas**, importa M3U de archivos ya indexados o pide una selección al modelo de guion. Desde el menú de cada tema puedes añadirlo a una lista, moverlo en la cola y editar sus etiquetas.
 - En **Letra**, lee el texto incrustado, abre archivos LRC o TXT o deja un LRC con el nombre de la canción en la misma carpeta. Pulsa una línea con tiempo para ir a ese punto.
 - En **Estadísticas**, consulta el historial y abre Wrapped para recorrer tarjetas. Se reproducirá música de tu biblioteca durante la historia. Las imágenes se exportan como PNG sin audio.
-- En **Personalizar**, elige entre ocho diseños. Surco hace avanzar la aguja hasta el borde de la etiqueta. En iPod Classic, gira la rueda del ratón sobre el control circular para buscar en la canción.
+- En **Personalizar**, elige entre ocho diseños. En Surco, el vinilo sale por el margen izquierdo del reproductor y lleva la carátula en la etiqueta circular. La aguja sigue la canción y muestra la posición mientras buscas en la pista. En iPod Classic, gira la rueda del ratón sobre el control circular para buscar en la canción.
+- Abre **Mi DJ** desde la barra lateral. Debajo del reproductor quedan los accesos a **Letra** y **Mezcla**.
 
 ## Cuentas, guion y voz
 
@@ -74,7 +75,7 @@ Al actualizar se conservan las claves anteriores, la URL del proveedor compatibl
 
 La interfaz y la reproducción utilizan componentes de Windows. Los formatos dependen de los códecs multimedia instalados. Las ediciones N requieren los componentes multimedia de Windows. Las URL de emisoras deben ser flujos de audio compatibles. Esta edición carece de Google Cast, DJ universal, descargas por horas y restauración de copias de otras plataformas. La base de datos del móvil no se comparte automáticamente.
 
-La compilación de distribución se hizo en Linux para Windows x64. La 2.4.3 conserva el motor nativo de la 2.4.2. Se verificaron sus fuentes y el binario incorporado en el ejecutable. Las pruebas de cuentas y generación usan respuestas simuladas. El inicio de sesión real, la reproducción, la interfaz y las voces aún necesitan validación en Windows.
+La compilación de distribución se hizo en Linux para Windows x64. La 2.4.4 conserva el motor nativo de la 2.4.3. Se verificaron sus fuentes y el binario incorporado en el ejecutable. Las pruebas de Surco cubren la geometría del plato y el recorrido de la aguja en cinco tamaños. Las pruebas de cuentas y generación usan respuestas simuladas. El inicio de sesión real, la reproducción, la interfaz y las voces aún necesitan validación en Windows.
 
 ## Compilación
 

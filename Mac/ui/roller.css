@@ -15,7 +15,7 @@
 :root:is([data-skin=surco],[data-skin=pulso],[data-skin=cinta]):not([data-compact-cover=yes]) .wheelArt {background:transparent;border-radius:0}
 :root[data-skin=surco]:not([data-compact-cover=yes]) .mixWheel>.platter {opacity:1!important}
 :root[data-skin=surco]:not([data-compact-cover=yes]) .wheelArt {z-index:2}
-:root[data-skin=surco]:not([data-compact-cover=yes]) .wheelArt .wheelFace {transform-origin:47.5% 50%}
+:root[data-skin=surco]:not([data-compact-cover=yes]) .wheelArt .wheelFace {transform-origin:var(--hub,47.5%) 50%}
 :root[data-skin=cinta] :is(.wheelArt,.wheelThumb) .wheelOut {transform-origin:50% 100%}
 :root[data-skin=cinta] :is(.wheelArt,.wheelThumb) .wheelIn {transform-origin:50% 0}
 .wheelLabel .wheelFace {transform-origin:0 0}

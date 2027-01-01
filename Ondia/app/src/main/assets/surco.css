@@ -1,0 +1,53 @@
+/* Surco. El recorte es una ventana sobre el disco entero. La aguja, el
+   cambio de etiqueta y el gesto comparten centro con la caja de .groove. */
+:root[data-skin=surco]:not([data-compact-cover=yes]) :is(.radio>.hero,.mainart){
+ --hub:32%;
+ border-radius:0;
+ clip-path:inset(-4% -4% -5% 0);
+}
+:root[data-skin=surco]:not([data-compact-cover=yes]) :is(.radio>.hero .heroArt,.mainart .art){
+ left:calc(var(--hub) - 20.5%);
+ box-shadow:0 0 0 .45cqw #141210,0 0 0 .62cqw #c8bc9d66,0 0 0 1.8cqw #111;
+}
+:root[data-skin=surco] .platter{
+ background:none;border-radius:0;box-shadow:none;
+}
+:root[data-skin=surco] .platter::before,
+:root[data-skin=surco] .platter::after{content:none}
+:root[data-skin=surco] .groove{
+ left:calc(var(--hub) - 48%);width:96%;top:2%;
+ box-shadow:0 1.25cqw 1.7cqw -.55cqw #1d100994,0 0 0 .26cqw #1e1915;
+ background:
+ radial-gradient(closest-side,transparent 92%,#090909 93% 96%,#393834 96.4%,#121212 97% 98.7%,#847b70 99.3%,#191714),
+ repeating-radial-gradient(closest-side,#07060660 0 .7px,transparent 1.2px 2.45px),
+ conic-gradient(from -18deg,#101011,#403f3f 9%,#191819 19%,#08080a 31%,#333232 46%,#161615 52%,#0b0b0a 59%,#393839 75%,#151516 83%,#101011);
+}
+:root[data-skin=surco] .groove::after{
+ mask-image:radial-gradient(closest-side,#0000 93%,#000 93.5% 95.6%,#0000 96%);
+}
+:root[data-skin=surco] .spindle{left:calc(var(--hub) - 1.75%)}
+:root[data-skin=surco] .arm{
+ left:74%;top:1%;width:24%;height:81.6%;
+ transform:rotate(calc(var(--tilt,-4deg) + 10deg));
+ filter:drop-shadow(.8cqw 1.2cqw .8cqw #150e075e);
+}
+:root[data-skin=surco] .rpm{
+ left:auto;right:4%;bottom:6%;color:var(--text);gap:1cqw;
+ font:500 clamp(11px,3.2cqw,17px)/1 var(--mono);letter-spacing:0;
+}
+:root[data-skin=surco] .rpm::before{display:none}
+:root[data-skin=surco] .rpm::after{content:"RPM";font-size:.87em;color:var(--muted)}
+:root[data-skin=surco] .vinylTouch .rpm{visibility:hidden}
+@media (prefers-reduced-motion:reduce){
+ :root[data-skin=surco] .arm{transition:none}
+}
+@media (max-width:559px) and (orientation:portrait),(min-width:560px) and (aspect-ratio < 83/100){
+ :root[data-skin=surco] body #shell #main>.radio>.hero:not(.gCover){
+  height:min(95%,100cqw,1000px);justify-self:start;left:calc(-1 * var(--p));
+ }
+}
+@media (min-width:560px) and (min-aspect-ratio:83/100),(max-width:559px) and (orientation:landscape){
+ :root[data-skin=surco] body #shell #main>.radio>.hero:not(.gCover){
+  width:min(100% + var(--wp-pad),var(--wp-usable));justify-self:start;left:calc(-1 * var(--wp-pad));
+ }
+}

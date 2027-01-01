@@ -11,5 +11,6 @@
     <Compile Include="../RealtimeVoice.cs" Link="RealtimeVoice.cs" />
     <Compile Include="../Lyrics.cs" Link="Lyrics.cs" />
     <Compile Include="../DialScale.cs" Link="DialScale.cs" />
+    <Compile Include="../Turntable.cs" Link="Turntable.cs" />
   </ItemGroup>
 </Project>

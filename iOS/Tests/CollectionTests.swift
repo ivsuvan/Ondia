@@ -53,11 +53,14 @@ import Foundation
         precondition(restored.tags == nil && restored.listens == nil && restored.stations == nil)
         for i in 0...100 {
             let p = Double(i)/100
-            let a = Tonearm.rotation(p)
+            let a = PlatterGeometry.rotation(p)
             let dx = -39.0 - 21.0*sin(41.0*Double.pi/180)
             let dy = 227.0 + 21.0*cos(41.0*Double.pi/180)
-            let radius = hypot(160.0+cos(a)*dx-sin(a)*dy,-158.0+sin(a)*dx+cos(a)*dy)
-            precondition(abs(radius-(179.0-94.0*p)) < 0.0001)
+            let x = Double(PlatterGeometry.pivot.x-PlatterGeometry.axle.x)
+            let y = Double(PlatterGeometry.pivot.y-PlatterGeometry.axle.y)
+            let radius = hypot(x+cos(a)*dx-sin(a)*dy,y+sin(a)*dx+cos(a)*dy)
+            let target = Double(PlatterGeometry.outer)*(1-p) + Double(PlatterGeometry.inner)*p
+            precondition(abs(radius-target) < 0.0001)
         }
         print("OK · Escuchas, etiquetas, búsqueda, copia, radio y trayectoria de la aguja")
     }

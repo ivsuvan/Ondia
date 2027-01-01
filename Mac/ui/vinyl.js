@@ -74,7 +74,8 @@
      // Un barrido por el eje central sigue cambiando de pista o plegando
      // el reproductor. Cerca del borde se puede rayar sin esperar la pulsación.
      const along=Math.abs((x-h.px)*h.py-(y-h.py)*h.px)/h.r;
-     if(h.r<h.radius*.27||along<.62*Math.hypot(x-h.px,y-h.py))return stop(true);
+     // En el móvil la etiqueta sirve también para minimizar deslizando hacia abajo.
+     if(h.r<h.radius*(phone ? .43 : .27)||along<.62*Math.hypot(x-h.px,y-h.py))return stop(true);
      grip(h);
      if(!h.gripped)return;
    }

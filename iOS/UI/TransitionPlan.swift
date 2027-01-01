@@ -86,15 +86,44 @@ struct SleevePose {
     }
 }
 
-enum Tonearm {
-    /// Coordenadas del brazo en el plano 400 × 400 de GroovedRecord.
+/// El lienzo del plato, el brazo y los dos gestos usan el mismo eje.
+/// La parte del disco fuera de la ventana se recorta después de la transición.
+struct PlatterGeometry {
+    static let canvas: CGFloat = 400
+    static let axle = CGPoint(x:128,y:200)
+    static let pivot = CGPoint(x:360,y:42)
+    static let rim: CGFloat = 188
+    static let label: CGFloat = 86
+    static let outer: CGFloat = 182
+    static let inner: CGFloat = 93
+    let side: CGFloat
+    var scale: CGFloat { side / Self.canvas }
+    var center: CGPoint { CGPoint(x:Self.axle.x*scale,y:Self.axle.y*scale) }
+    var radius: CGFloat { Self.rim*scale }
+    var hub: CGFloat { labelSize/2 }
+    var labelSize: CGFloat { 2*Self.label*scale }
+
+    func distance(_ point: CGPoint) -> CGFloat {
+        hypot(point.x-center.x,point.y-center.y)
+    }
+
+    func acceptsSwipe(_ point: CGPoint) -> Bool { side > 0 && distance(point) <= hub }
+
+    func acceptsScratch(_ point: CGPoint) -> Bool {
+        guard CGRect(x:0,y:0,width:side,height:side).contains(point) else { return false }
+        let r = distance(point)
+        return r > hub && r <= radius
+    }
+
     /// La punta está a 21 puntos del centro de la cápsula girada 41 grados.
+    /// La distancia al eje cambia de forma lineal aunque el brazo gire en arco.
     static func rotation(_ progress: Double) -> Double {
         let phi = 41.0 * Double.pi / 180
         let dx = -39.0 - 21.0 * sin(phi), dy = 227.0 + 21.0 * cos(phi)
-        let a = hypot(160.0,158.0), b = hypot(dx,dy)
-        let radius = 179.0 - min(1,max(0,progress)) * (179.0 - 85.0)
+        let x = Double(axle.x-pivot.x), y = Double(axle.y-pivot.y)
+        let a = hypot(x,y), b = hypot(dx,dy)
+        let radius = Double(outer) - min(1,max(0,progress)) * Double(outer-inner)
         let sweep = acos(min(1,max(-1,(a*a+b*b-radius*radius)/(2*a*b))))
-        return atan2(158.0,-160.0) - sweep - atan2(dy,dx)
+        return atan2(y,x) - sweep - atan2(dy,dx)
     }
 }

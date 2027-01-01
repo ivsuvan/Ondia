@@ -46,6 +46,7 @@
 .gQueue .track.gMoving{z-index:1;position:relative;border-radius:13px;background:var(--mini);box-shadow:0 0 0 1.5px var(--accent),0 9px 23px #0004}
 .gQueue .track.gMoving b{color:var(--accent)}
 .gQueue .gMoveSpace{transition:transform .15s cubic-bezier(.22,.8,.28,1)}
+#queueStatus{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;pointer-events:none}
 /* La cabecera sigue siendo un asa incluso con la lista desplazada. */
 #sheet>.sheethead,.ly-pop>.between:first-child{cursor:grab;touch-action:none}
 .ly-pop>.between:first-child{position:relative}

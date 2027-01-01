@@ -62,6 +62,14 @@ def run(browser):
                 })''')
                 assert directions[0][0] < 0 < directions[1][0], directions
                 assert all(0 < o < 1 and f.startswith('blur(') for _, o, f in directions)
+            elif skin == 'surco' and not mini:
+                # Incluso en mitad de la mezcla las dos etiquetas giran sobre el husillo.
+                centers = page.locator('.radio>.hero .spindle,.wheelArt .heroArt').evaluate_all(
+                    '''els=>els.map(e=>{
+                        const r=e.getBoundingClientRect();
+                        return [r.x+r.width/2,r.y+r.height/2];
+                    })''')
+                assert len(centers) == 3 and all(max(v)-min(v)<1 for v in zip(*centers)), centers
             elif skin in {'cyber', 'brisa', 'pixel', 'linde'}:
                 probe = page.locator(target).evaluate('''p=>{
                     const incoming=p.querySelector('.wheelIn').style;

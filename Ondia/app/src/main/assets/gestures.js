@@ -253,13 +253,18 @@
  function tap(g,e){
    if(g.kind!=='hero'||performance.now()-g.ts>450)return;
    const box=rect(g.handle),at=(e.clientX-box.left)/box.width;
-   const side=at<.37?-1:at>.63?1:0,now=performance.now();
+   // La etiqueta giratoria cambia de rectángulo, pero el eje no se mueve.
+   const spindle=settings.skinId==='surco'&&g.handle.querySelector('.spindle');
+   const hub=spindle&&rect(spindle);
+   const center=hub?(hub.left+hub.width/2-box.left)/box.width:.5;
+   const half=hub?g.handle.querySelector('.heroArt').offsetWidth/(2*g.handle.offsetWidth):.13;
+   const side=at<center-half?-1:at>center+half?1:0,now=performance.now();
    if(lastTap&&lastTap.id===state.id&&lastTap.side===side&&now-lastTap.at<335){
      lastTap=null;
      if(!side){
        const add=!fav(state.id);
        $('.radio [data-a=fav]')?.click();
-       feedback(box,I('heart',add),add?'gHeart gLiked':'gHeart');
+       feedback(box,I('heart',add),add?'gHeart gLiked':'gHeart',center);
      }else if(settings.jumpSeconds){
        const seconds=side*settings.jumpSeconds;
        send('skipTime',{seconds});
@@ -417,7 +422,7 @@
        rows.forEach(n=>{n.style.removeProperty('transform');n.classList.remove('gMoving','gMoveSpace')});
        if(!ok||index===last||g.queue!==queue||journey.active()||sheet!=='queue'||!el.isConnected)return;
        const to=Number(rows[last].querySelector('[data-a=jump]').dataset.i);
-       send('move',{index:source,to,id:button.dataset.id});
+       moveQueue(source,to,button.dataset.id,true);
      }
    };
  }
@@ -434,6 +439,7 @@
      hit.closest('.radio .hero')&&!hit.closest('button')?'hero':
      hit.closest('.radio .info>.between>.grow')?'title':'';
    if(!kind)return;
+   if(kind==='move')window.QueueMotion?.stop();
    const handle=hit.closest({move:'.cover',mini:'.miniContent>.row',hero:'.hero',title:'.grow'}[kind]);
    if(!handle)return;
    if(active)cancel();

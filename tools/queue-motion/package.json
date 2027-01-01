@@ -1,0 +1,14 @@
+{
+  "name": "ondia-queue-motion",
+  "private": true,
+  "type": "module",
+  "license": "GPL-3.0-only",
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "node build.mjs --check"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "motion": "15.1.0"
+  }
+}

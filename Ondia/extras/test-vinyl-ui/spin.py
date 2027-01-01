@@ -21,7 +21,8 @@ with sync_playwright() as tool:
     cdp=p.context.new_cdp_session(p)
     def calls():return p.evaluate("calls.filter(c=>c.action==='vinyl')")
     def touch(event,angle=0):
-        r=box['width']*.39
+        # La vuelta completa debe caber en la parte visible del disco.
+        r=box['width']*.30
         coords=[] if event in ['End','Cancel'] else [dict(x=box['x']+box['width']/2+math.cos(angle)*r,y=box['y']+box['height']/2+math.sin(angle)*r)]
         cdp.send('Input.dispatchTouchEvent',dict(type='touch'+event,touchPoints=coords))
     def angle():
@@ -30,6 +31,11 @@ with sync_playwright() as tool:
         p.evaluate("""rpm=>{calls.length=0;receive('options',{skinId:'surco',platterSpeed:rpm,swipe:true,beatMix:true})}""",rpm)
         p.wait_for_timeout(125)
         box=p.locator('.groove').bounding_box()
+        assert box['x'] < 0 and box['x']+box['width'] < 390,box
+        for selector in ('.spindle','.heroArt'):
+            item=p.locator('.radio>.hero '+selector).bounding_box()
+            for axis,dim in (('x','width'),('y','height')):
+                assert abs(item[axis]+item[dim]/2-box[axis]-box[dim]/2)<1,(box,item)
         touch('Start')
         p.wait_for_timeout(260)
         assert calls()[-1]['phase']=='hold',calls()

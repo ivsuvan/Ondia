@@ -1,4 +1,4 @@
-# Ondia para Mac · 2.5.3
+# Ondia para Mac · 2.5.4
 
 Puedes escuchar música guardada en el Mac, un catálogo Subsonic y un servidor de Ondia desde la misma ventana.
 
@@ -53,7 +53,7 @@ En la edición **Original**, la portada izquierda corresponde al tema anterior d
 
 ## Primera escucha
 
-1. Descomprime **Ondia-Mac-2.5.3-arm64.zip** en Finder y arrastra **Ondia.app** a **Aplicaciones**. Esta versión es para Mac con chip de Apple y macOS 13 o posterior. Los modelos locales descargables Piper y Kokoro requieren macOS 14 o posterior.
+1. Descomprime **Ondia-Mac-2.5.4-arm64.zip** en Finder y arrastra **Ondia.app** a **Aplicaciones**. Esta versión es para Mac con chip de Apple y macOS 13 o posterior. Los modelos locales descargables Piper y Kokoro requieren macOS 14 o posterior.
 2. Abre Ondia. Lleva firma ad hoc y carece de certificado Developer ID y de notarización de Apple. Si macOS avisa de que desconoce al desarrollador, consulta la [guía de Apple](https://support.apple.com/es-es/guide/mac-help/-mh40616/mac). Solo si confías en la descarga, después de intentar abrirla una vez, usa **Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente**. Si macOS indica que el archivo está dañado o que contiene software malicioso, detente.
 3. Pulsa **Reproducir** para escuchar las tres pistas de demostración. En **Mi DJ** puedes cambiar la voz, escuchar una muestra o pedirle que hable. El ajuste inicial utiliza una voz española instalada en el Mac. Si no tienes una, instálala en Accesibilidad o elige otro motor.
 4. Arrastra una carpeta de música a la ventana o elige **Fuentes → Añadir carpeta**. Las muestras se retiran de la vista al incorporar tu música y vuelven si vacías el catálogo. Para trasladar la configuración desde Android usa una copia de seguridad.
@@ -72,6 +72,12 @@ Se trasladan la configuración del DJ y las referencias musicales. Entre dos Mac
 - **Biblioteca** (⌘2) conserva los filtros y las listas. El lateral incluye accesos a Favoritas, Letras y Fuentes.
 - **Mi DJ** (⌘3) agrupa **Intervenciones**, **Personalidad**, **Voz**, **Cuentas y uso** y **Emisora**. El guionista se elige en Personalidad. Puedes cambiar de voz por separado.
 - **Ajustes** (⌘,) tiene buscador y accesos a cada apartado. Prueba «BPM», «ecualizador», «VoxCPM2» o «soul.md».
+
+## Ordenar la cola
+
+Arrastra una canción hasta la línea que indica dónde quedará. También puedes pulsar **⋯** o hacer clic secundario en la fila y elegir **Subir en la cola** o **Bajar en la cola**. Con el teclado, lleva el foco a la canción y pulsa **⌥ ↑** o **⌥ ↓**. El foco sigue a la canción, incluso si hay dos copias del mismo tema en la cola.
+
+Al soltar una canción, [Motion](https://motion.dev/) desplaza brevemente las filas visibles que cambian de posición. Con **Reducir movimiento** en macOS, el cambio es inmediato. En ambos casos Ondia anuncia la posición nueva sin interrumpir la reproducción.
 
 ## Medir el pulso de una canción
 
@@ -111,6 +117,8 @@ Cada diseño tiene una transición propia. Original desplaza la canción hacia l
 Con **Mezcla al ritmo** activa, las dos portadas y los títulos siguen el progreso del cruce de audio. Si pausas la mezcla, la transición se detiene. Si avanzas con los botones o el DJ se reserva la entrada, la app hace un cambio breve al entrar el nuevo tema. Las animaciones respetan la preferencia de movimiento reducido.
 
 ### Tocar el disco en Surco
+
+El vinilo asoma por la izquierda. La portada queda en la etiqueta circular y el brazo sigue el avance de la canción.
 
 1. Reproduce una canción y mantén el botón del ratón sobre el vinilo para frenarlo.
 2. Arrastra el borde en sentido horario o antihorario. La marca del disco sigue tu mano. Cambia de sentido para hacer scratch.
@@ -269,6 +277,7 @@ Pulsa el icono de la onda en la barra de menús para abrir el minirreproductor. 
 | Reproducir o pausar | Espacio o ⌘ Intro |
 | Anterior y siguiente | ⌘ ← y ⌘ → |
 | Retroceder o avanzar dentro del tema | ← y → |
+| Mover la canción enfocada en la cola | ⌥ ↑ y ⌥ ↓ |
 | Añadir canciones o carpeta | ⌘ O y ⇧ ⌘ O |
 | Buscar | ⌘ F |
 | Radio, Biblioteca y Mi DJ | ⌘ 1, ⌘ 2 y ⌘ 3 |
