@@ -1,6 +1,8 @@
-# Ondia 2.4.8
+# Ondia 2.4.9
 
 Una emisora privada con la música del móvil, la de tu servidor y un DJ en español. Esta versión se ha preparado para Android 8 o posterior. Conviene tener Android System WebView actualizado.
+
+La 2.4.9 corrige el hueco que dejaba **Mi DJ** sobre el menú inferior. En Prisma, **Después** solo ocupa espacio si hay otra canción programada. La actualización también permite que la aplicación cargue el diseño descentrado de Surco y el movimiento de la cola.
 
 Al abrir una letra y pulsar **Traducir**, Ondia mantiene cada verso original y muestra la traducción debajo, entre paréntesis y en un tamaño menor. El resaltado por palabras sigue el texto original. La traducción utiliza el idioma configurado para la aplicación o, si no has elegido uno, el del dispositivo. Puedes ocultarla y volver a verla mientras mantengas la letra abierta.
 
@@ -75,7 +77,7 @@ En **Recientes**, la cruz de una fila borra esa entrada del dispositivo. Si tamb
 
 ## Actualizar desde una versión anterior
 
-Instala el APK sobre la aplicación existente. La versión 2.4.8 conserva el historial de escuchas y admite la actualización desde las versiones anteriores de la serie 2.4. No necesitas importar una copia para actualizar. Si desinstalas Ondia o borras sus datos del sistema, perderás el historial local.
+Instala el APK sobre la aplicación existente. La versión 2.4.9 conserva el historial de escuchas y admite la actualización desde las versiones anteriores de la serie 2.4. No necesitas importar una copia para actualizar. Si desinstalas Ondia o borras sus datos del sistema, perderás el historial local.
 
 Las compilaciones propias solo pueden actualizar una instalación con la misma firma e identificador. El repositorio no incluye claves de firma. Una compilación de desarrollo utiliza su propio certificado. Conserva tus datos antes de cambiar de firma. Para escuchar tu música local basta el móvil. Si tienes el servidor 1.5 puedes seguir utilizándolo. El nuevo motor de voz y la sincronización se ejecutan desde Android. Para recuperar las letras de un ordenador con una versión anterior a 1.5, actualiza el servidor y pulsa **Actualizar biblioteca** en el móvil.
 

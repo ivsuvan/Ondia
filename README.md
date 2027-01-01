@@ -6,7 +6,7 @@ Ondia convierte tu colección de música en una emisora de radio. Elige un disco
 
 En [Surco](docs/interfaz.md) el vinilo asoma por la izquierda y la portada ocupa la etiqueta. La cola de Android y Mac permite seguir el recorrido de una canción al moverla, incluso si se repite.
 
-**Android 2.4.8, Mac 2.5.4, Windows 2.4.4 e iOS 2.5.0 en desarrollo** incorporan [cuentas, consumo y variedad del DJ](docs/cuentas.md). Puedes escribir con tu plan de ChatGPT si tienes acceso, o usar Gemini o Grok para el guion y la voz. Cada servicio muestra su forma de conexión. El modo automático ajusta la reutilización de guiones al margen conocido.
+**Android 2.4.9, Mac 2.5.4, Windows 2.4.4 e iOS 2.5.0 en desarrollo** incorporan [cuentas, consumo y variedad del DJ](docs/cuentas.md). Puedes escribir con tu plan de ChatGPT si tienes acceso, o usar Gemini o Grok para el guion y la voz. Cada servicio muestra su forma de conexión. El modo automático ajusta la reutilización de guiones al margen conocido.
 
 El dial se adapta a cada diseño. En el móvil está al alcance del pulgar. En el escritorio puedes seguir usándolo mientras exploras la biblioteca.
 

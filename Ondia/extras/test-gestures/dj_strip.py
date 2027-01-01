@@ -1,16 +1,19 @@
-"""Franja del DJ en la WebView. Ejecutar con CHROMIUM_BIN y Playwright."""
+"""Prueba con JDK y Playwright. ONDIA_APK permite comprobar el paquete final."""
 import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from gestures import ASSETS, songs, shots
+from gestures import songs, shots
+from web_assets import ORIGIN, resources
 
 
-def run(browser, skin):
+def run(browser, skin, serve):
     page = browser.new_page(viewport=dict(width=390, height=800), has_touch=True, is_mobile=True)
     page.set_default_timeout(2500)
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
-    page.goto((ASSETS / 'index.html').as_uri())
+    page.route('**/*', serve)
+    page.goto(ORIGIN + 'index.html')
+    assert page.evaluate('!!window.QueueMotion')
     page.evaluate("()=>{window.calls=[];window.Ondia={send(s){calls.push(JSON.parse(s))}}}")
 
     def send(name, data):
@@ -41,19 +44,39 @@ def run(browser, skin):
         assert page.evaluate('calls.at(-1).action') == 'silence'
         capture('voz')
     else:
-        for width, height in ((390, 800), (320, 568), (780, 360), (800, 1280)):
+        for width, height in ((390, 800), (393, 873), (320, 568), (780, 360), (800, 1280)):
             page.set_viewport_size(dict(width=width, height=height))
             page.wait_for_timeout(130)
             state(studio='planning')
             assert not strip.count()
-            # Una intervención preparada en segundo plano no debe ocupar espacio.
-            page.evaluate("window.original=document.querySelector('#main>.radio>.hero')")
-            state(studio='ready')
             assert page.locator('#main>.radio.djIdle').count() == 1
             if width < height:
                 # La rueda del iPod va por debajo, las demás skins terminan aquí.
-                rows = page.evaluate("getComputedStyle(original.parentNode).gridTemplateRows.split(' ')")
+                rows = page.locator('#main>.radio').evaluate("e => getComputedStyle(e).gridTemplateRows.split(' ')")
                 assert rows[-2 if skin == 'ipod' else -1] == '0px', (skin, width, rows)
+                if skin == 'surco' and width == 393:
+                    assert page.locator('.groove').bounding_box()['x'] < 0
+                if skin == 'prisma' and height >= 800:
+                    def check_bottom(has_next):
+                        selector = '.nextScene' if has_next else '.quickDock'
+                        assert page.locator('.nextScene').is_visible() == has_next
+                        gap = page.locator(selector).evaluate("""el =>
+                          document.querySelector('#nav').getBoundingClientRect().top -
+                          el.getBoundingClientRect().bottom""")
+                        assert -1 <= gap <= 12, (width, selector, gap)
+                    check_bottom(True)
+                    for ids, repeat in [(['d1','d2','d3'], 2), (['d1','d2'], 0)]:
+                        send('queue', dict(index=1, ids=ids, shuffle=False, repeat=repeat))
+                        check_bottom(False)
+                    send('queue', dict(index=1, ids=['d1','d2','d3'], shuffle=False, repeat=1))
+                    state(stopAfter=1)
+                    check_bottom(False)
+                    state(studio='planning')
+                    check_bottom(True)
+            # Tras actualizar la cola, cambiar solo la voz conserva la portada.
+            page.evaluate("window.original=document.querySelector('#main>.radio>.hero')")
+            state(studio='ready')
+            assert not strip.count() and page.evaluate('original.isConnected')
             capture('musica')
             state(studio='manual')
             assert strip.is_visible() and 'Preparando' in strip.text_content(), (skin, width)
@@ -104,11 +127,12 @@ def run(browser, skin):
 
 
 if __name__ == '__main__':
+    serve = resources(os.environ.get('ONDIA_APK'))
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_BIN'), args=['--no-sandbox'])
         try:
             for skin in ('classic', 'surco', 'cinta', 'brisa', 'prisma', 'linde', 'pulso',
                          'cyber', 'pixel', 'ipod', 'winamp'):
-                run(browser, skin)
+                run(browser, skin, serve)
         finally:
             browser.close()

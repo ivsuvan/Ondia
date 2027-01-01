@@ -45,6 +45,8 @@ Desde `tools/queue-motion`, con Node y npm, ejecutar `npm ci --ignore-scripts` y
 
 Desde la raíz, con Playwright para Python y Node y un Chromium disponible, ejecutar las siguientes pruebas. `CHROMIUM_BIN` permite indicar un navegador ya instalado.
 
+La prueba de la franja del DJ necesita `java` y `javac` en la ruta de ejecución. Compila el filtro de recursos de Android, comprueba los enlaces del HTML y las hojas de estilo y carga la interfaz con ese filtro. Para comprobar los archivos que se distribuyen, ejecutar `ONDIA_APK=/ruta/a/Ondia.apk python3 Ondia/extras/test-gestures/dj_strip.py`. Si se omite la variable, se usan los recursos del árbol de fuentes.
+
 ```sh
 python3 tools/queue-motion/test.py
 python3 Ondia/extras/test-gestures/queue_order.py

@@ -125,7 +125,7 @@
  :root[data-skin=prisma] #main .radio {
    --size:clamp(30px,9.25vw,56px);--key:clamp(51px,8cqh,67px);
    grid-template-areas:'head' 'view' 'name' 'rail' 'keys' 'tools' 'meta' 'dj';
-   grid-template-rows:var(--head) minmax(0,1fr) auto auto var(--key) 48px 44px var(--dj);
+   grid-template-rows:var(--head) minmax(0,1fr) auto auto var(--key) 48px auto var(--dj);
    --text:white;--artist:#f6f5fd;--timing:#dedde4;--muted:#e1deeb;--line:#ffffff40;--icon:#fffc;--track-bg:#ffffff4a;
    color:white;isolation:isolate;background:#12121c
  }
