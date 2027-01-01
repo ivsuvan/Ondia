@@ -29,8 +29,16 @@ def check(browser):
     js("changePage('settings')")
     card = find('#prefGroups [data-a=backup]')
     sheet = find('#sheet[data-dialog=backup]')
+    category = find('#set-library')
+    assert find('.prefCategory[aria-expanded=false]').count() == 5
+    assert find('#prefGroups .prefRow:visible').count() == 0
     for term, action in [('contraseña', 'backupExport'), ('restaurar', 'backupImport')]:
         find('#prefFind').fill(term)
+        if term == 'contraseña':
+            assert card.is_hidden() and category.is_visible()
+            assert category.locator('.prefCount').text_content() == '1 ajuste'
+            category.tap()
+        assert category.get_attribute('aria-expanded') == 'true'
         card.tap()
         assert sheet.is_visible() and '.ondia' in sheet.inner_text()
         assert sheet.get_attribute('aria-label') == "Copia de seguridad"
@@ -60,6 +68,8 @@ def check(browser):
     assert not sheet.is_visible()
     assert not js("calls.some(c=>c.action.startsWith('backup'))")
     js("receive('trips',{active:'viaje',items:[]}); changePage('settings')")
+    assert card.is_hidden()
+    category.tap()
     card.tap()
     assert sheet.locator('[data-a=backupExport]').is_enabled()
     assert sheet.locator('[data-a=backupImport]').is_disabled()

@@ -6,8 +6,8 @@ window.Air=(()=>{
  const slot=()=>(phone?state.index:player.index)??0;
  const catalog=()=>(phone?queue?.ids:player.queue)||[];
  const song=id=>phone?lookup.get(id):player.tracks.get(id);
- function after(step){
-   const items=catalog(),n=items.length,at=slot();
+ function after(step,at=slot()){
+   const items=catalog(),n=items.length;
    const repeat=phone?queue.repeat:player.repeat;
    if(n<=step||repeat===2||repeat!==1&&at+step>=n)return null;
    if(phone){
@@ -36,9 +36,9 @@ window.Air=(()=>{
    if(!prev&&!next)return '';
    return '<span class="sleeveStack" aria-hidden="true">'+(prev?cover(prev,'prevSleeve'):'')+(next?cover(next,'nextSleeve'):'')+'</span>';
  }
- function number(){
+ function number(index=slot()){
    const n=catalog().length;
-   return n?'<span class="cutNo">'+pad(slot()+1)+'<span> / '+pad(n)+'</span></span>':'';
+   return n?'<span class="cutNo">'+pad(index+1)+'<span> / '+pad(n)+'</span></span>':'';
  }
  function context(t,skin){
    const a=skin==='prisma'?after(1):null,genre=phone?styleOf(t):style(t);
@@ -47,7 +47,17 @@ window.Air=(()=>{
      return '<span class="arcadeIndex"><span>Pista</span>'+number()+'<span class="recordName">'+esc(genre||title)+'</span></span>';
    }
    if(skin==='linde'||skin==='brisa')return '<span class="folioEntry"><span class="recordName">'+esc(title)+'</span>'+number()+'</span>';
-   if(skin==='classic')return '<span class="sleeveCaption">'+number()+'<span class="recordName">'+esc(title)+'</span></span>';
+   if(skin==='classic'){
+     const ids=catalog(),at=phone&&ids[slot()]!==t.id?queue.index:slot();
+     const valid=ids[at]===t.id;
+     const count=valid?number(at):'';
+     const next=phone&&valid?after(1,at):null;
+     const caption='<span class="sleeveCaption">'+count+'<span class="recordName">'+esc(title)+'</span></span>';
+     if(!next)return caption;
+     return caption+'<span class="nextCut">'+cover(next,'nextArt')+
+       '<span class="nextCopy"><small>Después</small><span class="ellipsis"><b>'+esc(next.title)+'</b>'+
+       (next.artist?' · '+esc(next.artist):'')+'</span></span>'+count+'</span>';
+   }
    if(skin==='surco')return '<span class="sleeveCaption">'+number()+'<span class="recordName">'+esc(t.year>0?title+' · '+t.year:title)+'</span></span>';
    if(skin==='prisma'&&a)return '<span class="nextScene"><span>Después</span><span class="sceneTitle">'+esc(a.title)+'</span></span>';
    if(skin==='cinta')return '<span class="tapeCounter">'+number()+'<span class="recordName">'+esc(genre||t.artist)+'</span><span class="tapeClock" aria-label="Tiempo transcurrido">'+fmt(phone?state.position:player.ms)+'</span></span>';
@@ -57,7 +67,7 @@ window.Air=(()=>{
    if(!t)return '';
    const info=context(t,skin);
    if(!info)return '';
-   const command=phone?'data-a="queue" aria-label="Abrir cola de reproducción"':'data-act="queue" title="Mostrar u ocultar cola" aria-label="Mostrar u ocultar cola"';
+   const command=phone?'data-a="queue"'+(skin==='classic'?' aria-description="Abrir cola de reproducción"':' aria-label="Abrir cola de reproducción"'):'data-act="queue" title="Mostrar u ocultar cola" aria-label="Mostrar u ocultar cola"';
    return '<button class="airMeta" '+command+'>'+info+'</button>';
  }
  function time(ms){

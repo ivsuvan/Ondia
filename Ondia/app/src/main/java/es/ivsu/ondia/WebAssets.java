@@ -16,6 +16,7 @@ final class WebAssets {
             case "/identity.css": case "/layout.css": case "/lyrics.css":
             case "/personal.css": case "/roller.css": case "/scenes.css":
             case "/skins.css": case "/sleeves.css": case "/styles.css":
+            case "/player-layout.css": case "/special-player.css": case "/studio-layout.css":
             case "/surco.css": case "/titles.css": case "/vinyl.css":
             case "/wide-dialog.css": case "/wide-library.css": case "/wide-player.css":
             case "/wide.css": case "/world.css":

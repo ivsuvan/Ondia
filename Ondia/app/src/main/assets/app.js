@@ -1037,9 +1037,19 @@ const universal=(()=>{
  return {entry,open,receive,run,shared,syncCue,active:()=>active,close:()=>call('close')};
 })();
 
+// Mantener las secciones durante los cambios de opción y las actualizaciones del reproductor.
+const openPrefs=new Set();
 function preferences(){
  const away=journey.active();
- const group=(section,title,rows)=>`<section class="prefUnit" data-group="${section}" aria-labelledby="set-${section}"><h2 class="overline" id="set-${section}">${title}</h2><div class="prefList">${rows.join('')}</div></section>`;
+ const group=(section,title,rows)=>{
+   const open=openPrefs.has(section);
+   return `<section class="prefUnit" data-group="${section}" aria-labelledby="set-${section}">
+    <h2 class="overline"><button class="prefCategory" id="set-${section}" data-a="prefGroup" data-value="${section}" aria-expanded="${open}" aria-controls="prefs-${section}">
+     <span class="prefLabel">${title}</span><span class="prefCount"></span>${I('down')}
+    </button></h2>
+    <div class="prefList" id="prefs-${section}" ${open?'':'hidden'}>${rows.join('')}</div>
+   </section>`;
+ };
  const direct=(key,icon,name,hint)=>cardRow('toDJ',icon,name,hint,'data-value="'+key+'"');
  return `<div class="page prefs">
  <div class="deskTitle"><h1>Ajustes</h1>
@@ -1080,7 +1090,7 @@ function preferences(){
  ])}
  <div id="prefNone" class="empty" hidden>Prueba con «voz», «BPM» o «letras».<button data-a="resetFind" class="under">Borrar búsqueda</button></div>
  </div>
- <button data-a="about" class="under ondiaAbout">Ondia 2.4.9 · Acerca de la app</button></div>`;
+ <button data-a="about" class="under ondiaAbout">Ondia 2.4.10 · Acerca de la app</button></div>`;
 }
 const prefHints={
  universal:'otras apps reproductor externo música sesión multimedia acceso notificaciones spotify apple music youtube yt music',
@@ -1108,12 +1118,14 @@ function filterPrefs(){
  const words=fold(prefQuery.trim()).split(/\s+/);
  let found=0;
  for(const box of $$('.prefUnit')){
+   const title=box.querySelector('.prefLabel').textContent;
    let count=0;
    for(const row of box.querySelectorAll('.prefRow')){
-    const hay=fold(box.querySelector('h2').textContent+' '+row.textContent+' '+(prefHints[row.dataset.value||row.dataset.a]||''));
+    const hay=fold(title+' '+row.textContent+' '+(prefHints[row.dataset.value||row.dataset.a]||''));
     row.hidden=!words.every(word=>hay.includes(word));if(!row.hidden)count++;
    }
    box.hidden=!count;found+=count;
+   box.querySelector('.prefCount').textContent=prefQuery.trim()?(count===1?'1 ajuste':count+' ajustes'):'';
  }
  if($('#prefNone'))$('#prefNone').hidden=!!found;
  const status=$('#matchInfo');
@@ -1123,8 +1135,11 @@ document.addEventListener('keydown',e=>{
  if(e.target.id!=='prefFind'||e.key!=='Enter'||e.isComposing)return;
  e.preventDefault();
  const rows=$$('#prefGroups .prefRow:not([hidden])');
- if(rows.length===1)rows[0].click();
- else rows[0]?.focus();
+ const first=rows[0];
+ if(!first)return;
+ if(first.closest('.prefList').hidden)first.closest('.prefUnit').querySelector('.prefCategory').focus();
+ else if(rows.length===1)first.click();
+ else first.focus();
 });
 function showDJ(key){
  part=key;
@@ -2122,8 +2137,8 @@ function radio(){
  <header class="between"><button class="brand" data-a="look" aria-label="Personalizar Ondia" aria-haspopup="dialog">${I('wave')}ondia<span class="brandCaret">${I('down')}</span></button><span class="sessionMood" hidden></span>
  <div class="flex"><span id="tripWork">${journey.radioStatus()}</span>${audioRoute.trigger()}${button('timer','moon','Temporizador',deadline>Date.now()||state.stopAfter?'active':'') }${button('queue','queue','Cola de reproducción')}</div></header>
  <div class="hero">${window.Ediciones24?.art(t,settings.skinId) ?? Air.art(t,settings.skinId)}</div>
- ${Air.entry(t,settings.skinId)}
- <div class="info"><div class="between"><div class="grow"><h1 class="ellipsis marquee"><span>${esc(t.title)}</span></h1><div class="artist ellipsis marquee"><span>${esc(t.artist)}</span></div></div>
+ ${settings.skinId==='classic'?'':Air.entry(t,settings.skinId)}
+ <div class="info"><div class="between"><div class="grow"><h1 class="ellipsis marquee"><span>${esc(t.title)}</span></h1><div class="artist ellipsis marquee"><span>${esc(t.artist)}${settings.skinId==='classic'&&t.album&&t.album!==t.artist?'<span class="albumCredit"> · '+esc(t.album)+'</span>':''}</span></div></div>
  ${button('fav','heart',fav(t.id)?'Quitar de favoritas':'Añadir a favoritas',fav(t.id)?'active':'',`data-id="${t.id}"`,fav(t.id))}
  ${button('menu','more','Opciones de canción','',`data-id="${t.id}"`)}</div>
  ${Dial.scrub()}</div>
@@ -2134,6 +2149,7 @@ function radio(){
  <button class="lyricsEntry" data-a="lyrics" aria-label="Letra de la canción">${I('lyrics')}Letra</button>
  <button id="mixDeck" class="${settings.beatMix&&!audioRoute.direct()?'on':''} ${state.mixing?'inMix':''}" data-a="beatPanel" aria-label="Mezcla al ritmo">${I('blend')}<span>${deckCaption()}</span></button>
  <button data-a="playSettings" aria-label="Sonido y controles">${I('sliders')}Sonido</button></div>
+ ${settings.skinId==='classic'?Air.entry(t,settings.skinId):''}
  ${strip}
  </div>`;
 }
@@ -2364,13 +2380,14 @@ function sources(){
  ${flat('pair','server','Enlazar equipo','primary')}`}
  </section>
  <section class="block"><h3>Cómo empezar</h3>${rowbtn('guide','radio','Preparar la emisora') }${rowbtn('demo','music','Escuchar las tres muestras') }${rowbtn('timer','moon','Temporizador')}</section>
- <div class="empty"><small>Ondia · Versión 2.4.9</small></div></div>`;
+ <div class="empty"><small>Ondia · Versión 2.4.10</small></div></div>`;
 }
 function render(reset=false){
  if(!started||(!track()&&!(state.station&&page==='radio')&&page!=='fm'))return;
  // Al retirar el control de la pantalla el navegador puede omitir «change».
  dragging=false;
  const focusFind=document.activeElement?.id==='prefFind'&&!reset&&!sheet;
+ const focusCategory=!reset&&!sheet&&document.activeElement?.matches('.prefCategory')&&document.activeElement.id;
  const cursor=focusFind?document.activeElement.selectionStart:0;
  let y=reset?0:$('#main').scrollTop,x=($('.filters')||{}).scrollLeft||0;
  const ampPage=!state.station&&page==='radio'&&settings.skinId==='winamp';
@@ -2378,6 +2395,7 @@ function render(reset=false){
  if(!ampPage||!$('#main>.amp'))$('#main').innerHTML=page==='trips'?journey.dashboard():page==='radio'?radio():page==='library'?library():page==='fm'?Listening24.fmPage():page==='mic'?djPage():page==='settings'?preferences():sources();
  if(page==='settings'){
    filterPrefs();
+   if(focusCategory)document.getElementById(focusCategory)?.focus({preventScroll:true});
    if(focusFind){$('#prefFind').focus({preventScroll:true});$('#prefFind').setSelectionRange(cursor,cursor);}
  }
  if(page==='radio')refreshQueue=false;
@@ -2415,7 +2433,10 @@ function changePage(id,returning=false){
  if(id==='source'&&page!==id&&!returning){
   sourceOrigin=['library','settings','mic'].includes(page)?page:'library';sourceScroll=$('#main').scrollTop;
  }
- if(id==='settings'&&page!=='source'&&page!=='trips'&&!returning)prefQuery='';
+ if(id==='settings'&&!returning){
+  openPrefs.clear();
+  if(page!=='source'&&page!=='trips')prefQuery='';
+ }
  hide();page=id;render(true);
  if(goBackToList&&$('.filters')){
   $('.filters').scrollLeft=collectionView.x;
@@ -2641,6 +2662,13 @@ document.addEventListener('click',e=>{
  case 'measureTempo':TempoPanel.open(id);break;
  case 'tempoChoice':TempoPanel.choose(id,Number(value));break;
  case 'beatScale':if(!state.mixing&&settings.beatMix&&!btn.disabled)send('beatScale',{id,value:Number(value)});break;
+ case 'prefGroup':{
+   const open=!openPrefs.has(value);
+   if(open)openPrefs.add(value);else openPrefs.delete(value);
+   btn.setAttribute('aria-expanded',String(open));
+   document.getElementById(btn.getAttribute('aria-controls')).hidden=!open;
+   break;
+ }
  case 'resetFind':prefQuery='';$('#prefFind').value='';filterPrefs();$('#prefFind').focus();break;
  case 'djPart':case 'toDJ':showDJ(value);break;
  case 'close':hide();break;

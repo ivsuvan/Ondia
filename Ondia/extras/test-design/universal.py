@@ -127,6 +127,11 @@ def check(browser):
         assert find('.boothPage').get_attribute('data-panel') == section
     find('#nav [data-page=settings]').tap()
     find('#prefFind').fill('dj universal')
+    category = find('#set-station')
+    assert entry.is_hidden() and category.is_visible()
+    find('#prefFind').press('Enter')
+    assert category.evaluate('b => b === document.activeElement')
+    category.press('Space')
     assert find('#prefGroups .prefRow:visible').count() == 1
     entry.tap()
     last('refresh')

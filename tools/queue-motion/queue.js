@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// El reproductor decide el orden y el foco. Aquí solo se sigue el desplazamiento
-// entre dos dibujos de la misma cola, una vez que el reproductor acepta el cambio.
+// El reproductor decide el orden, el reloj y el foco. Motion solo acompaña
+// cambios confirmados en la cola y la alternancia manual del contador.
 import { animateSequence } from 'motion/mini';
 
 const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -113,3 +113,30 @@ function play(before, view, rowAt) {
 reduce?.addEventListener?.('change', stop);
 document.addEventListener('visibilitychange', stop);
 window.QueueMotion = Object.freeze({ capture, play, stop });
+
+let counter;
+function cancelCounter() {
+  counter?.cancel();
+  counter = undefined;
+}
+
+function changeCounter(button, remaining) {
+  cancelCounter();
+  if (!enabled(button)) return;
+  const value = button.querySelector('#elapsed');
+  if (!value) return;
+  try {
+    // Solo en el cambio de modo. El avance segundo a segundo es instantáneo.
+    const motion = animateSequence([[value, {
+      translate: [remaining ? '0 5px' : '0 -5px', '0 0'], opacity: [.62, 1],
+    }, { duration: .16, ease: [.18, .75, .28, 1] }]]);
+    counter = motion;
+    const done = () => { if (counter === motion) cancelCounter(); };
+    motion.finished.then(done, done);
+  } catch {
+    cancelCounter();
+  }
+}
+reduce?.addEventListener?.('change', cancelCounter);
+document.addEventListener('visibilitychange', cancelCounter);
+window.PlayerMotion = Object.freeze({ changeCounter });

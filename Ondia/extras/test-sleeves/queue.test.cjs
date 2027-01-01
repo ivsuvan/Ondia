@@ -12,11 +12,13 @@ function player(ids,index,repeat=0){
    documentElement:{dataset:{skin:'classic'}},getElementById:id=>id==='main',
    querySelector:s=>s==='.stackPlace'?stack:s==='.airContext'?context:null
  },state,queue,lookup,track:()=>lookup.get(state.id),esc:x=>x,styleOf:()=>'',
+ hasBlocks:()=>Object.keys(queue.blocks||{}).length>0,
  Scenes:{art:()=>''},cover:(t,cls)=>'<i class="'+cls+'">'+t.id+'</i>'};
  vm.runInNewContext(air,env);
  const sides=html=>['prevSleeve','nextSleeve'].map(cls=>html.match(new RegExp('class="'+cls+'">([^<]+)'))?.[1]??null);
  return {state,queue,lookup,
    render:()=>sides(env.window.Air.art(env.track(),'classic')),
+   next:()=>{env.window.Air.refresh();return context.innerHTML.match(/class="nextArt">([^<]+)/)?.[1]??null},
    refresh:()=>{env.window.Air.refresh();return sides(stack.innerHTML)}
  };
 }
@@ -39,6 +41,33 @@ test('Original coloca la anterior a la izquierda y la siguiente a la derecha',()
  assert.deepEqual(p.refresh(),['d',null]);
  p.queue.ids=['a','d'];p.queue.index=1;
  assert.deepEqual(p.refresh(),[null,null]); // No mezclar portadas de dos colas.
+});
+
+test('Después sigue la cola confirmada, la repetición y las paradas del temporizador',()=>{
+ const p=player(['a','b','c','d'],1);
+ assert.equal(p.next(),'c');
+ p.queue.ids=['c','a','b','d'];
+ p.queue.index=2; // la posición del reloj todavía es la anterior
+ assert.equal(p.next(),'d');
+ p.state.index=2;
+ p.queue.repeat=2;
+ assert.equal(p.next(),null);
+ p.queue.repeat=1;
+ p.state.stopAfter=1;
+ assert.equal(p.next(),null);
+ p.state.stopAfter=2;
+ p.queue.blocks={0:'tanda',3:'otra'};
+ assert.equal(p.next(),null);
+ delete p.queue.blocks[3];
+ assert.equal(p.next(),'d');
+ p.queue.ids=['d','a','b'];
+ assert.equal(p.next(),null);
+ p.state.stopAfter=0;
+ assert.equal(p.next(),'d');
+ p.queue.repeat=0;
+ assert.equal(p.next(),null);
+ p.queue.ids=['a','c','d','b'];
+ assert.equal(p.next(),null);
 });
 
 test('Solo repetir cola conecta los dos extremos',()=>{

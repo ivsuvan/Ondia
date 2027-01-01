@@ -29,7 +29,28 @@ const skins=['classic','surco','pulso','prisma','cinta','cyber','brisa','pixel',
   await event('dialWave',{id:'d2',bins});assert.notEqual(await image(),empty);
   assert.equal(await p.textContent('#elapsed'),'0:22');
   await p.tap('.odClock');assert.equal(await p.textContent('#elapsed'),'−0:34');
+  const animations=()=>p.locator('#elapsed').evaluate(el=>el.getAnimations().length);
+  assert.equal(await animations(),0);
   await p.tap('.odClock');
+  await p.emulateMedia({reducedMotion:'no-preference'});
+  const played=await p.locator('.odClock').evaluate(button=>{
+    const value=button.querySelector('#elapsed');
+    let runs=0;
+    const animate=value.animate;
+    value.animate=function(...args){runs++;return animate.apply(this,args)};
+    button.click();
+    const changed=runs;
+    progress(23000);progress(24000);
+    const automatic=runs-changed;
+    button.click();
+    delete value.animate;
+    return {changed,automatic};
+  });
+  assert.ok(played.changed>0);
+  assert.equal(played.automatic,0);
+  await p.emulateMedia({reducedMotion:'reduce'});
+  await p.waitForFunction(()=>!document.querySelector('#elapsed').getAnimations().length);
+  await p.evaluate(()=>progress(22370));
   await p.focus('#seek');await p.keyboard.press('ArrowRight');
   assert.equal((await calls('seek')).at(-1).ms,27370);
   const bar=await p.locator('#seek').boundingBox();

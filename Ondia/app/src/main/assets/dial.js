@@ -74,6 +74,27 @@ const Dial=(()=>{
   const rect=(x,y,b,d,color,alpha=1,r=0)=>{c.fillStyle=color;c.globalAlpha=alpha;c.beginPath();if(r&&c.roundRect)c.roundRect(x,y,b,d,r);else c.rect(x,y,b,d);c.fill()};
   const poly=(coords,color,a)=>{c.beginPath();coords.forEach(p=>c.lineTo(...p));c.closePath();c.fillStyle=color;c.globalAlpha=a;c.fill()};
   const n=values?Math.max(1,Math.min(values.length,Math.floor(w/[5.3,3,5,5,4,4,2.4,5.3,3,4,4][k]))):0,pitch=w/(n||1),amp=h-14,mid=amp/2+4;
+  // El recorrido completo de la onda corresponde al área táctil del control.
+  // Cuando aún no hay análisis, mostrar solo progreso, sin inventar niveles.
+  if(k===0||k===3||k===6||k===8){
+    if(n){
+      const levels=columns(values,n),bar=Math.min(pitch*.72,3.8);
+      for(let i=0;i<n;i++){
+        const x=(i+.5)*pitch,a=Math.max(3,levels[i]*(h-10));
+        if(k===8)poly([[x,h/2-a/2],[x+bar/2,h/2],[x,h/2+a/2],[x-bar/2,h/2]],x<needle?ac:ink,x<needle?1:.4);
+        else rect(x-bar/2,(h-a)/2,bar,a,x<needle?ac:ink,x<needle?1:.38,bar/2);
+      }
+      if(dur)rect(needle-1.5,2,3,h-4,ac,1,1.5);
+    }else{
+      rect(0,h/2-2,w,4,ink,.25,2);
+      if(dur){
+        rect(0,h/2-2,needle,4,ac,1,2);
+        const r=drag?8:6;
+        rect(Math.min(w-2*r,Math.max(0,needle-r)),h/2-r,2*r,2*r,ac,1,r);
+      }
+    }
+    return;
+  }
   const sec=[1,2,5,10,15,20,30,60,120].find(a=>dur/a<=w/5)||Math.ceil(dur*5/w);
   for(let t=0;t<dur-.6;t+=sec){const major=t%(sec*5)==0;rect(t/dur*w,h-(major?8:4),major?1.5:1,major?7:3,ink,.40)}
   rect(w-1,h-8,1.5,7,ink,.4);
@@ -84,15 +105,11 @@ const Dial=(()=>{
   const heights=n?columns(values,n):[];
   for(let i=0;i<n;i++){
     const x=(i+.5)*pitch,v=heights[i]*(drag?1:.94),a=Math.max(2,v*amp);
-    const color=[0,1,4].includes(k)||x>needle?ink:ac,alpha=x<needle?1:document.documentElement.dataset.theme==='dark' ? .42 : .34;
+    const color=k===4||x>needle?ink:ac,alpha=x<needle?1:document.documentElement.dataset.theme==='dark' ? .42 : .34;
     const b=pitch-1.4;
-    if(!k){for(let j=-4;j<=4;j++){const lit=Math.abs(j)<=Math.round(4*v),r=lit?1.63:1;
-     rect(x-r,mid+j*amp/9-r,2*r,2*r,lit?color:ink,lit?alpha:.11,r)}}
-    else if(k===7||k===9){const dy=k==7?5:3,N=Math.max(1,Math.floor(a/dy));for(let j=0;j<N;j++)rect(x-b/2,h-10-(j+1)*dy,b,dy-1,k===9&&j===N-1&&x<needle?'#ffae40':color,alpha)}
+    if(k===7||k===9){const dy=k==7?5:3,N=Math.max(1,Math.floor(a/dy));for(let j=0;j<N;j++)rect(x-b/2,h-10-(j+1)*dy,b,dy-1,k===9&&j===N-1&&x<needle?'#ffae40':color,alpha)}
     else if(k===1)rect(x-.83,mid-a/2,1.66,a,color,alpha,.8);
-    else if(k===3)poly([[x,mid-a/2],[x+b,mid-a/2],[x,mid+a/2],[x-b,mid+a/2]],color,alpha);
-    else if(k===8)poly([[x,mid-a/2],[x+1.25,mid],[x,mid+a/2],[x-1.25,mid]],color,alpha);
-    else if([2,4,6].includes(k)){rect(x-b/2,amp+4-a,k===6?pitch+.25:b,a,color,alpha,k===2?2:0);if(k==4&&x<needle)rect(x-b/2,amp+4-a,b,2,ac)}
+    else if(k===2||k===4){rect(x-b/2,amp+4-a,b,a,color,alpha,k===2?2:0);if(k==4&&x<needle)rect(x-b/2,amp+4-a,b,2,ac)}
     else rect(x-b/2,mid-a/2,b,a,color,alpha);
   }
   if(!dur)return;
@@ -126,7 +143,12 @@ const Dial=(()=>{
  const observer=typeof ResizeObserver==='function'?new ResizeObserver(redraw):null;
  document.addEventListener('visibilitychange',()=>{if(!document.hidden){retryAt=0;redraw()}});
  document.addEventListener('click',event=>{
-  if(event.target.closest('.odClock')){remaining=!remaining;redraw()}
+  const clock=event.target.closest('.odClock');
+  if(clock&&!clock.disabled){
+    remaining=!remaining;
+    redraw();
+    window.PlayerMotion?.changeCounter(clock,remaining);
+  }
  });
  document.addEventListener('keydown',event=>{
   const seek=event.target;

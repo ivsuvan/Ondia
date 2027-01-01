@@ -68,7 +68,7 @@ final class WebStations {
             try{
                 c=(HttpURLConnection)new URL("https://"+host+".api.radio-browser.info/json/stations/search?"+params).openConnection();
                 c.setConnectTimeout(4200);c.setReadTimeout(5500);
-                c.setRequestProperty("User-Agent","Ondia/2.4.9 Android");c.setRequestProperty("Accept","application/json");
+                c.setRequestProperty("User-Agent","Ondia/2.4.10 Android");c.setRequestProperty("Accept","application/json");
                 ByteArrayOutputStream body=new ByteArrayOutputStream();
                 try(InputStream in=c.getInputStream()){
                     byte[] buf=new byte[8192];int n;

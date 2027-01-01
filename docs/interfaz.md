@@ -17,25 +17,42 @@ En Android, la pestaña Mi DJ sigue dando acceso a los controles del locutor. La
 | iOS | SwiftUI sobre UIKit, con sus propios gestos, controles y preferencias de accesibilidad. | Mantener las vistas nativas. Compartir la geometría del dibujo y las zonas de interacción. |
 | Windows | WPF, XAML y C#. | Dibujar Surco con primitivas nativas y mover la aguja según la posición. |
 
-Los cuatro clientes conservan sus fuentes, colores y escala de controles. El ajuste visual se limita a Surco y al espacio recuperado del DJ. Cada edición conserva su propia composición y su transición entre pistas.
+## Android 2.4.10
+
+El reproductor conserva el color de acento, la tipografía, la barra de navegación y los gestos de cada edición. El cambio de composición se aprecia con la reproducción en pausa. Las medidas se calculan sobre el espacio entre las barras del sistema.
+
+| Edición | Cambio en el reproductor |
+|---|---|
+| Original | Carrusel con las portadas contiguas de la cola, título sobre el dial y una fila «Después» que abre la cola cuando hay sitio y una próxima canción. |
+| Surco | El brazo y el vinilo mantienen el mismo eje descentrado. Debajo se extiende la regla de tiempo y destaca el mando central de latón. |
+| Prisma | Portada a pantalla completa con forma de onda a lo ancho y controles sobre la imagen. |
+| Brisa y Linde | Postal y marco propios con crédito del álbum, tiempo en ambos extremos y controles según la edición. |
+| Pulso | El cartel aprovecha el ancho del reproductor en vertical. Las teclas quedan debajo del título y de la escala. |
+| Cinta | El visor del tema queda sobre el casete y el contador junto a las teclas. |
+| Cyberpunk | La ficha de la pista encabeza la carátula y el título queda unido a los controles. |
+| 8 bits | Tiempo en la parte superior de la pantalla de juego y cruceta ampliada en vertical. |
+| iPod | Portada ampliada, posición en la cola sobre el título y control del tiempo en azul. |
+| Winamp | Título al principio del visor y seguimiento de la pista activa en la lista corta. |
+
+En Ajustes, al entrar desde la barra inferior se muestran las categorías cerradas. La búsqueda filtra filas y cuenta resultados por categoría. Tocar el encabezado o pulsar Intro o Espacio alterna su contenido. Se conserva el estado de cada grupo al modificar una preferencia.
 
 ## Las nueve bibliotecas
 
 | Proyecto | Decisión para Ondia |
 |---|---|
-| [Motion](https://motion.dev/docs/animate) | Integrado mediante `motion/mini`. Una secuencia corta mueve las filas que cambian de posición. Funciona directamente con el DOM y evita montar un árbol de componentes adicional. |
+| [Motion](https://motion.dev/docs/animate) | Integrado mediante `motion/mini`. Una secuencia corta mueve las filas que cambian de posición. En Android se utiliza también al cambiar manualmente de tiempo transcurrido a restante, durante 160 ms. Funciona directamente con el DOM y evita montar un árbol de componentes adicional. |
 | [dnd kit](https://github.com/clauderic/dnd-kit) | Su adaptador DOM merece una segunda evaluación si se unifican los clientes. Hoy duplicaría la gestión del puntero, el desplazamiento, la entrada de archivos y la validación del orden. |
 | [NumberFlow](https://github.com/barvian/number-flow) | La versión para JavaScript serviría para un contador ocasional. En la escucha interesa poder leer el tiempo exacto al buscar y no hay un contador que necesite interpolación. |
 | [Bézier Easing](https://github.com/gre/bezier-easing) | El navegador y Motion ya aceptan los cuatro parámetros de la curva. |
-| [Animate UI](https://github.com/imskyleen/animate-ui) | Los controles React y Tailwind repetirían botones y selectores propios, con estilos y gestos distintos según la edición. |
-| [Magic UI](https://github.com/magicuidesign/magicui) | El dial ya permite buscar, mostrar posición y alternar el tiempo restante. Una barra visual adicional duplicaría esa función. |
+| [Animate UI](https://github.com/imskyleen/animate-ui) | Se adapta el patrón de respuesta al pulsar y de indicación de apertura de categorías a los botones existentes con CSS y aria-expanded. Se prescinde de React y Tailwind. |
+| [Magic UI](https://github.com/magicuidesign/magicui) | Se adapta la lectura de progreso al dial existente. La parte ya escuchada usa el color de acento. Sin análisis del audio aparece una línea con la posición real. |
 | [affectUI](https://github.com/flohoeller/affectui) | Sus componentes React de interacción con agentes no encajan en el flujo de preparar, escuchar e interrumpir una locución. |
 | [React Bits](https://github.com/DavidHDev/react-bits) | Los tratamientos de texto y fondo distraerían de las letras sincronizadas y de la carátula. |
 | [Liquid Glass React](https://github.com/rdev/liquid-glass-react) | Mantener el material del sistema en iOS. Los filtros adicionales en la interfaz web complicarían el contraste durante los cambios de portada. |
 
 ## Coste y accesibilidad
 
-Se incluye el módulo compilado y su licencia MIT en cada cliente web. Son 15 953 bytes de JavaScript, 6 499 bytes con gzip en esta revisión. La aplicación no necesita una CDN. El módulo queda fuera del reloj de audio y de la actualización de la forma de onda.
+Se incluye el módulo compilado y su licencia MIT en cada cliente web. Son 16 435 bytes de JavaScript, 6 674 bytes con gzip en esta revisión. La aplicación no necesita una CDN. El módulo queda fuera del reloj de audio y de la actualización de la forma de onda.
 
 Se omite el desplazamiento si la lista cambia de página, el trayecto supera 24 posiciones, alguna fila no está visible, la ventana queda oculta, falta soporte del navegador o se solicita reducir el movimiento. La operación de cola funciona también sin el módulo. Un nuevo cambio cancela la animación anterior. El desplazamiento no altera la posición de escucha.
 
@@ -51,6 +68,9 @@ La prueba de la franja del DJ necesita `java` y `javac` en la ruta de ejecución
 python3 tools/queue-motion/test.py
 python3 Ondia/extras/test-gestures/queue_order.py
 python3 Ondia/extras/test-gestures/dj_strip.py
+python3 Ondia/extras/test-gestures/settings_groups.py
+node --test Ondia/extras/test-sleeves/queue.test.cjs
+node Ondia/extras/test-dial/dial.cjs
 python3 Ondia/extras/test-gestures/gestures.py
 python3 Ondia/extras/test-transitions/transitions.py
 python3 Ondia/extras/test-vinyl-ui/spin.py

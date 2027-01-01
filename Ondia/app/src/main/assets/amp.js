@@ -249,7 +249,9 @@ window.Amp=(()=>{
    label.classList.toggle('wa-scrolltext',overflow>1);
  }
  function title(t,n){
-   const label=by('.wa-strip span'),name=(n>=0?(n+1)+'. ':'')+textTitle(t)+(t.duration?' ('+fmt(t.duration)+')':'');
+   // Dar prioridad al título cuando el visor del móvil no alcanza para el artista.
+   const heading=phone?[t.title||'Sin título',t.artist].filter(Boolean).join(' - '):textTitle(t);
+   const label=by('.wa-strip span'),name=(n>=0?(n+1)+'. ':'')+heading+(t.duration?' ('+fmt(t.duration)+')':'');
    if(label.textContent===name)return;
    label.classList.remove('wa-scrolltext');
    txt(label,name);label.parentElement.parentElement.title=name;
@@ -265,7 +267,9 @@ window.Amp=(()=>{
    if(!host?.isConnected||closed.pl||folds.pl)return;
    const sc=by('.wa-scroll'),line=phone?34:29,list=ids(),n=list.length,idx=index();
    const max=Math.max(0,n*line-sc.clientHeight);
-   let y=focus?clamp((idx-1)*line,0,max):sc.scrollTop;
+   // Si solo cabe una fila, enfocar la anterior oculta la canción que suena.
+   const before=phone&&sc.clientHeight<2*line?0:1;
+   let y=focus?clamp((idx-before)*line,0,max):sc.scrollTop;
    const first=Math.max(0,Math.floor(y/line)-7),last=Math.min(n,Math.ceil((y+sc.clientHeight)/line)+7);
    if(first!==firstRow||last!==lastRow||topRow!==idx||n!==listLength){
      firstRow=first;lastRow=last;topRow=idx;listLength=n;

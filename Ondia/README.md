@@ -1,6 +1,8 @@
-# Ondia 2.4.9
+# Ondia 2.4.10
 
 Una emisora privada con la música del móvil, la de tu servidor y un DJ en español. Esta versión se ha preparado para Android 8 o posterior. Conviene tener Android System WebView actualizado.
+
+La 2.4.10 renueva el reproductor de las once ediciones. En Original, toca **Después** para ver la cola. En **Ajustes**, toca una categoría para abrirla o cerrarla. Si buscas una opción, verás el número de resultados junto a cada categoría. Consulta los [cambios de cada edición](../docs/interfaz.md).
 
 La 2.4.9 corrige el hueco que dejaba **Mi DJ** sobre el menú inferior. En Prisma, **Después** solo ocupa espacio si hay otra canción programada. La actualización también permite que la aplicación cargue el diseño descentrado de Surco y el movimiento de la cola.
 
