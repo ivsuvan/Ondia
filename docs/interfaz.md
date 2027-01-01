@@ -17,6 +17,18 @@ En Android, la pestaña Mi DJ sigue dando acceso a los controles del locutor. La
 | iOS | SwiftUI sobre UIKit, con sus propios gestos, controles y preferencias de accesibilidad. | Mantener las vistas nativas. Compartir la geometría del dibujo y las zonas de interacción. |
 | Windows | WPF, XAML y C#. | Dibujar Surco con primitivas nativas y mover la aguja según la posición. |
 
+## El color de la portada y las once ediciones
+
+En Original (Ondia en iOS), el orden de las fundas sigue la cola de reproducción. Al reordenar una canción o activar el modo aleatorio, cada lado se resuelve por posición. Si se alcanza un extremo, ese lado queda libre salvo que esté activa la repetición de la cola.
+
+| Plataforma | Cómo se adapta la luz al reproductor |
+|---|---|
+| Android 2.4.11 y Mac 2.5.5 | En Original y Pulso se toma una muestra de la imagen central ya cargada. Se desenfoca una sola vez por cambio, con menos intensidad hacia los controles. Se respeta el contraste alto, la transparencia reducida y el movimiento reducido. |
+| iOS 2.5.0 | Ondia, Prisma, Brisa y Pulso usan la miniatura de la pista actual. SwiftUI adapta cada diseño al ancho, la orientación y el tamaño de letra. [Ver las once ediciones](../iOS/README.md#reproductor-en-desarrollo). |
+| Windows 2.4.5 | El fondo se compone con los colores de distintas zonas de la imagen. Se ajusta la intensidad según el diseño y se desactiva en contraste alto. Se suman Prisma, Pulso y Cinta. |
+
+En Android y Mac se puede comprobar el cambio con `python3 tools/test_cover_light.py`. Requiere Playwright con Chromium y un JDK. Se puede definir `ONDIA_APK` para leer los recursos de un APK ya firmado. La prueba retiene deliberadamente una portada, salta a la siguiente y entrega la imagen pendiente. Comprueba el color final del fondo, la geometría de las fundas, la ausencia de imagen y la respuesta a los ajustes de accesibilidad.
+
 ## Android 2.4.10
 
 El reproductor conserva el color de acento, la tipografía, la barra de navegación y los gestos de cada edición. El cambio de composición se aprecia con la reproducción en pausa. Las medidas se calculan sobre el espacio entre las barras del sistema.

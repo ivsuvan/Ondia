@@ -45,23 +45,43 @@ public partial class MainWindow {
     }
     void StyleDials(){
         var theme=db.Skin;
-        double radius=theme switch {"Cyberpunk" or "8 bits" or "Winamp"=>0,"Linde"=>4,"iPod Classic"=>9,"Surco"=>26,"Brisa"=>18,_=>14};
+        bool minimal=theme is "Original" or "Prisma" or "Surco" or "Brisa" or "Linde";
+        double radius=theme switch {"Cyberpunk" or "8 bits" or "Winamp" or "Pulso"=>0,"Cinta"=>3,"iPod Classic"=>9,_=>32};
         Resources["KeyRadius"]=new CornerRadius(radius);
-        Resources["PlayRadius"]=new CornerRadius(theme switch {"Surco"=>9,"Brisa"=>26,"Original"=>18,_=>radius});
-        Resources["PlayFace"]=theme=="Original"?Paint("#FF7455"):BrushOf("Accent");
-        Resources["KeyFace"]=theme=="Original"?Paint("#302E2E"):BrushOf("Surface");
-        Resources["KeyBase"]=Paint(theme is "Brisa" or "iPod Classic"?"#350B1622":"#77010104");
-        Resources["KeyRim"]=Paint(theme switch {"Winamp"=>"#72728E","Linde"=>"#99EBCB88","8 bits"=>"#8886BC", "Brisa" or "iPod Classic"=>"#2F25343C",_=>"#20FFFFFF"});
+        Resources["PlayRadius"]=theme=="Linde"?new CornerRadius(30,4,30,4):new CornerRadius(radius);
+        Resources["PlayFace"]=theme switch{
+            "Original"=>Paint("#FF7455"),"Prisma"=>Brushes.White,"Pulso"=>Paint("#D2FF36"),
+            "Surco"=>Fade("#FFDAA0","#C69C61",90),_=>BrushOf("Accent")
+        };
+        Resources["KeyFace"]=minimal?Brushes.Transparent:BrushOf("Surface");
+        Resources["KeyBase"]=minimal?Brushes.Transparent:Paint(theme=="iPod Classic"?"#350B1622":"#77010104");
+        Resources["KeyRim"]=minimal?Brushes.Transparent:Paint(theme switch {
+            "Winamp"=>"#72728E","8 bits"=>"#8886BC","iPod Classic"=>"#2F25343C",_=>"#20FFFFFF"
+        });
+        // Un blanco de 44 puntos como mínimo aunque la columna sea estrecha.
+        Transport.Height=minimal?65:55;
+        Transport.ColumnDefinitions[2].Width=minimal?new GridLength(66):new GridLength(1.62,GridUnitType.Star);
+        BackKey.FontSize=ForwardKey.FontSize=minimal?24:20;
+        Play.FontSize=minimal?27:24;
+        if(theme=="8 bits"){
+            Resources["PlayFace"]=Paint("#CE255F");
+            Play.Foreground=Brushes.White;
+            Resources["PlayRadius"]=new CornerRadius(26);
+            Transport.ColumnDefinitions[2].Width=new GridLength(56);
+        }else Play.SetResourceReference(ForegroundProperty,"OnAccent");
         Speaker.Skin=theme;Speaker.InvalidateVisual();
         Elapsed.FontFamily=theme switch {
-            "Original"=>new FontFamily("Segoe UI Semilight"),"Winamp"=>new FontFamily("Consolas"),
+            "Original" or "Winamp" or "Prisma"=>new FontFamily("Consolas"),
             "Brisa"=>new FontFamily("Georgia"),_=>FontFamily
         };
         Elapsed.FontWeight=theme is "Surco" or "Linde" or "8 bits"?FontWeights.Bold:FontWeights.Normal;
         Elapsed.FontStyle=theme=="Brisa"?FontStyles.Italic:FontStyles.Normal;
         Elapsed.SetResourceReference(TextBlock.ForegroundProperty,theme=="Winamp"?"Accent":"Ink");
-        Timeline.Background=theme=="Winamp"?Paint("#070C0B"):Brushes.Transparent;
-        Timeline.Margin=theme=="Winamp"?new Thickness(4,4,4,12):new Thickness(0,0,0,12);
+        Timeline.Background=theme switch{
+            "Winamp"=>Paint("#070C0B"),"Cinta"=>Paint("#101817"),
+            "iPod Classic"=>Paint("#D9E8FA"),_=>Brushes.Transparent
+        };
+        Timeline.Margin=new Thickness(0,0,0,8);
         ShowConsole();
     }
     void ShowConsole(){

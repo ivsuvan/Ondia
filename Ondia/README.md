@@ -1,6 +1,8 @@
-# Ondia 2.4.10
+# Ondia 2.4.11
 
 Una emisora privada con la música del móvil, la de tu servidor y un DJ en español. Esta versión se ha preparado para Android 8 o posterior. Conviene tener Android System WebView actualizado.
+
+La 2.4.11 recupera las carátulas inclinadas de Original. El fondo recoge el color de la portada que suena en Original y Pulso. El cambio respeta la reducción de movimiento, la reducción de transparencias y el contraste alto cuando WebView comunica esas preferencias.
 
 La 2.4.10 renueva el reproductor de las once ediciones. En Original, toca **Después** para ver la cola. En **Ajustes**, toca una categoría para abrirla o cerrarla. Si buscas una opción, verás el número de resultados junto a cada categoría. Consulta los [cambios de cada edición](../docs/interfaz.md).
 

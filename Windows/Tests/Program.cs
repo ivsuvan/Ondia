@@ -155,4 +155,25 @@ foreach(var (width,height) in new[]{(310,220),(310,465),(380,358),(420,213),(420
     }
 }
 Console.WriteLine($"OK · {checks} comprobaciones del plato de Surco");
+checks=0;
+foreach(var (width,height) in new[]{(272,155),(272,272),(310,480),(382,290),(382,550)}){
+    var layout=SleeveLayout.Fit(width,height,true);
+    double angle=SleeveLayout.Tilt*Math.PI/180;
+    double edge=layout.Back*(Math.Cos(angle)+Math.Sin(angle))/2;
+    Check(edge*2<=height&&edge+layout.Offset<=width/2d,"Las carátulas inclinadas caben en la columna");
+    Check(layout.Back/2+layout.Offset>layout.Side/2+8,"Las dos fundas sobresalen detrás de la central");
+    Check(SleeveLayout.Fit(width,height,false).Side==Math.Min(width,height),"Sin vecinos, la portada aprovecha el ancho");
+}
+Check(AlbumPalette.FromPixels(new byte[8],2,1)==null,"No hay color prestado de píxeles transparentes");
+Check(AlbumPalette.FromPixels(new byte[7],2,1)==null,"Una miniatura incompleta se descarta");
+var hue=AlbumPalette.FromPixels(new byte[]{0,0,255,255,255,0,0,255},2,1);
+Check(hue is AlbumPalette sample&&sample.Left.R>sample.Left.B&&sample.Right.B>sample.Right.R,
+      "El rojo de la izquierda y el azul de la derecha iluminan el lado correcto");
+var gray=AlbumPalette.FromPixels(new byte[]{181,181,181,255,34,8,90,0},2,1);
+Check(gray is AlbumPalette neutral&&neutral.Left.R==neutral.Left.G&&neutral.Right.G==neutral.Right.B,
+      "Las fotos en blanco y negro no generan matices falsos");
+var trim=AlbumPalette.FromPixels(new byte[]{0,0,0,255,10,224,10,255,255,255,255,255},3,1);
+Check(trim is AlbumPalette tint&&tint.Left.G>tint.Left.R&&tint.Right.G>tint.Right.B,
+      "Los bordes blancos y negros no enmascaran el color de la fotografía");
+Console.WriteLine($"OK · {checks} comprobaciones de luz ambiental y geometría");
 await AccountTests.Run();

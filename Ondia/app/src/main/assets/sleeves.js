@@ -56,6 +56,47 @@
    const n=skin==='pixel'?(big?80:36):(big?512:88);
    return {id,index,n,big,skin,bitmap,key:skin+'|'+n+'|'+id};
  }
+ // El fondo sale de la portada central ya decodificada. Se desenfocan
+ // 96 × 96 píxeles una sola vez, nunca la pantalla ni las fundas de la cola.
+ const flat=matchMedia('(prefers-contrast: more), (forced-colors: active), (prefers-reduced-transparency: reduce)');
+ const front='.radio>.hero:not(.gCover)>.heroArt,#stage>.hero>.mainart>.art';
+ let light;
+ function illuminate(node){
+   const player=node.closest('.radio,#stage>.hero');
+   if(!player)return;
+   const previous=player.querySelector(':scope > .albumLight');
+   if(flat.matches||!['classic','pulso'].includes(root.dataset.skin)){
+     previous?.remove();
+     return;
+   }
+   const q=source(node,'classic',false);
+   if(!q?.bitmap){
+     previous?.remove();
+     return;
+   }
+   if(previous&&previous._source===q.id)return;
+   try{
+     const changed=light?.id!==q.id;
+     if(changed){
+       const {bitmap,index}=q,w=bitmap.naturalWidth/(index<0?1:3),h=bitmap.naturalHeight;
+       const side=Math.min(w,h),small=surface(96),out=surface(72);
+       const input=small.getContext('2d'),ink=out.getContext('2d');
+       input.imageSmoothingQuality='high';
+       input.drawImage(bitmap,w*Math.max(index,0)+(w-side)/2,(h-side)/2,side,side,0,0,96,96);
+       ink.filter='blur(11px) saturate(145%)';
+       ink.drawImage(small,-12,-12);
+       light={id:q.id,out};
+     }
+     const layer=surface(72);
+     layer.className=changed?'albumLight revealLight':'albumLight';
+     layer.setAttribute('aria-hidden','true');
+     layer._source=q.id;
+     layer.getContext('2d').drawImage(light.out,0,0);
+     if(previous)previous.replaceWith(layer);
+     else player.prepend(layer);
+   }catch{previous?.remove()}
+ }
+ flat.addEventListener?.('change',()=>document.querySelectorAll(front).forEach(illuminate));
  function getInput(q){
    const {n,bitmap,index,id}=q,temp=surface(n),ctx=temp.getContext('2d',{willReadFrequently:true});
    if(!bitmap)jacket(ctx,n,id);
@@ -206,6 +247,7 @@
  },{rootMargin:'96px 0px'});
  function register(node){
    if(!node.isConnected)return;
+   if(node.matches(front))illuminate(node);
    const mode=node.closest('[data-design]')?.dataset.design||root.dataset.skin;
    if(!modes.has(mode)){if(active.has(node)||node.dataset.print)clear(node);watch.unobserve(node);return}
    if(node.closest(stage)||node.matches(live)||node.closest('.wheelFace')||visible.has(node))request(node);

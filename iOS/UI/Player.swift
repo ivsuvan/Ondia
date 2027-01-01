@@ -35,7 +35,7 @@ struct Player: View {
                     if layout.edition == .cover {
                         stationPlayer(layout)
                     } else if layout.edition == .wheel {
-                        ClassicConsole(clock:r.meter,song:song,split:layout.split,compact:layout.compact,
+                        ClassicConsole(clock:r.meter,song:song,split:layout.split,compact:layout.compact,side:layout.side,
                                        artwork:disc(side:layout.side),panel:$panel)
                         classicActions
                         tools
@@ -46,12 +46,12 @@ struct Player: View {
                             VStack(spacing:layout.gap) {
                                 title
                                 console(layout)
-                                if layout.previewQueue { nextRow }
+                                if layout.previewQueue { stationNext }
                             }.frame(maxWidth:510)
                         }
                     } else {
                         portrait(layout)
-                        if layout.previewQueue { nextRow }
+                        if layout.previewQueue { stationNext }
                     }
                 }
                 .frame(maxWidth:layout.total)
@@ -146,7 +146,7 @@ struct Player: View {
         let roomy = layout.split && !layout.compact
         let spacing = roomy ? layout.gap : layout.gap/2
         return VStack(spacing:0) {
-            if !layout.shortConsole || r.trip != nil {
+            if r.trip != nil {
                 recordLabel.padding(.bottom,5)
             }
             HStack(spacing:0) {
@@ -179,7 +179,7 @@ struct Player: View {
                 if let next {
                     Thumb(t:next,size:40).id(next.id)
                     VStack(alignment:.leading,spacing:2) {
-                        Text(repeating ? "Se repite" : "A continuación")
+                        Text(repeating ? "Se repite" : "Después")
                             .font(.caption).foregroundStyle(skin.muted)
                         Marquee(label:[next.title,next.artist].filter { !$0.isEmpty }.joined(separator:" · "))
                             .font(.subheadline.weight(.semibold))
@@ -188,6 +188,11 @@ struct Player: View {
                     Image(systemName:"music.note.list").frame(width:40)
                     Text("Fin de la cola").font(.subheadline.weight(.medium))
                     Spacer(minLength:0)
+                }
+                if !type.isAccessibilitySize && r.trip == nil {
+                    Text(String(format:"%02d / %02d",r.db.index+1,r.db.queue.count))
+                        .font(.caption.monospacedDigit()).foregroundStyle(skin.muted)
+                        .accessibilityLabel("Pista \(r.db.index+1) de \(r.db.queue.count)")
                 }
                 Image(systemName:"chevron.right").font(.footnote.weight(.semibold))
                     .foregroundStyle(skin.muted).frame(width:22)
@@ -228,35 +233,45 @@ struct Player: View {
     @ViewBuilder private func portrait(_ layout: PlayerLayout) -> some View {
         switch layout.edition {
         case .platter:
+            title
             // El corte cae en el borde de la mesa y no en el margen de los títulos.
             disc(side:layout.side)
                 .frame(maxWidth:.infinity,alignment:.leading)
                 .padding(.leading,-layout.inset)
-            title
             console(layout)
-        case .poster:
+        case .tape:
             title
             disc(side:layout.side)
             console(layout)
-        case .prism where layout.overlayTitle:
-            ZStack(alignment:.bottom) {
+        case .arcade:
+            VStack(spacing:0) {
+                timeline(layout).padding(.horizontal,10)
                 disc(side:layout.side)
-                LinearGradient(colors:[.clear,.black.opacity(0.86)],startPoint:.top,endPoint:.bottom)
-                    .frame(height:layout.side*0.52).allowsHitTesting(false)
+                credits(overCover:true).padding(.horizontal,10).padding(.vertical,4)
+            }.frame(width:max(248,layout.side))
+                .background(Color(ink:0x141333))
+                .environment(\.skin,Skin("8 bits",dark:true))
+                .overlay(Rectangle().strokeBorder(Color(ink:0x100e27),lineWidth:3).allowsHitTesting(false))
+            narration
+            tools
+            ArcadeControls().frame(maxWidth:385)
+        case .prism where layout.overlayTitle:
+            // No agrandar el póster de una ventana compacta hasta perder
+            // los extremos de la imagen. El título tiene su propio contraste.
+            let span = max(layout.side,min(layout.total + 2*layout.inset,layout.side*1.25))
+            ZStack(alignment:.bottom) {
+                disc(side:span)
+                    .frame(width:span,height:layout.side,alignment:.center).clipped()
+                LinearGradient(colors:[.clear,.black.opacity(0.92)],startPoint:.top,endPoint:.bottom)
+                    .frame(height:layout.side*0.60).allowsHitTesting(false)
                 credits(overCover:true).environment(\.skin,Skin("Prisma",dark:true))
-                    .padding(.horizontal,16).padding(.bottom,16)
-            }.frame(width:layout.side)
-            .clipShape(RoundedRectangle(cornerRadius:skin.radius,style:.continuous))
-            console(layout)
-        case .signal:
-            title
-            HStack(spacing:8) {
-                disc(side:min(layout.side,max(0,layout.total-54)))
-                VStack(spacing:2) {
-                    shuffle
-                    repeatButton
-                }.buttonStyle(DeckKeyStyle(primary:false,height:46)).frame(width:46)
-            }
+                    .padding(.horizontal,18).padding(.bottom,16)
+            }.frame(width:span,height:layout.side)
+                .mask(LinearGradient(stops:[.init(color:.clear,location:0),
+                                            .init(color:.black,location:0.11),
+                                            .init(color:.black,location:1)],
+                                     startPoint:.top,endPoint:.bottom))
+                .frame(width:layout.total)
             console(layout)
         case .rack:
             VStack(spacing:6) {
@@ -267,17 +282,6 @@ struct Player: View {
                 buttons(layout)
             }.padding(9).background(skin.panel)
             .overlay(Rectangle().strokeBorder(skin.ink.opacity(0.4),lineWidth:1.5).allowsHitTesting(false))
-            tools
-        case .chapter:
-            title
-            disc(side:layout.side)
-            console(layout)
-        case .postcard:
-            disc(side:layout.side)
-            title
-            narration
-            buttons(layout)
-            timeline(layout)
             tools
         default:
             disc(side:layout.side)
@@ -307,9 +311,9 @@ struct Player: View {
                     HStack(spacing:5) {
                         Image(systemName:r.trip != nil ? "airplane" : r.settings.dj ? "mic.fill" : "waveform")
                             .foregroundStyle(skin.accent).accessibilityHidden(true)
-                        Text(r.trip?.name ?? (r.settings.dj ? "Radio con DJ" : "En el aire"))
+                        Text(r.trip?.name ?? skin.name).font(skin.heading(16))
                     }.font(.caption.weight(.medium)).foregroundStyle(skin.ink)
-                    Text(song.album.isEmpty ? song.artist : song.album).font(.subheadline.bold())
+                    Text(song.album.isEmpty ? song.artist : song.album).font(.caption.weight(.medium)).foregroundStyle(skin.muted)
                 }
                 .frame(maxWidth:.infinity,alignment:.leading).padding(.leading,4)
                 .lineLimit(1).accessibilityElement(children:.combine)
@@ -389,16 +393,17 @@ struct Player: View {
     private var title: some View { credits(overCover:false) }
 
     private func credits(overCover: Bool) -> some View {
-        let crt = skin.name == "Winamp"
+        let palette = overCover ? Skin(skin.name,dark:true) : skin
+        let crt = skin.name == "Winamp" || skin.name == "Cinta"
         let stripe = skin.name == "Cyberpunk"
-        let centered = ["Linde","Brisa","Surco"].contains(skin.name) && !type.isAccessibilitySize
+        let centered = ["Linde","Brisa","Prisma"].contains(skin.name) && !type.isAccessibilitySize
         return VStack(spacing:6) {
             if skin.name == "Linde" { Divider().overlay(skin.accent) }
             HStack(spacing:8) {
                 if stripe { Rectangle().fill(skin.accent).frame(width:5,height:56) }
                 if centered {
                     Text(String(format:"%02d",r.db.index+1)).monospacedDigit()
-                        .font(.subheadline).foregroundStyle(skin.muted).frame(width:44)
+                        .font(.subheadline).foregroundStyle(palette.muted).frame(width:44)
                         .accessibilityLabel("Pista \(r.db.index+1)")
                 }
                 SongLayers(blend:r.blend,song:song,drag:drag,caption:true).clipped()
@@ -406,16 +411,16 @@ struct Player: View {
             }.padding(crt ? 9 : 0)
                 .background(crt ? Color(ink:0x060b0a) : Color.clear)
                 .overlay { if crt { Rectangle().strokeBorder(skin.muted,lineWidth:2).allowsHitTesting(false) } }
-            if ["Cinta","Linde"].contains(skin.name) { Divider().overlay(skin.accent) }
+            if skin.name == "Linde" { Divider().overlay(skin.accent) }
         }.contentShape(Rectangle()).simultaneousGesture(swipe(side:width,onDisc:false))
     }
 
     private func favorite(overCover: Bool) -> some View {
-        let palette = overCover ? Skin("Prisma",dark:true) : skin
+        let palette = overCover ? Skin(skin.name,dark:true) : skin
         return Button { r.favorite(song) } label: {
             Image(systemName:loved ? "heart.fill" : "heart")
                 .font(.system(size:24,weight:.medium)).frame(width:44,height:44)
-                .foregroundStyle(skin.name == "Winamp" ? Color(ink:0x9efd62) : loved ? palette.accent : palette.ink)
+                .foregroundStyle(["Winamp","Cinta"].contains(skin.name) ? Color(ink:0x9efd62) : loved ? palette.accent : palette.ink)
                 .symbolEffect(.bounce,value:reduce ? false : loved)
                 .contentShape(Rectangle())
         }.buttonStyle(.plain).accessibilityLabel(loved ? "Quitar de favoritos" : "Añadir a favoritos")
@@ -442,10 +447,7 @@ struct Player: View {
     private func console(_ layout: PlayerLayout) -> some View {
         VStack(spacing:layout.gap) {
             narration
-            if layout.edition == .tape {
-                buttons(layout)
-                timeline(layout)
-            } else if layout.edition == .arcade {
+            if layout.edition == .arcade {
                 timeline(layout)
                 ArcadeControls().frame(maxWidth:385)
             } else {
@@ -499,40 +501,43 @@ struct Player: View {
     }
 
     private func buttons(_ layout: PlayerLayout) -> some View {
-        let separate = layout.edition == .signal && !layout.split
+        let edition = layout.edition
         let height = layout.play
-        let gap: CGFloat = skin.hardEdges ? 4 : 7
+        let mode = TransportKey(edition:edition,role:.mode,height:height)
+        let skip = TransportKey(edition:edition,role:.skip,height:height)
         return GeometryReader { geo in
-            let count: CGFloat = separate ? 2 : 4
-            let key = max(44,min(72,(geo.size.width-count*gap)/(count+1.90)))
-            HStack(spacing:gap) {
-                if !separate { shuffle.frame(width:key) }
+            let keys = edition.transport(width:geo.size.width,height:height)
+            HStack(spacing:keys.gap) {
+                shuffle.buttonStyle(mode).frame(width:keys.key)
                 Button { r.previous() } label: { control("backward.end.fill") }
-                    .frame(width:key).accessibilityLabel("Anterior")
+                    .buttonStyle(skip).frame(width:keys.key).accessibilityLabel("Anterior")
                 Button { r.toggle() } label: {
                     if r.loading {
-                        ProgressView().tint(skin.name == "Ondia" ? Color.black : skin.paper)
+                        ProgressView()
                     } else {
                         Image(systemName:r.playing ? "pause.fill" : "play.fill")
-                            .font(.system(size:height*0.42,weight:.bold))
+                            .font(.system(size:min(height,keys.center)*0.43,weight:.bold))
                             .offset(x:r.playing ? 0 : 1)
-                            .contentTransition(.symbolEffect(.replace))
+                            .contentTransition(reduce ? .identity : .symbolEffect(.replace))
                     }
                 }
-                .buttonStyle(DeckKeyStyle(primary:true,height:height))
+                .buttonStyle(TransportKey(edition:edition,role:.play,height:height))
+                .frame(width:keys.center)
                 .accessibilityLabel(r.loading ? "Cancelar" : r.playing ? "Pausar" : "Reproducir")
                 Button { r.next() } label: { control("forward.end.fill") }
-                    .frame(width:key).accessibilityLabel("Siguiente").disabled(r.neighbor(1) == nil)
-                if !separate { repeatButton.frame(width:key) }
+                    .buttonStyle(skip).frame(width:keys.key)
+                    .accessibilityLabel("Siguiente").disabled(r.neighbor(1) == nil)
+                repeatButton.buttonStyle(mode).frame(width:keys.key)
             }
-            .buttonStyle(DeckKeyStyle(primary:false,height:height))
+            .frame(width:geo.size.width,height:height)
         }.frame(height:height)
     }
 
     private func control(_ glyph: String, active: Bool? = nil) -> some View {
+        let skip = active == nil && glyph != "speaker.slash"
         let ink = active.map { $0 ? skin.accent : skin.muted } ?? skin.ink
         return Image(systemName:glyph)
-            .font(.system(size:active != nil ? 19 : 21,weight:.semibold))
+            .font(.system(size:skip ? 24 : 19,weight:.semibold))
             .foregroundStyle(ink)
             .frame(width:44,height:44)
             .overlay(alignment:.bottom) {
@@ -542,18 +547,4 @@ struct Player: View {
             }.contentShape(Rectangle())
     }
 
-    @ViewBuilder private var nextRow: some View {
-        if let next = r.neighbor(1) {
-            Button { panel = .queue } label: {
-                HStack(spacing:12) {
-                    Thumb(t:next,size:42)
-                    VStack(alignment:.leading,spacing:2) {
-                        Text("A continuación").font(.caption).foregroundStyle(skin.muted)
-                        Marquee(label:next.title + " · " + next.artist).font(.subheadline)
-                    }
-                    Image(systemName:"chevron.right").font(.caption)
-                }.padding(.vertical,4).contentShape(Rectangle())
-            }.buttonStyle(.plain).foregroundStyle(skin.ink)
-        }
-    }
 }

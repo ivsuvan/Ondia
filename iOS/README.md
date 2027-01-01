@@ -29,6 +29,26 @@ Por defecto se puede usar la clave de AI Studio. Para añadir el botón de Googl
 
 Las pruebas de **AIAccountsTests** usan datos locales y respuestas simuladas. El inicio de sesión completo, el llavero y el audio del proveedor quedan pendientes de una prueba en un iPhone con cuentas autorizadas.
 
+## Reproductor en desarrollo
+
+En **En el aire**, toca el logotipo para cambiar el diseño. En **Ondia**, la portada central deja ver en diagonal el tema anterior y el siguiente según el orden de la cola, incluso en aleatorio. Desliza la portada para cambiar de pista. Si hay espacio, la fila **Después** muestra qué sonará al terminar y abre la cola. En un teléfono pequeño puedes abrirla siempre desde el botón superior.
+
+**Ondia**, **Prisma**, **Brisa** y **Pulso** iluminan el fondo con los colores de la portada. El color se atenúa bajo los controles y se desactiva al aumentar el contraste o reducir la transparencia en los ajustes de accesibilidad del dispositivo.
+
+| Diseño | Qué cambia |
+|---|---|
+| Ondia | Fundas en diagonal, onda a todo lo ancho y controles circulares. |
+| Surco | Título sobre el vinilo descentrado y botón de latón. Toca el disco para frenarlo, gira en ambos sentidos y suéltalo para continuar. |
+| Pulso | Cartel naranja con el tempo de la canción o su posición en la cola. |
+| Prisma | Portada panorámica con los créditos sobre un degradado. En horizontal o con texto grande, el título se separa de la imagen. |
+| Cinta | Carátula en la etiqueta de la casete, bobinas y visor de tiempo. |
+| Cyberpunk | Título en mayúsculas, cortes diagonales y teclas de alto contraste. |
+| Brisa | Foto enmarcada y mandos redondos en tonos cálidos. |
+| 8 bits | Pantalla de consola con el tiempo arriba y cruceta de control. |
+| Linde | Página de lectura con botón de reproducción en forma de hoja. |
+| Winamp | Visor de tiempo, teclas de equipo de música y posición en la cola. |
+| iPod Classic | Portada en perspectiva, barra azul y rueda de navegación. |
+
 ## Novedades de la beta 4
 
 En la rama de desarrollo, cada uno de los once diseños tiene su propio dial. Toca el contador para ver cuánto queda de canción. Mientras arrastras la aguja verás el tiempo de destino y, al soltarla, la canción saltará a ese punto. Si aún no hay datos para dibujar la onda, puedes seguir usando la escala de tiempo.
@@ -37,7 +57,7 @@ En **Radio FM**, las emisoras favoritas y recientes forman un dial de canales or
 
 En **Mi DJ → Voz**, ElevenLabs admite un identificador de voz personalizado, cuatro modelos y tres modos de interpretación. Para conservar los ajustes del proveedor, selecciona **Mi voz en ElevenLabs** y deja el ritmo en 1× si el modelo permite cambiarlo. Las pruebas de voz desde la aplicación consumen créditos.
 
-La pestaña **En el aire** coloca la portada delante de las carátulas anterior y siguiente en el diseño Ondia. La fila bajo la portada muestra la posición y el álbum. Toca el logotipo para cambiar el diseño, usa AirPlay para elegir la salida y pulsa los tres puntos junto al título para abrir el temporizador y las opciones de la canción.
+En **En el aire**, usa AirPlay para elegir la salida y pulsa los tres puntos junto al título para abrir el temporizador y las opciones de la canción.
 
 Debajo de los mandos están **Letra**, **Mezcla** y **Sonido**. Cuando Ondia ha medido el tempo, el botón de mezcla muestra los BPM. Si hay espacio, verás **A continuación**. Mientras habla el DJ puedes silenciar su intervención desde ese mismo sitio. En pantallas pequeñas el botón para silenciarlo aparece en la cabecera.
 

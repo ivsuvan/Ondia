@@ -39,11 +39,8 @@
   overflow:clip
  }
  :root[data-skin=classic] body #shell #main>.radio .hero:not(.gCover){
-  height:min(93%,81cqw,530px)
+  height:min(93%,79cqw,530px)
  }
- :root[data-skin=classic] .radio .stackPlace .cover{width:84%;height:84%;top:8%;rotate:0deg}
- :root[data-skin=classic] .radio .stackPlace .prevSleeve{left:calc(-84% - 12px)}
- :root[data-skin=classic] .radio .stackPlace .nextSleeve{right:calc(-84% - 12px)}
  :root[data-skin=classic] #shell #main>.radio .info>.between{padding:4px 0}
  :root[data-skin=classic] #shell #main>.radio .info h1{letter-spacing:-.05em;line-height:1.13}
  :root[data-skin=classic] #shell #main>.radio .artist{font-size:clamp(15px,4.35vw,20px)}
@@ -249,4 +246,25 @@
   :root[data-skin=pixel] body #shell #main>.ed24 .controls{--d:clamp(44px,min(6cqw,var(--keys)*.313),56px);padding-inline:3%}
   :root[data-skin=pixel] body #shell #main>.ed24 .controls button:not(.play){width:100%;height:100%}
  }
+}
+
+/* El halo conserva la distribución de los colores de la fotografía. La
+   máscara baja la intensidad tras el título hasta desaparecer en los mandos. */
+.albumLight{
+ position:absolute;inset:0;display:block;width:100%;height:100%;
+ z-index:-1;pointer-events:none;user-select:none;opacity:.66;
+ mask-image:linear-gradient(to bottom,#0006 0%,black 32%,#0004 61%,transparent 86%)
+}
+:root[data-theme=light] .albumLight{opacity:.43}
+:root[data-skin=pulso] .albumLight{opacity:.26}
+@media (prefers-reduced-motion:no-preference){
+ .albumLight.revealLight{animation:light-in .55s ease-out}
+ @keyframes light-in{from{opacity:0}}
+}
+@media (prefers-contrast:more),(forced-colors:active),(prefers-reduced-transparency:reduce){
+ .albumLight{display:none}
+}
+:root:is([data-skin=classic],[data-skin=pulso]) body #shell #main>.radio::before{content:none}
+@media (min-width:560px) and (min-aspect-ratio:83/100),(max-width:559px) and (orientation:landscape){
+ .radio>.albumLight{mask-image:radial-gradient(ellipse 66% 91% at 25% 44%,black 8%,#0004 55%,transparent 98%)}
 }

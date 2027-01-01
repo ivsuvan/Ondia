@@ -80,7 +80,7 @@ public partial class MainWindow {
                 }else{catalog[s.Id]=s;db.Songs.Add(s);}
             }
             if(current!=null&&current.Hidden){ResetStandby();StopVoice();main.Close();playing=opened=false;current=null;queue.Clear();db.Queue.Clear();
-                CancelEnergy();resume=0;ShowConsole();Artwork.Source=null;Placeholder.Visibility=Visibility.Visible;
+                CancelEnergy();resume=0;ShowConsole();Artwork.Source=null;Decorate();Placeholder.Visibility=Visibility.Visible;
                 PlayingTitle.Text=Title="Ondia";PlayingTitle.ToolTip=Artist.ToolTip=null;
                 Session.Text="EN EL AIRE";Artist.Text="Elige música para empezar";Play.Content="\uE768";
                 Heart.Content="\uEB51";}
@@ -89,19 +89,25 @@ public partial class MainWindow {
         }catch(Exception){Note("No se pudo leer Subsonic. Comprueba la URL base, el usuario y la contraseña.");}
         finally{loadingServer=false;}
     }
+    readonly HashSet<(Song song,CancellationToken token)> fetchingArt=new();
     async Task CoverFor(Song s,CancellationToken cancel){
-        if(s.Source!="subsonic"||s.CoverId==""||s.Picture!=""||s.Server!=db.Server)return;
+        if(s.Source!="subsonic"||s.CoverId==""||s.Picture!=""||s.Server!=db.Server||
+           cancel.IsCancellationRequested||!fetchingArt.Add((s,cancel)))return;
+        string original=s.CoverId;
         try{
-            using var req=new HttpRequestMessage(HttpMethod.Get,Subsonic("getCoverArt",s.CoverId,"&size=700"));
+            using var req=new HttpRequestMessage(HttpMethod.Get,Subsonic("getCoverArt",original,"&size=700"));
             using var response=await net.SendAsync(req,cancel);
             if(!response.IsSuccessStatusCode||response.Content.Headers.ContentType?.MediaType?.StartsWith("image/")!=true)return;
             var bytes=await response.Content.ReadAsByteArrayAsync(cancel);
             if(bytes.Length>8*1024*1024)return;
             string file=s.Id+".art";
             await File.WriteAllBytesAsync(Path.Combine(Catalog.Home,file),bytes,cancel);
+            if(cancel.IsCancellationRequested||closing||s.Server!=db.Server||s.CoverId!=original)return;
             s.Picture=file;
-            if(current==s&&!cancel.IsCancellationRequested){ShowArtwork();Songs.Items.Refresh();}
+            if(current==s){ShowArtwork();Songs.Items.Refresh();}
+            if(s==SleeveTrack(-1)||s==SleeveTrack(1))UpdateSleeves();
         }catch(Exception){/* Una carátula ausente no interrumpe el audio. */}
+        finally{fetchingArt.Remove((s,cancel));}
     }
     void ServerPage(){
         Section("Subsonic");

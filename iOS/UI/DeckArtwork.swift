@@ -259,11 +259,23 @@ struct TapeEdition<Cover: View>: View {
 
     var body: some View {
         ZStack {
-            cover.frame(width:d*0.7,height:d*0.7).clipped()
-                .clipShape(RoundedRectangle(cornerRadius:d*0.012))
-                .shadow(color:.black.opacity(0.22),radius:d*0.018,y:d*0.018)
-                .rotationEffect(.degrees(-5)).position(x:d*0.43,y:d*0.393)
-            cassette.rotationEffect(.degrees(4)).position(x:d*0.55,y:d*0.692)
+            // El casete entra recto en la pletina. El álbum se imprime
+            // sobre su etiqueta, sin una segunda cubierta detrás.
+            RoundedRectangle(cornerRadius:d*0.025)
+                .fill(Color(ink:0x191c1e))
+                .overlay {
+                    Canvas { c,s in
+                        let step = s.width/68
+                        for i in 1..<68 {
+                            c.fill(Path(CGRect(x:CGFloat(i)*step,y:0,width:step*0.35,height:s.height)),
+                                   with:.color(.black.opacity(0.48)))
+                        }
+                    }
+                    .clipShape(RoundedRectangle(cornerRadius:d*0.025))
+                }
+                .overlay(RoundedRectangle(cornerRadius:d*0.025).strokeBorder(.gray.opacity(0.6)))
+                .frame(width:d,height:d*0.94)
+            cassette.scaleEffect(1.12)
         }.frame(width:d,height:d).accessibilityHidden(true)
     }
 
@@ -274,9 +286,10 @@ struct TapeEdition<Cover: View>: View {
                 .overlay(RoundedRectangle(cornerRadius:d*0.036).strokeBorder(Color(ink:0x696b69),lineWidth:2))
             VStack(spacing:0) {
                 HStack(spacing:d*0.02) {
-                    Text("A").font(.system(size:d*0.054,weight:.black))
-                    Text(title).lineLimit(1).font(.custom("DMMono-Regular",fixedSize:d*0.037))
+                    cover.frame(width:d*0.073,height:d*0.073).clipped()
+                    Text(title).lineLimit(1).font(.custom("Fraunces-Italic",fixedSize:d*0.042))
                         .frame(maxWidth:.infinity,alignment:.leading)
+                    Text("A").font(.system(size:d*0.046,weight:.black))
                 }.foregroundStyle(Color(ink:0x201c17)).padding(.horizontal,d*0.024)
                     .frame(height:d*0.087).background(ivory)
                 ZStack {

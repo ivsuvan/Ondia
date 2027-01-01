@@ -77,3 +77,112 @@ struct DeckKeyFace: ViewModifier {
             .animation(reduce ? nil : .easeOut(duration:0.09),value:pressed)
     }
 }
+
+/// Las teclas del reproductor mantienen sus cinco áreas táctiles. Cada
+/// edición viste esas áreas de acuerdo con su soporte (plato, pletina, etc.).
+struct TransportKey: ButtonStyle {
+    enum Role { case mode, skip, play }
+    @Environment(\.skin) private var skin
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.isEnabled) private var enabled
+    let edition: PlayerLayout.Edition
+    let role: Role
+    let height: CGFloat
+
+    private var glyph: Color {
+        switch edition {
+        case .cover: return Color(ink:0x1e1411)
+        case .prism: return skin.dark ? skin.paper : .white
+        case .platter,.poster,.postcard,.signal: return Color(ink:0x201818)
+        default: return skin.paper
+        }
+    }
+
+    private var paint: Color {
+        switch edition {
+        case .cover: return Color(ink:skin.dark ? 0xff7754 : 0xfc633f)
+        case .prism: return skin.ink
+        case .signal: return Color(ink:0xff7754)
+        case .poster: return Color(ink:0xd3ff34)
+        case .postcard: return Color(ink:0xffbb88)
+        default: return skin.accent
+        }
+    }
+
+    func makeBody(configuration: Configuration) -> some View {
+        let pressed = configuration.isPressed
+        let punched = edition == .tape || edition == .rack
+        let color = role == .play ? glyph : skin.ink
+        configuration.label
+            .foregroundStyle(color).tint(color)
+            .frame(minWidth:44,maxWidth:.infinity)
+            .frame(height:height)
+            .background { face(pressed:pressed).allowsHitTesting(false) }
+            .contentShape(Rectangle())
+            .opacity(enabled ? (pressed ? 0.75 : 1) : 0.40)
+            .scaleEffect(!reduce && pressed && !punched ? 0.94 : 1)
+            .offset(y:!reduce && pressed && punched ? 2 : 0)
+            .animation(reduce ? nil : .easeOut(duration:0.11),value:pressed)
+    }
+
+    @ViewBuilder private func face(pressed: Bool) -> some View {
+        let key = role == .play
+        let outline = skin.ink.opacity(contrast == .increased ? 0.8 : 0.30)
+        switch edition {
+        case .platter:
+            if key {
+                Circle().fill(LinearGradient(colors:[Color(ink:0xffdda6),Color(ink:0xc1965d)],
+                                             startPoint:.top,endPoint:.bottom))
+                    .overlay(Circle().strokeBorder(.white.opacity(0.35),lineWidth:1))
+                    .overlay(Circle().stroke(outline,lineWidth:1).padding(-3))
+            } else if role == .skip {
+                Circle().strokeBorder(outline,lineWidth:1).padding(5)
+            }
+        case .chapter:
+            if key {
+                UnevenRoundedRectangle(topLeadingRadius:height/2,bottomLeadingRadius:4,
+                                       bottomTrailingRadius:height/2,topTrailingRadius:4)
+                    .fill(paint)
+            }
+        case .postcard:
+            if key {
+                Circle().fill(paint)
+                    .overlay(Circle().stroke(skin.dark ? paint : skin.accent,lineWidth:1).padding(-3))
+            }
+        case .prism,.cover:
+            if key { Circle().fill(paint) }
+        case .poster:
+            Rectangle().fill(key ? paint : skin.panel)
+                .overlay(Rectangle().strokeBorder(outline,lineWidth:contrast == .increased ? 1 : 0))
+        case .signal:
+            if key { CutKey().fill(paint) }
+            else if role == .skip { Rectangle().fill(skin.panel).overlay(Rectangle().strokeBorder(outline)) }
+        case .rack,.tape:
+            let shape = RoundedRectangle(cornerRadius:edition == .rack ? 0 : 4)
+            let edge: CGFloat = edition == .rack ? 2 : 5
+            shape.fill(key ? paint : skin.panel)
+                .overlay {
+                    VStack(spacing:0) {
+                        Rectangle().fill(.white.opacity(pressed ? 0 : 0.36)).frame(height:1.5)
+                        Spacer()
+                        Rectangle().fill(.black.opacity(0.33)).frame(height:pressed ? 1 : edge)
+                    }.clipShape(shape)
+                }.overlay(shape.strokeBorder(outline,lineWidth:1))
+        case .wheel,.arcade:
+            EmptyView()
+        }
+    }
+}
+
+private struct CutKey: Shape {
+    func path(in r: CGRect) -> Path {
+        let d = min(r.width,r.height)*0.20
+        var p = Path()
+        p.addLines([CGPoint(x:r.minX,y:r.minY+d),CGPoint(x:r.minX+d,y:r.minY),
+                    CGPoint(x:r.maxX,y:r.minY),CGPoint(x:r.maxX,y:r.maxY-d),
+                    CGPoint(x:r.maxX-d,y:r.maxY),CGPoint(x:r.minX,y:r.maxY)])
+        p.closeSubpath()
+        return p
+    }
+}

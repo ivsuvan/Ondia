@@ -102,7 +102,7 @@ public partial class MainWindow {
         var track=current;
         if(track==null||!opened||track.Source=="radio")return;
         var token=preparation.Token;
-        _=CoverFor(track,token);
+        _=CoverFor(track,token);WarmSleeves();
         int n=NextIndex(true);var following=n>=0?queue[n]:null;
         next=following;
         if(following!=null&&following!=track&&following.Source!="radio"){
@@ -124,6 +124,10 @@ public partial class MainWindow {
     }
     void ShowTempo(){
         if(current==null)return;
+        if(counter!=null){
+            counter.Text=(index+1).ToString("00");
+            if(db.Skin=="Pulso")counter.FontSize=index>=999?26:index>=99?40:56;
+        }
         Session.Text=current.Source=="radio"?"RADIO FM":mixing?"EN MEZCLA":
             $"TEMA {index+1} DE {queue.Count}"+(current.Bpm>0?$"  ·  {current.Bpm:0} BPM":"");
     }
@@ -198,6 +202,7 @@ public partial class MainWindow {
         playing=!playing;
         if(playing){main.Play();if(mixing)standby.Play();if(speaking)voice.Play();}
         else {main.Pause();if(mixing)standby.Pause();if(speaking)voice.Pause();}
+        if(playing)WarmSleeves();
         Play.Content=playing?"\uE769":"\uE768";ShowClock(Seek.Value);Save();
     }
     void PreviousClick(object sender,RoutedEventArgs e){

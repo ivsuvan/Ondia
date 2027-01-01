@@ -8,6 +8,7 @@ struct ClassicConsole<Artwork: View>: View {
     let song: Track
     let split: Bool
     let compact: Bool
+    let side: CGFloat
     let artwork: Artwork
     @Binding var panel: Panel?
     @State private var list = false
@@ -35,37 +36,49 @@ struct ClassicConsole<Artwork: View>: View {
     }
 
     private func reset() { lastAngle = nil; list = false; preview = nil; selected = r.db.index }
+    private var screenHeight: CGFloat { side + 64 }
+
     private var screen: some View {
         VStack(spacing:0) {
             HStack {
                 Text(list ? "A continuación" : "Ahora suena").font(.subheadline.bold()).lineLimit(1)
                 Spacer()
-                Text("\(r.db.index+1) de \(r.db.queue.count)").font(.caption.monospacedDigit())
+                if list { Text("\(selected+1) de \(r.db.queue.count)").font(.caption.monospacedDigit()) }
                 Image(systemName:r.playing ? "play.fill" : "pause.fill").foregroundStyle(Color(ink:0x1354aa))
             }.padding(.horizontal,9).frame(height:30)
                 .background(LinearGradient(colors:[.white,Color(ink:0xb8c3d2)],startPoint:.top,endPoint:.bottom))
             if list { queue }
             else {
-                VStack(spacing:9) {
+                VStack(spacing:0) {
                     HStack(spacing:12) {
-                        artwork.frame(width:compact ? 82 : 102,height:compact ? 82 : 102)
+                        artwork.frame(width:side,height:side)
+                            .rotation3DEffect(.degrees(9),axis:(x:0,y:1,z:0),perspective:0.28)
+                            .shadow(color:.black.opacity(0.18),radius:3,y:3)
                         VStack(alignment:.leading,spacing:4) {
+                            Text("Pista \(r.db.index+1) de \(r.db.queue.count)")
+                                .font(.caption.weight(.semibold).monospacedDigit())
+                                .lineLimit(1).minimumScaleFactor(0.8).foregroundStyle(Color(ink:0x0856b0))
                             Marquee(label:song.title).font(.headline)
                             Marquee(label:song.artist).font(.subheadline)
-                            Marquee(label:song.album).font(.caption).foregroundStyle(Color(ink:0x535f70))
+                            if !song.album.isEmpty {
+                                Marquee(label:song.album).font(.caption).foregroundStyle(Color(ink:0x535f70))
+                            }
                         }
-                    }
+                    }.padding(10)
                     SeekBar(clock:clock,height:44,wheelPreview:preview)
-                        .environment(\.skin,Skin("iPod Classic",dark:false)).id(song.id)
-                }.padding(10).frame(height:compact ? 153 : 183)
+                        .environment(\.skin,Skin("iPod Classic",dark:true)).id(song.id)
+                        .padding(.horizontal,9)
+                        .background(Color(ink:0x105db7))
+                }.frame(minHeight:screenHeight)
             }
         }.foregroundStyle(Color(ink:0x111923)).background(.white).environment(\.colorScheme,.light)
             .clipShape(RoundedRectangle(cornerRadius:6)).padding(6).background(.black,in:RoundedRectangle(cornerRadius:11))
     }
     private var queue: some View {
-        let start = min(max(0,selected-2),max(0,r.db.queue.count-5))
+        let visible = max(1,Int(screenHeight/44))
+        let start = min(max(0,selected-visible/2),max(0,r.db.queue.count-visible))
         return VStack(spacing:0) {
-            ForEach(start..<min(start+5,r.db.queue.count),id:\.self) { i in
+            ForEach(start..<min(start+visible,r.db.queue.count),id:\.self) { i in
                 let t = r.tracks([r.db.queue[i]]).first
                 Button { selected = i; choose() } label: {
                     HStack {
@@ -77,7 +90,7 @@ struct ClassicConsole<Artwork: View>: View {
                         .foregroundStyle(selected == i ? .white : .black)
                 }.buttonStyle(.plain)
             }
-        }.frame(height:compact ? 153 : 183)
+        }.frame(height:screenHeight)
     }
 
     private var wheel: some View {

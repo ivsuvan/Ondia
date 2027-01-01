@@ -1,0 +1,69 @@
+
+/* El halo conserva la distribución de los colores de la fotografía. La
+   máscara baja la intensidad tras el título hasta desaparecer en los mandos. */
+.albumLight{
+ position:absolute;inset:0;display:block;width:100%;height:100%;
+ z-index:-1;pointer-events:none;user-select:none;opacity:.66;
+ mask-image:linear-gradient(to bottom,#0006 0%,black 32%,#0004 61%,transparent 86%)
+}
+:root[data-theme=light] .albumLight{opacity:.43}
+:root[data-skin=pulso] .albumLight{opacity:.26}
+@media (prefers-reduced-motion:no-preference){
+ .albumLight.revealLight{animation:light-in .55s ease-out}
+ @keyframes light-in{from{opacity:0}}
+}
+@media (prefers-contrast:more),(forced-colors:active),(prefers-reduced-transparency:reduce){
+ .albumLight{display:none}
+}
+:root[data-skin=classic] #stage>.hero>.wash{display:none}
+@container studio (min-width:710px){
+ #stage>.hero>.albumLight{mask-image:radial-gradient(ellipse 72% 96% at 26% 43%,black 0%,#0004 57%,transparent 93%)}
+}
+
+/* Con la columna de cola visible se conserva la ficha del disco. Cuando
+   está recogida, su lugar se aprovecha para anticipar la canción siguiente. */
+#stage .nextCut{display:none}
+#shell.wide #stage .sleeveCaption:not(:only-child){display:none}
+#shell.wide #stage .nextCut{display:flex;align-items:center;gap:12px;width:100%;min-width:0;padding:4px 0}
+#stage .nextCut .nextCopy{display:grid;min-width:0;gap:2px;flex:1;font-size:14px;color:var(--muted)}
+#stage .nextCopy b{font-weight:620;color:var(--text)}
+#stage .nextCopy small{font-size:12px}
+#stage .nextCut .nextArt{flex:none;width:38px;height:38px;border-radius:6px;box-shadow:none}
+#stage .airMeta:hover .nextCopy b{text-decoration:underline;text-underline-offset:3px}
+#stage .hero .airMeta:focus-visible{outline-offset:0}
+
+/* Mando principal de diámetro constante y teclas de salto sin biseles.
+   Las botoneras físicas conservan sus relieves y proporciones. */
+:root:is([data-skin=classic],[data-skin=surco],[data-skin=prisma],[data-skin=brisa],[data-skin=linde]) #shell #transport .dialKeys{
+ --diameter:clamp(44px,4.2cqw,56px);
+ grid-template-columns:1fr 1.16fr var(--diameter) 1.16fr 1fr;
+ gap:clamp(2px,.4cqw,7px)
+}
+:root:is([data-skin=classic],[data-skin=surco],[data-skin=prisma],[data-skin=brisa],[data-skin=linde]) #shell #transport .dialKeys .ib{
+ height:var(--diameter);background:none;box-shadow:none;border:0;border-radius:50%
+}
+:root:is([data-skin=classic],[data-skin=surco],[data-skin=prisma],[data-skin=brisa],[data-skin=linde]) #shell #transport .dialKeys .play{
+ background:var(--key-signal);color:var(--key-ink)
+}
+#shell #transport .dialKeys .ib:not(.mode) svg{width:clamp(19px,1.8cqw,24px);height:auto;aspect-ratio:1}
+:root[data-skin=surco] #shell #transport .dialKeys .play{
+ background:linear-gradient(#ffdaa0,#c69c61);color:#28180e;
+ box-shadow:inset 0 1px 1px #fff8,inset 0 -2px 1px #44261055,0 0 0 3px var(--bg),0 0 0 4px var(--line)
+}
+:root[data-skin=prisma] #shell #transport .dialKeys .play{background:var(--text);color:var(--bg)}
+:root[data-skin=linde] #shell #transport .dialKeys .play{border-radius:50% 6%;background:var(--leaf);color:var(--bg)}
+:root[data-skin=brisa] #shell #transport .dialKeys .play{
+ background:var(--poppy);color:var(--bg);box-shadow:0 0 0 2px var(--bg),0 0 0 3px var(--poppy)
+}
+:root[data-skin=pulso] #shell #transport .dialKeys .ib{border:0;border-radius:0;box-shadow:none}
+:root[data-skin=pulso] #shell #transport .dialKeys .play{background:#d2ff36;color:#15170f}
+:root[data-skin=cinta] #shell #transport .dialKeys .ib{box-shadow:inset 0 1px #fff5,inset 0 -5px #0004,0 2px 2px #0004;padding-bottom:4px}
+:root[data-skin=cyber] #shell #transport .dialKeys .ib.mode{background:none;box-shadow:none;border:0}
+:root[data-skin=cyber] #shell #transport .dialKeys .ib.play{clip-path:polygon(0 10px,10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%)}
+:root[data-skin=pixel] #shell #transport .dialKeys .ib.play{background:#da235f;color:#fff9da;border-radius:30px}
+:root[data-skin=ipod] #shell #transport .dialKeys .ib.play{background:linear-gradient(#418bef,#1255a9);color:white}
+:root[data-skin] #shell #transport .dialKeys .ib:not(.play):enabled:hover{background:var(--key-face);color:var(--accent)}
+:root[data-skin] #shell #transport .dialKeys .ib:focus-visible{outline:2px solid currentColor;outline-offset:-3px}
+@media (prefers-reduced-motion:reduce){
+ :root[data-skin] #shell #transport .dialKeys button.ib:is(:hover,:active){transform:none;transition:none}
+}

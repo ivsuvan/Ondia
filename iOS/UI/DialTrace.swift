@@ -14,8 +14,16 @@ struct DialTrace: View {
 
     var body: some View {
         let style = edition
-        let ink = style == .rack ? Color(ink:0x9efd62) : skin.ink
-        let accent = style == .rack ? ink : skin.accent
+        let ink: Color = style == .rack ? Color(ink:0x9efd62) : style == .tape ? Color(ink:0xeaffda) : skin.ink
+        let accent: Color
+        switch style {
+        case .rack: accent = ink
+        case .tape: accent = Color(ink:0xff9d60)
+        case .prism: accent = Color(ink:skin.dark ? 0xffaec4 : 0x8e2365)
+        case .postcard: accent = Color(ink:skin.dark ? 0xffbb88 : 0xaf3b1a)
+        case .platter: accent = Color(ink:skin.dark ? 0xe9bc81 : 0x8c4c18)
+        default: accent = skin.accent
+        }
         let opacity: Double = contrast == .increased ? 0.62 : skin.dark ? 0.40 : 0.32
         return Canvas { c,s in
             guard s.width > 8, s.height > 8 else { return }
@@ -32,9 +40,21 @@ struct DialTrace: View {
             }
             let bins = DialScale.columns(levels,limit:max(1,Int(w/density)))
             let hasAudio = !bins.isEmpty
+            let plain = style.fullDial && style != .platter
+            if plain && !hasAudio {
+                let rail = CGRect(x:0,y:h/2-2,width:w,height:4)
+                c.fill(Path(roundedRect:rail,cornerRadius:2),with:.color(ink.opacity(opacity)))
+                if scale.duration > 0 {
+                    let r: CGFloat = active ? 8 : 6
+                    c.fill(Path(roundedRect:CGRect(x:0,y:rail.minY,width:x,height:4),cornerRadius:2),with:.color(accent))
+                    let point = min(max(r,x),w-r)
+                    c.fill(Path(ellipseIn:CGRect(x:point-r,y:h/2-r,width:r*2,height:r*2)),with:.color(accent))
+                }
+                return
+            }
             var tickPath = Path()
             let baseline = hasAudio ? h-1 : h*0.68
-            for tick in scale.ticks(width:w) {
+            for tick in plain ? [] : scale.ticks(width:w) {
                 let length: CGFloat = hasAudio ? (tick.major ? 7 : 3) : h*(tick.major ? 0.49 : 0.22)
                 let width: CGFloat = tick.major ? 1.5 : 1
                 tickPath.addRect(CGRect(x:tick.position-width/2,y:baseline-length,width:width,height:length))
@@ -42,11 +62,10 @@ struct DialTrace: View {
             c.fill(tickPath,with:.color(ink.opacity(opacity)))
 
             if hasAudio {
-                let amp = max(3,h-14)
+                let amp = max(3,h - (plain ? 8 : 14))
                 let frame = CGRect(x:0,y:4,width:w,height:amp)
                 let paths = trace(bins,frame,style)
-                let filled = style == .cover || style == .platter || style == .tape ? ink : accent
-                if style == .cover { c.fill(paths.grid,with:.color(ink.opacity(0.10))) }
+                let filled = style == .tape ? ink : accent
                 var head = c, tail = c
                 head.clip(to:Path(CGRect(x:0,y:0,width:x,height:h)))
                 tail.clip(to:Path(CGRect(x:x,y:0,width:w-x,height:h)))
@@ -65,7 +84,11 @@ struct DialTrace: View {
             let needle = style == .rack ? Color(ink:0xffbf57) : accent
             let thickness: CGFloat = active ? 3.5 : 2
             let bar = CGRect(x:x-thickness/2,y:2,width:thickness,height:h-2)
-            c.fill(Path(bar.insetBy(dx:-1,dy:0)),with:.color(style == .rack ? .black : skin.paper))
+            if plain {
+                c.fill(Path(roundedRect:bar,cornerRadius:1),with:.color(needle))
+                return
+            }
+            c.fill(Path(bar.insetBy(dx:-1,dy:0)),with:.color(style == .rack || style == .tape ? .black : skin.paper))
             c.fill(Path(bar),with:.color(needle))
             var tip = Path()
             if style == .chapter || style == .prism {
@@ -82,7 +105,6 @@ struct DialTrace: View {
 
     private struct Stencil {
         var wave = Path()
-        var grid = Path()
         var tips = Path()
     }
 
@@ -113,29 +135,15 @@ struct DialTrace: View {
             let amplitude = max(2,v*h*factor)
             let width = min(7,max(1,step-1.4))
             switch style {
-            case .cover:
-                let rows = max(1,min(5,Int(h/9)))
-                let dy = h/CGFloat(2*rows+1)
-                let dots = Int((CGFloat(rows)*v*factor).rounded())
-                let r = min(1.95,min(dy,step)*0.39)
-                for j in -rows...rows {
-                    let y = mid+CGFloat(j)*dy
-                    let size = abs(j) <= dots ? r : r*0.56
-                    let rect = CGRect(x:x-size,y:y-size,width:size*2,height:size*2)
-                    if abs(j) <= dots { p.wave.addEllipse(in:rect) }
-                    else { p.grid.addEllipse(in:rect) }
-                }
+            case .cover,.prism:
+                let rect = CGRect(x:x-width/2,y:mid-amplitude/2,width:width,height:amplitude)
+                p.wave.addRoundedRect(in:rect,cornerSize:CGSize(width:width/2,height:width/2))
             case .platter:
                 let rect = CGRect(x:x-0.8,y:mid-amplitude/2,width:1.6,height:amplitude)
                 p.wave.addRoundedRect(in:rect,cornerSize:CGSize(width:0.8,height:0.8))
             case .poster:
                 let bar = CGRect(x:x-width/2,y:box.maxY-amplitude,width:width,height:amplitude)
                 p.wave.addRoundedRect(in:bar,cornerSize:CGSize(width:2,height:2))
-            case .prism:
-                let y = mid-amplitude/2
-                p.wave.addLines([CGPoint(x:x,y:y),CGPoint(x:x+width,y:y),
-                                 CGPoint(x:x,y:y+amplitude),CGPoint(x:x-width,y:y+amplitude)])
-                p.wave.closeSubpath()
             case .tape:
                 let y = box.maxY-amplitude
                 p.wave.addRect(CGRect(x:x-width/2,y:y,width:width,height:amplitude))

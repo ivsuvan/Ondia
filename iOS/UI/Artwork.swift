@@ -229,7 +229,7 @@ struct Art: View {
         GeometryReader { g in
             let d = min(g.size.width,g.size.height)
             let active = interactive && r.current?.id == song.id
-            let request = PrintRequest(track:song.id,url:url,supplied:nil,small:d < 108,skin:skin.name)
+            let request = PrintRequest(track:song.id,url:url,supplied:nil,small:d < 108 || skin.name == "Cinta",skin:skin.name)
             let photo = PrintedImage(request:request)
             let index = active ? r.db.index : (r.db.queue.firstIndex(of:song.id) ?? 0)
             let bpm = r.db.measures[song.id]?.bpm ?? 0
@@ -290,29 +290,56 @@ private struct PosterEdition: View {
         }.frame(width:d,height:d).dynamicTypeSize(...DynamicTypeSize.large).accessibilityHidden(true)
     }
 
+    // La columna de tempo queda fuera de la fotografía. Si no se conoce
+    // el BPM, el mismo espacio muestra el índice real dentro de la cola.
     private var pulse: some View {
-        let pace = bpm.isFinite && bpm > 0 && bpm < 1000
+        let pace = bpm.isFinite && bpm >= 1 && bpm < 1000
         let text = pace ? String(Int(bpm.rounded())) : index
-        let paper = skin.dark ? skin.accent : skin.paper
-        let ink = skin.dark ? skin.paper : skin.accent
-        return ZStack(alignment:.bottomLeading) {
-            paper
-            cover.frame(width:d*0.82,height:d*0.82).clipped()
-                .clipShape(PosterEdge()).position(x:d*0.59,y:d*0.41)
-            VStack(alignment:.leading,spacing:0) {
-                Text(text).font(skin.heading(d*0.40)).lineLimit(1).minimumScaleFactor(0.42)
-                    .frame(width:d*0.68,height:d*0.33,alignment:.leading)
-                Text(pace ? "BPM" : "PISTA").font(.system(size:d*0.054,weight:.black,design:.monospaced))
-                    .tracking(d*0.004)
-            }.foregroundStyle(ink).padding(.leading,d*0.035).padding(.bottom,d*0.058)
-                .background(paper,in:PosterEdge())
-            HStack(spacing:d*0.009) {
-                ForEach(0..<36,id:\.self) { i in
-                    Rectangle().fill(ink.opacity(Double(i)/36 < progress ? 1 : 0.30))
-                        .frame(height:i.isMultiple(of:6) ? d*0.066 : d*0.042)
+        let paper = Color(ink:0xff8358)
+        let ink = Color(ink:0x10130e)
+        return VStack(spacing:d*0.024) {
+            HStack(spacing:d*0.025) {
+                Text("ONDIA / FM")
+                Rectangle().frame(minWidth:d*0.08).frame(height:max(1,d*0.005))
+                if !song.genre.isEmpty {
+                    Text(song.genre.localizedUppercase).lineLimit(1)
                 }
-            }.frame(width:d*0.43,height:d*0.07).position(x:d*0.748,y:d*0.915)
-        }.clipped()
+            }.font(.custom(skin.displayFace,fixedSize:d*0.047))
+                .frame(height:d*0.066)
+            HStack(spacing:d*0.033) {
+                cover.frame(width:d*0.645,height:d*0.705).clipped()
+                VStack(alignment:.trailing,spacing:0) {
+                    Text(text).font(.custom(skin.displayFace,fixedSize:d*0.23))
+                        .monospacedDigit().lineLimit(1).minimumScaleFactor(0.35)
+                        .frame(maxWidth:.infinity,alignment:.trailing)
+                    Text(pace ? "BPM" : "PISTA")
+                        .font(.custom(skin.displayFace,fixedSize:d*0.045)).tracking(d*0.003)
+                    Spacer(minLength:d*0.02)
+                    Canvas { ctx, size in
+                        let step = size.width/3
+                        for i in -4...4 {
+                            let x = CGFloat(i)*step
+                            var line = Path()
+                            line.move(to:CGPoint(x:x,y:0))
+                            line.addLine(to:CGPoint(x:x+size.width,y:size.height))
+                            ctx.stroke(line,with:.color(ink),lineWidth:step*0.55)
+                        }
+                    }.frame(height:d*0.33).clipped()
+                }
+            }.frame(height:d*0.705)
+            Canvas { ctx,size in
+                let beat = size.width/24
+                for i in 0..<24 {
+                    let h = size.height * (i.isMultiple(of:4) ? 0.63 : 0.42)
+                    let tick = CGRect(x:CGFloat(i)*beat,y:0,width:max(1,beat*0.13),height:h)
+                    ctx.fill(Path(tick),with:.color(ink))
+                }
+                let bar = CGRect(x:0,y:size.height*0.74,width:CGFloat(progress)*size.width,height:size.height*0.26)
+                ctx.fill(Path(bar),with:.color(ink))
+            }.frame(height:d*0.105)
+        }
+        .padding(.horizontal,d*0.036)
+        .frame(width:d,height:d).foregroundStyle(ink).background(paper).clipped()
     }
 
     private var prism: some View {
@@ -372,20 +399,32 @@ struct PlayerBackdrop: View {
     let song: Track
     let url: URL?
 
+    @State private var light: (key:PrintRequest, image:UIImage)?
+
     var body: some View {
+        let key = PrintRequest(track:song.id,url:url,supplied:nil,small:true,skin:skin.name)
         StationPaper().overlay {
-            if !solid && contrast != .increased && ["Ondia","Prisma","Pulso","Brisa"].contains(skin.name) {
+            if url != nil && !solid && contrast != .increased && ["Ondia","Prisma","Pulso","Brisa"].contains(skin.name) {
                 GeometryReader { area in
                     let size = area.size
-                    let key = PrintRequest(track:song.id,url:url,supplied:nil,small:true,skin:skin.name)
-                    PrintedImage(request:key)
-                        .frame(width:96,height:96).clipped()
-                        .saturation(1.38).blur(radius:12,opaque:true)
-                        .scaleEffect(max(size.height,size.width)/80)
-                        .position(x:size.width*0.5,y:size.height*0.34)
-                        .id(key).transition(.opacity)
-                        .animation(reduce ? nil : .easeInOut(duration:0.6),value:key)
+                    if let light, light.key == key {
+                        Image(uiImage:light.image).resizable()
+                            .frame(width:96,height:96)
+                            .saturation(1.38).blur(radius:12,opaque:true)
+                            .drawingGroup(opaque:true)
+                            .scaleEffect(max(size.height,size.width)/80)
+                            .position(x:size.width*0.5,y:size.height*0.36)
+                            .id(light.key).transition(.opacity)
+                    }
                 }
+                // El relevo empieza cuando existe una miniatura para el tema.
+                // Si se pulsa «Siguiente» dos veces se descarta la primera petición.
+                .task(id:key) {
+                    let picture = await PrintShop.shared.image(key,supplied:nil)
+                    guard !Task.isCancelled else { return }
+                    light = picture.map { (key:key,image:$0) }
+                }
+                .animation(reduce ? nil : .easeInOut(duration:0.6),value:light?.key)
                 .clipped()
                 .mask {
                     LinearGradient(stops:[

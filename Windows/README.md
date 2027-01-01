@@ -1,12 +1,22 @@
-# Ondia para Windows · 2.4.4
+# Ondia para Windows · 2.4.5
 
 Versión de escritorio para Windows x64, con ventanas WPF y el motor de audio de Ondia compilado como DLL de Rust. El ejecutable autocontenido incorpora .NET 8. Para abrirlo, extrae el ZIP y ejecuta Ondia.exe. La aplicación no lleva firma Authenticode.
 
+## El reproductor y sus once diseños
+
+En **Original** asoman detrás de la portada central las carátulas inclinadas del tema anterior y del siguiente. Púlsalas para ir a esa posición de la cola, también con el orden aleatorio activo. En **Original** y **Prisma**, la fila **Después** abre la cola. Desaparece al terminar la lista o si estás repitiendo el mismo tema.
+
+La luz que rodea la portada se calcula a partir de sus lados izquierdo y derecho. Sus colores son más visibles en **Original** y **Prisma**. Ondia reduce la intensidad en las ediciones claras y prescinde del efecto en alto contraste, en las emisoras y cuando falta la imagen.
+
+En **Personalizar** encontrarás tres ediciones nuevas. **Prisma** amplía la imagen hasta los bordes de la zona de portada. **Pulso** presenta el disco como un cartel con el número de pista. **Cinta** sitúa la portada en la etiqueta de un casete.
+
+Al escuchar música de Subsonic, Ondia puede guardar también las carátulas de las canciones vecinas en Original y de la próxima en Prisma. Si falta alguna, el reproductor omite esa imagen.
+
 ## El dial del reproductor
 
-Pulsa el reloj para alternar entre el tiempo transcurrido y el que queda. Arrastra la aguja para ver una posición y suelta para ir al instante elegido. Pulsa Esc para cancelar. También puedes usar las flechas del teclado. El dial se adapta a los ocho diseños, desde la matriz de puntos de Original hasta los segmentos de Winamp. La rueda de iPod Classic sigue disponible.
+Pulsa el reloj para alternar entre el tiempo transcurrido y el que queda. Arrastra la aguja para ver una posición y suelta para ir al instante elegido. Pulsa Esc para cancelar. También puedes usar las flechas del teclado. El dial ocupa todo el ancho del reproductor y se adapta a cada edición, desde la onda redondeada de Original hasta los segmentos de Winamp. La rueda de iPod Classic sigue disponible.
 
-La onda se calcula en segundo plano a partir de la energía del archivo local completo. Si el códec no permite analizarlo, si falta el análisis o si se reproduce desde Subsonic, el dial muestra la escala temporal sin inventar niveles. En Original, las portadas laterales llevan a las pistas contiguas de la cola, incluso en orden aleatorio. Solo aparecen si la carátula correspondiente ya está en el equipo.
+La onda se calcula en segundo plano a partir de la energía del archivo local completo. Si el códec no permite analizarlo, si falta el análisis o si se reproduce desde Subsonic, el dial muestra la escala temporal sin inventar niveles.
 
 En **Radio**, el número grande es la posición de la emisora en tu dial, ordenado por nombre. Los números corresponden a tus favoritas y recientes. La última escucha no modifica el orden del dial. Si hay varias, toca una marca o arrastra y suelta para cambiar. Las teclas anterior y siguiente recorren esa misma selección. Si mezclas canciones y emisoras en la cola, esas teclas siguen el orden de la cola y el dial solo cambia la emisora que estás escuchando. El botón de sonido abre la configuración de audio de Windows.
 
@@ -28,7 +38,7 @@ Puedes alternar **Ocultar traducción** y **Mostrar traducción** sin nuevas pet
 - En **Listas**, importa M3U de archivos ya indexados o pide una selección al modelo de guion. Desde el menú de cada tema puedes añadirlo a una lista, moverlo en la cola y editar sus etiquetas.
 - En **Letra**, lee el texto incrustado, abre archivos LRC o TXT o deja un LRC con el nombre de la canción en la misma carpeta. Pulsa una línea con tiempo para ir a ese punto.
 - En **Estadísticas**, consulta el historial y abre Wrapped para recorrer tarjetas. Se reproducirá música de tu biblioteca durante la historia. Las imágenes se exportan como PNG sin audio.
-- En **Personalizar**, elige entre ocho diseños. En Surco, el vinilo sale por el margen izquierdo del reproductor y lleva la carátula en la etiqueta circular. La aguja sigue la canción y muestra la posición mientras buscas en la pista. En iPod Classic, gira la rueda del ratón sobre el control circular para buscar en la canción.
+- En **Personalizar**, elige entre once diseños. En Surco, el vinilo sale por el margen izquierdo del reproductor y lleva la carátula en la etiqueta circular. La aguja sigue la canción y muestra la posición mientras buscas en la pista. En iPod Classic, gira la rueda del ratón sobre el control circular para buscar en la canción.
 - Abre **Mi DJ** desde la barra lateral. Debajo del reproductor quedan los accesos a **Letra** y **Mezcla**.
 
 ## Cuentas, guion y voz
@@ -75,7 +85,7 @@ Al actualizar se conservan las claves anteriores, la URL del proveedor compatibl
 
 La interfaz y la reproducción utilizan componentes de Windows. Los formatos dependen de los códecs multimedia instalados. Las ediciones N requieren los componentes multimedia de Windows. Las URL de emisoras deben ser flujos de audio compatibles. Esta edición carece de Google Cast, DJ universal, descargas por horas y restauración de copias de otras plataformas. La base de datos del móvil no se comparte automáticamente.
 
-La compilación de distribución se hizo en Linux para Windows x64. La 2.4.4 conserva el motor nativo de la 2.4.3. Se verificaron sus fuentes y el binario incorporado en el ejecutable. Las pruebas de Surco cubren la geometría del plato y el recorrido de la aguja en cinco tamaños. Las pruebas de cuentas y generación usan respuestas simuladas. El inicio de sesión real, la reproducción, la interfaz y las voces aún necesitan validación en Windows.
+La compilación de distribución se hizo en Linux para Windows x64. La 2.4.5 conserva el motor nativo de la 2.4.4. Se verificaron sus fuentes y el binario incorporado en el ejecutable. Las pruebas comprueban la iluminación con muestras de color, grises y transparencias, así como el margen de las carátulas inclinadas. Las pruebas de Surco cubren la geometría del plato y el recorrido de la aguja en cinco tamaños. Las pruebas de cuentas y generación usan respuestas simuladas. El inicio de sesión real, la reproducción, la interfaz y las voces aún necesitan validación en Windows.
 
 ## Compilación
 

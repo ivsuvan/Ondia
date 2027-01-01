@@ -97,23 +97,15 @@
  }
  function stencil(colors,ctx,w,h,bins,k,active) {
    const step=w/bins.length, mid=h/2+4, width=Math.max(1,Math.min(7,step-1.4));
-   const wave=new Path2D(),grid=new Path2D(),tips=new Path2D();
+   const wave=new Path2D(),tips=new Path2D();
    let prevX=0,prevY=mid;
    if(k==='brisa')wave.moveTo(0,h+4);
    for(let i=0;i<bins.length;i++){
      const x=(i+.5)*step, v=bins[i]*(active?1:.9), a=Math.max(2,h*v);
      switch(k){
-       case 'classic': {
-         const rows=Math.max(1,Math.min(5,Math.floor(h/8))),dy=h/(2*rows+1), n=Math.round(rows*v);
-         for(let j=-rows;j<=rows;j++){
-           const on=Math.abs(j)<=n, r=Math.min(2,Math.min(step,dy)*.39)*(on?1:.53);
-           const path=on?wave:grid;
-           path.moveTo(x+r,mid+j*dy);path.arc(x,mid+j*dy,r,0,Math.PI*2);
-         }break;
-       }
+       case 'classic':case 'prisma':wave.roundRect(x-width/2,mid-a/2,width,a,width/2);break;
        case 'surco':wave.roundRect(x-.8,mid-a/2,1.6,a,.8);break;
        case 'pulso':wave.roundRect(x-width/2,4+h-a,width,a,2);break;
-       case 'prisma':wave.moveTo(x,mid-a/2);wave.lineTo(x+width,mid-a/2);wave.lineTo(x,mid+a/2);wave.lineTo(x-width,mid+a/2);wave.closePath();break;
        case 'cinta':wave.rect(x-width/2,4+h-a,width,a);tips.rect(x-width/2,4+h-a,width,2);break;
        case 'cyber':wave.rect(x-width/2,mid-a*.7,width,a*.7);tips.rect(x-width/2,mid+1,width,a*.29);break;
        case 'brisa': {
@@ -130,8 +122,7 @@
      }
    }
    if(k==='brisa'){wave.lineTo(prevX,prevY);wave.lineTo(w,h+4);wave.closePath()}
-   ctx.fillStyle=colors.ink;ctx.globalAlpha=.13;ctx.fill(grid);
-   ctx.fillStyle=['classic','surco','cinta'].includes(k)?colors.ink:colors.play;
+   ctx.fillStyle=k==='cinta'?colors.ink:colors.play;
    ctx.globalAlpha=1;ctx.fill(wave);
    ctx.fillStyle=colors.tip;ctx.fill(tips);
  }
@@ -151,6 +142,28 @@
    const tip=skin==='winamp'?'#ffbf57':play;
    const density={classic:5.3,pixel:5.3,surco:3,linde:3,pulso:5,prisma:5,brisa:2.4}[skin]||4;
    const bins=columns(entry?.bins,Math.floor(w/density));
+   if(['classic','prisma','brisa','linde'].includes(skin)){
+     // La misma escala sirve para escuchar y buscar. Una pista sin datos
+     // de energía tiene una línea de progreso hasta que lleguen las muestras.
+     if(bins.length){
+       const color=ctx.createLinearGradient(0,0,w,0),point=x/w;
+       color.addColorStop(0,play);color.addColorStop(point,play);
+       color.addColorStop(point,ink);color.addColorStop(1,ink);
+       stencil({ink,play:color,tip},ctx,w,h-8,bins,skin,drag);
+       ctx.globalCompositeOperation='destination-out';ctx.fillStyle='#000';
+       ctx.globalAlpha=.62;ctx.fillRect(x,0,w-x,h);
+       ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
+       if(total){ctx.fillStyle=play;ctx.fillRect(x-1,1,2,h-2)}
+     }else{
+       ctx.fillStyle=ink;ctx.globalAlpha=.22;ctx.fillRect(0,h/2-2,w,4);
+       ctx.globalAlpha=1;
+       if(total){
+         ctx.fillStyle=play;ctx.fillRect(0,h/2-2,x,4);
+         ctx.beginPath();ctx.arc(Math.max(5,Math.min(w-5,x)),h/2,5,0,Math.PI*2);ctx.fill();
+       }
+     }
+     return;
+   }
    ctx.fillStyle=ink;ctx.globalAlpha=.48;
    for(const [at,major] of ticks(total,w)){
      const length=bins.length?(major?7:3):h*(major?.5:.23);

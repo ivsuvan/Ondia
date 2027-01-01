@@ -43,7 +43,7 @@ html[data-theme=light][data-accent=coral]{--accent-rgb:187,56,23}
 /* Portada y transporte */
 .radio{justify-content:space-evenly;max-width:530px;padding-bottom:5px}
 .radio>*{min-width:0}
-.radio::before{height:72%;opacity:calc(var(--album-glow) * .68);background:radial-gradient(ellipse at 50% 40%,var(--glow),transparent 74%)}
+.radio::before{height:72%;opacity:calc(var(--album-glow) * .68);background:radial-gradient(ellipse at 50% 40%,var(--glow,#42362f),transparent 74%)}
 .radio header{height:58px}
 .radio .brand{font-size:29px;letter-spacing:-1.85px}
 .radio .brand svg{width:27px}

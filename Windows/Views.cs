@@ -137,6 +137,9 @@ public partial class MainWindow {
     static readonly Dictionary<string,Skin> skins=new(){
         ["Original"]=new("#151519","#111116","#202126","#FF996D","#FAF8F3","#B2B3BE","Segoe UI"),
         ["Surco"]=new("#211C18","#15110F","#322A24","#EDBB77","#F4EBD5","#C8BFAE","Georgia"),
+        ["Pulso"]=new("#10120D","#15180F","#26291F","#FF8157","#F5F7EB","#C0C4B3","Segoe UI"),
+        ["Prisma"]=new("#13111B","#100F18","#292439","#FFC2D0","#FFFFFF","#D0CADD","Segoe UI"),
+        ["Cinta"]=new("#1B1F20","#151A1B","#292E30","#FF8856","#EAF5DF","#B7CCB7","Consolas"),
         ["Cyberpunk"]=new("#101412","#080A0A","#1A2220","#C4FF47","#F1F6EC","#BCC7B4","Consolas"),
         ["Brisa"]=new("#F0F6F5","#DBEDEB","#FFFFFF","#146575","#183943","#3D6169","Segoe UI",true),
         ["8 bits"]=new("#222843","#11152C","#303859","#FFD25A","#FAFCFF","#C6CBEB","Consolas"),
@@ -145,16 +148,16 @@ public partial class MainWindow {
         ["Winamp"]=new("#242439","#171728","#34344F","#78F86D","#E1E4F0","#B7BECF","Tahoma")
     };
     void ApplySkin(string name){
-        if(!skins.TryGetValue(name,out var skin))skin=skins["Original"];
+        if(!skins.TryGetValue(name,out var skin)){name="Original";skin=skins[name];}
         db.Skin=name;FontFamily=new FontFamily(skin.Font);
         void Set(string key,string color)=>Application.Current.Resources[key]=new SolidColorBrush((Color)ColorConverter.ConvertFromString(color));
         Set("Ground",skin.Base);Set("Chrome",skin.Rail);Set("Surface",skin.Tile);Set("Accent",skin.Highlight);
         Set("Ink",skin.Foreground);Set("Muted",skin.Secondary);Set("OnAccent",skin.light?"#FFFFFF":"#0E1117");
         Set("Hover",skin.light?"#CAD9E7":"#3B4049");Set("Line",skin.light?"#ABBCCB":"#464853");
         Heading.FontFamily=FontFamily;
-        ArtFrame.CornerRadius=new CornerRadius(name is "Cyberpunk" or "Winamp" or "8 bits"?0:12);
+        ArtFrame.CornerRadius=new CornerRadius(name is "Cyberpunk" or "Winamp" or "8 bits" or "Pulso"?0:12);
         if(current==null)Decorate();else ShowArtwork();
-        StyleDials();
+        StyleDials();WarmSleeves();
     }
     void Themes(){
         foreach(var (name,skin) in skins){

@@ -3,7 +3,7 @@
   "productName": "Ondia",
   "description": "Tu emisora personal",
   "author": "Ondia",
-  "version": "2.5.4",
+  "version": "2.5.5",
   "main": "main.cjs",
   "private": true,
   "scripts": {

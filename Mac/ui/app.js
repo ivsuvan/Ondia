@@ -143,7 +143,7 @@ function radio(){
  if(o().skinId==='ipod')return ClassicWheel.html();
  if(ampRadio())return window.Amp.html();
  const t=p.track;
- return `<div class="hero"><div class="wash">${cover(t)}</div>
+ return `<div class="hero">${o().skinId==='classic'?'':'<div class="wash">'+cover(t)+'</div>'}
  <div class="heroTop"><button class="editionSwitch" type="button" title="Personalizar Ondia" aria-label="Personalizar Ondia" data-act="setting" data-id="look">${Scenes.name(o().skinId)}${I('chevron-down',15)}</button><span class="eyebrow"><span class="dot"></span>${p.voice?'EN EL AIRE':p.current?'SONANDO AHORA':'EN PAUSA'}</span><span class="sessionMood" hidden></span><span class="ell">${esc(p.details(p.index)?.label||style(t))}</span></div>
  <div class="mainart" role="button" aria-label="Ver letra de ${esc(t.title)}" title="${o().skinId==='surco'?'Mantén pulsado para frenar · Gira para hacer scratch · Clic para ver la letra':'Ver letra · Doble clic en los lados para avanzar o retroceder'}" tabindex="0" ${act('artwork')}>${Ediciones24.art(t,o().skinId)??Air.art(t,o().skinId)}</div>
  ${Air.entry(t,o().skinId)}
@@ -228,7 +228,9 @@ function redraw(ev){
  if((ev==='queue'||ev==='track')&&queueDrag)resetDrop();
  if(ev==='track'){Collection24.advance();drag=false;}
  if(ev==='options')Collection24.volume();
- if(ev==='options'&&page==='radio'&&window.Amp&&ampRadio()!==(document.documentElement.dataset.skin==='winamp')){
+ // El plato, la rueda y las portadas laterales tienen estructuras distintas.
+ // Cambiar solo el tema en el árbol anterior deja fundas en el lugar del disco.
+ if(ev==='options'&&page==='radio'&&Scenes.id(o().skinId)!==document.documentElement.dataset.skin){
    draw();return
  }
  if(ampRadio())window.Amp.sync();

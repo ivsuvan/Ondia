@@ -1090,7 +1090,7 @@ function preferences(){
  ])}
  <div id="prefNone" class="empty" hidden>Prueba con «voz», «BPM» o «letras».<button data-a="resetFind" class="under">Borrar búsqueda</button></div>
  </div>
- <button data-a="about" class="under ondiaAbout">Ondia 2.4.10 · Acerca de la app</button></div>`;
+ <button data-a="about" class="under ondiaAbout">Ondia 2.4.11 · Acerca de la app</button></div>`;
 }
 const prefHints={
  universal:'otras apps reproductor externo música sesión multimedia acceso notificaciones spotify apple music youtube yt music',
@@ -2132,8 +2132,8 @@ function radio(){
  if(state.station)return Listening24.receiver();
  if(settings.skinId==='ipod')return ClassicWheel.html();
  if(settings.skinId==='winamp')return Amp.html();
- const strip=playerDJ(),t=playingItem(),tint=({d1:'#7a4324',d2:'#443878',d3:'#245957'})[t.id]||'#42362f';
- return `<div class="radio${strip?'':' djIdle'}${window.Ediciones24?.has(settings.skinId)?' ed24':''}" style="--glow:${tint}">
+ const strip=playerDJ(),t=playingItem();
+ return `<div class="radio${strip?'':' djIdle'}${window.Ediciones24?.has(settings.skinId)?' ed24':''}">
  <header class="between"><button class="brand" data-a="look" aria-label="Personalizar Ondia" aria-haspopup="dialog">${I('wave')}ondia<span class="brandCaret">${I('down')}</span></button><span class="sessionMood" hidden></span>
  <div class="flex"><span id="tripWork">${journey.radioStatus()}</span>${audioRoute.trigger()}${button('timer','moon','Temporizador',deadline>Date.now()||state.stopAfter?'active':'') }${button('queue','queue','Cola de reproducción')}</div></header>
  <div class="hero">${window.Ediciones24?.art(t,settings.skinId) ?? Air.art(t,settings.skinId)}</div>
@@ -2380,7 +2380,7 @@ function sources(){
  ${flat('pair','server','Enlazar equipo','primary')}`}
  </section>
  <section class="block"><h3>Cómo empezar</h3>${rowbtn('guide','radio','Preparar la emisora') }${rowbtn('demo','music','Escuchar las tres muestras') }${rowbtn('timer','moon','Temporizador')}</section>
- <div class="empty"><small>Ondia · Versión 2.4.10</small></div></div>`;
+ <div class="empty"><small>Ondia · Versión 2.4.11</small></div></div>`;
 }
 function render(reset=false){
  if(!started||(!track()&&!(state.station&&page==='radio')&&page!=='fm'))return;

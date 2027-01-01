@@ -136,8 +136,9 @@
     <Grid.RowDefinitions>
      <RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/>
     </Grid.RowDefinitions>
+    <Border Name="LightLayer" Grid.RowSpan="3" Margin="-19,-19,-19,-16" IsHitTestVisible="False"/>
     <DockPanel Margin="0,0,0,8">
-     <Button Content="&#xE8FD;" DockPanel.Dock="Right" FontFamily="Segoe MDL2 Assets" Click="QueueClick" ToolTip="Cola" Padding="6"/>
+     <Button Content="&#xE8FD;" AutomationProperties.Name="Cola de reproducción" DockPanel.Dock="Right" FontFamily="Segoe MDL2 Assets" Click="QueueClick" ToolTip="Cola" Padding="6"/>
      <TextBlock Name="Session" Text="EN EL AIRE" FontWeight="Bold" FontSize="12" Foreground="{DynamicResource Accent}" VerticalAlignment="Center"/>
     </DockPanel>
     <Grid Grid.Row="1" Name="Stage" SizeChanged="ResizeArt" Margin="0,0,0,12">
@@ -189,26 +190,26 @@
        <TextBlock Name="PlayingTitle" Text="Ondia" FontSize="24" FontWeight="Bold" VerticalAlignment="Center"/>
       </DockPanel>
       <TextBlock Name="Artist" Margin="0,2,0,10" Foreground="{DynamicResource Muted}" Text="Elige música para empezar"/>
-      <Grid Name="Timeline" Margin="0,0,0,12">
-       <Grid.ColumnDefinitions><ColumnDefinition Width="36*"/><ColumnDefinition Width="64*"/></Grid.ColumnDefinitions>
-       <Button Name="ClockKey" Click="ToggleClock" Padding="0" Margin="0,0,10,0" HorizontalContentAlignment="Stretch" ToolTip="Alternar tiempo transcurrido y restante">
-        <StackPanel>
-         <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Height="49">
-          <TextBlock Name="Elapsed" FontSize="48" Text="0:00" Typography.NumeralAlignment="Tabular"/>
+      <Grid Name="Timeline" Margin="0,0,0,8">
+       <Grid.RowDefinitions>
+        <RowDefinition Height="46"/><RowDefinition Height="36"/>
+       </Grid.RowDefinitions>
+       <local:DialStrip x:Name="Seek" MinHeight="44" Maximum="1" IsEnabled="False" AutomationProperties.Name="Posición de la canción"/>
+       <Button Name="ClockKey" Grid.Row="1" Click="ToggleClock" Padding="1,0" HorizontalContentAlignment="Stretch" ToolTip="Alternar tiempo transcurrido y restante">
+        <Grid>
+         <Grid.ColumnDefinitions><ColumnDefinition Width="68"/><ColumnDefinition/><ColumnDefinition Width="68"/></Grid.ColumnDefinitions>
+         <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
+          <TextBlock Name="Elapsed" FontSize="15" Text="0:00" Typography.NumeralAlignment="Tabular"/>
          </Viewbox>
-         <DockPanel Margin="1,2,0,0">
-          <Ellipse Name="ModeLight" Fill="{DynamicResource Accent}" Width="6" Height="6" Margin="0,0,6,0" VerticalAlignment="Center"/>
-          <TextBlock Name="Mode" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource Muted}" Text="EN PAUSA"/>
-         </DockPanel>
-        </StackPanel>
+         <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+          <Ellipse Name="ModeLight" Fill="{DynamicResource Accent}" Width="6" Height="6" Margin="0,0,6,0"/>
+          <TextBlock Name="Mode" FontFamily="Consolas" FontSize="12" Foreground="{DynamicResource Muted}" Text="EN PAUSA"/>
+         </StackPanel>
+         <Viewbox Grid.Column="2" StretchDirection="DownOnly" HorizontalAlignment="Right">
+          <TextBlock Name="Total" FontFamily="Consolas" FontSize="14" Foreground="{DynamicResource Muted}" Text="–:––"/>
+         </Viewbox>
+        </Grid>
        </Button>
-       <DockPanel Grid.Column="1">
-        <DockPanel DockPanel.Dock="Bottom" Margin="0,1,0,0">
-         <TextBlock Name="Total" DockPanel.Dock="Right" FontFamily="Consolas" FontSize="12" Foreground="{DynamicResource Muted}" Text="–:––"/>
-         <TextBlock FontFamily="Consolas" FontSize="12" Text="0:00" Foreground="{DynamicResource Muted}"/>
-        </DockPanel>
-        <local:DialStrip x:Name="Seek" MinHeight="44" Maximum="1" IsEnabled="False" AutomationProperties.Name="Posición de la canción"/>
-       </DockPanel>
       </Grid>
      </StackPanel>
      <StackPanel Name="Tuning" Visibility="Collapsed" Margin="0,0,0,17">
@@ -249,6 +250,20 @@
       <TextBlock Text="&#xE767;" FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center" Margin="0,0,12,0"/>
       <Slider Name="Volume" Maximum="1" ValueChanged="VolumeChanged" IsMoveToPointEnabled="True" AutomationProperties.Name="Volumen"/>
      </DockPanel>
+     <Button Name="UpNext" Click="QueueClick" HorizontalContentAlignment="Stretch" Padding="0" Margin="0,13,0,0" Visibility="Collapsed">
+      <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,10,0,0">
+       <DockPanel>
+        <TextBlock DockPanel.Dock="Right" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" Margin="10,0,4,0" Text="&#xE76C;"/>
+        <Image Name="NextThumb" DockPanel.Dock="Left" Width="40" Height="40" Margin="0,0,12,0" Stretch="UniformToFill" Visibility="Collapsed">
+         <Image.Clip><RectangleGeometry Rect="0,0,40,40" RadiusX="5" RadiusY="5"/></Image.Clip>
+        </Image>
+        <StackPanel VerticalAlignment="Center">
+         <TextBlock Text="Después" FontSize="12" Foreground="{DynamicResource Muted}"/>
+         <TextBlock Name="NextCaption" FontSize="14" FontWeight="SemiBold" Margin="0,1,0,0"/>
+        </StackPanel>
+       </DockPanel>
+      </Border>
+     </Button>
     </StackPanel>
    </Grid>
   </Border>

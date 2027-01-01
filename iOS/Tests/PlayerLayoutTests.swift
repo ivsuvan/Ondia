@@ -31,7 +31,21 @@ import Foundation
                             precondition(p.total-p.side-24 >= 260)
                         }
                         if skin == .wheel {
-                            precondition(p.side == (p.compact ? 82 : 102))
+                            precondition(p.side <= (p.compact ? 90 : 124))
+                            precondition(p.side <= p.total*0.36)
+                        }
+                        if skin.fullDial {
+                            precondition(p.dial >= 88 || (p.split && p.compact))
+                        }
+                        if !skin.dedicatedControls {
+                            for width: CGFloat in [220,244,268,292,320,349,460,510] {
+                                let keys = skin.transport(width:width,height:p.play)
+                                precondition(keys.width <= width + 0.001)
+                                precondition(keys.key >= 44 && keys.center >= 44 && keys.gap >= 0)
+                                if skin.fullDial && width >= 292 {
+                                    precondition(keys.center == p.play)
+                                }
+                            }
                         }
                         if size.width == 393 && !speaking && !large && skin == .cover {
                             precondition(p.artHeight >= 290 && p.previewQueue && !p.split)
@@ -48,7 +62,7 @@ import Foundation
                                 precondition(p.artHeight + 44 + p.gap <= size.height)
                             } else if !large {
                                 let row: CGFloat = p.previewQueue ? 56 + p.gap/2 : 0
-                                let content = 44 + p.artHeight + 86 + p.dial + p.play + 44 + 4*p.gap + row + 2*p.inset/3
+                                let content = 44 + p.artHeight + 66 + p.dial + p.play + 44 + 4*p.gap + row + 2*p.inset/3
                                 precondition(content <= size.height+1 || p.artHeight <= 129)
                             }
                         }
@@ -63,6 +77,8 @@ import Foundation
         }
         let unknown = PlayerLayout(skin:"Otro",size:devices[0],largeType:false,speaking:false)
         precondition(unknown.edition == .cover)
+        precondition(skins.filter(\.fullDial) == [.cover,.platter,.prism,.postcard,.chapter])
+        precondition(skins.filter(\.dedicatedControls) == [.arcade,.wheel])
         func gesture(_ x: CGFloat,_ y: CGFloat,_ scrolling: Bool = false,
                      _ cover: Bool = true,_ prediction: CGFloat = 0) -> SleeveGesture {
             SleeveGesture.resolve(CGSize(width:x,height:y),predictedX:prediction,width:350,

@@ -42,7 +42,7 @@ struct SongLayers: View {
 
     private var style: Font {
         switch skin.name {
-        case "Ondia": return .custom(skin.displayFace,size:29,relativeTo:.title)
+        case "Ondia": return .custom(skin.displayFace,size:31,relativeTo:.title)
         case "8 bits": return skin.heading(18)
         case "Winamp", "Cinta": return skin.heading(20)
         case "Pulso", "Cyberpunk": return skin.heading(40)
@@ -57,12 +57,15 @@ struct SongLayers: View {
     }
 
     private func words(_ t: Track) -> some View {
-        let crt = skin.name == "Winamp"
-        let centered = ["Linde","Brisa","Surco"].contains(skin.name)
+        let crt = skin.name == "Winamp" || skin.name == "Cinta"
+        let centered = ["Linde","Brisa","Prisma"].contains(skin.name)
+        let includeAlbum = skin.name == "Ondia" && !t.album.isEmpty && t.album != t.artist && r.trip == nil
+        let byline = includeAlbum ? [t.artist,t.album].filter { !$0.isEmpty }.joined(separator:" · ") : t.artist
+        let headline = skin.name == "Pulso" || skin.name == "Cyberpunk" ? t.title.localizedUppercase : t.title
         return VStack(alignment:centered ? .center : .leading,spacing:3) {
-            credit(t.title,centered:centered).font(style)
+            credit(headline,centered:centered).font(style)
                 .foregroundStyle(crt ? Color(ink:0x9efd62) : skin.ink)
-            credit(t.artist,centered:centered).font(crt ? .subheadline.monospaced() : .body.weight(.medium))
+            credit(byline,centered:centered).font(crt ? .subheadline.monospaced() : .body.weight(.medium))
                 .foregroundStyle(crt ? Color(ink:0xb0de9c) : skin.muted)
         }.accessibilityElement(children:.combine)
     }

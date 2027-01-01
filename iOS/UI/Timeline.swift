@@ -15,7 +15,12 @@ struct SeekBar: View {
 
     private var classic: Bool { skin.name == "iPod Classic" }
     private var rack: Bool { skin.name == "Winamp" }
-    private var color: Color { rack ? Color(ink:0x9efd62) : skin.ink }
+    private var tape: Bool { skin.name == "Cinta" }
+    private var color: Color {
+        if rack { return Color(ink:0x9efd62) }
+        if tape { return Color(ink:0xeaffda) }
+        return skin.ink
+    }
     private var scale: DialScale {
         DialScale(second:draft ?? wheelPreview ?? clock.second,duration:clock.duration)
     }
@@ -45,6 +50,11 @@ struct SeekBar: View {
                         readout(value,large:true)
                         spectrum(value).frame(height:height)
                     }
+                } else if height >= 88 && PlayerLayout.Edition(rawValue:skin.name)?.fullDial == true {
+                    VStack(spacing:0) {
+                        spectrum(value,wide:true).frame(height:height-44)
+                        timeBand(value)
+                    }
                 } else {
                     GeometryReader { area in
                         let w = area.size.width
@@ -56,8 +66,8 @@ struct SeekBar: View {
                     }.frame(height:height)
                 }
             }
-            .padding(.horizontal,rack ? 9 : 0)
-            .background(rack ? Color(ink:0x060b0a) : Color.clear)
+            .padding(.horizontal,rack || tape ? 9 : 0)
+            .background(rack || tape ? Color(ink:0x060b0a) : Color.clear)
             .disabled(value.duration <= 0 || r.loading)
         }
     }
@@ -73,7 +83,7 @@ struct SeekBar: View {
                 Text(verbatim:value.duration > 0 ? digits : "–:––")
                     .font(large ? .title.bold() : face)
                     .monospacedDigit().tracking(!large && skin.name == "Ondia" ? -size*0.05 : 0)
-                    .foregroundStyle(draft == nil || rack ? color : skin.accent)
+                    .foregroundStyle(draft == nil || rack || tape ? color : skin.accent)
                     .lineLimit(1).minimumScaleFactor(0.34)
                 if !classic {
                     HStack(spacing:5) {
@@ -82,7 +92,7 @@ struct SeekBar: View {
                         Text(status.uppercased())
                             .font(large ? .caption : .system(size:10,weight:.medium,design:.monospaced))
                             .tracking(0.45).lineLimit(large ? nil : 1).minimumScaleFactor(0.75)
-                    }.foregroundStyle(rack ? color : skin.muted)
+                    }.foregroundStyle(rack || tape ? color : skin.muted)
                 }
             }.frame(maxWidth:.infinity,minHeight:44,alignment:.leading).contentShape(Rectangle())
         }
@@ -92,7 +102,33 @@ struct SeekBar: View {
         .accessibilityHint(countdown ? "Muestra el tiempo transcurrido" : "Muestra el tiempo restante")
     }
 
-    private func spectrum(_ value: DialScale) -> some View {
+    /// Toda la banda responde al cambio de contador, aparte de los 44 puntos
+    /// de búsqueda. El trazo usa la misma coordenada local al girar el móvil.
+    private func timeBand(_ value: DialScale) -> some View {
+        let digits = countdown ? "−" + value.remaining.clock : value.elapsed.clock
+        let total = value.duration > 0 ? value.duration.clock : "–:––"
+        let first = r.current.flatMap { r.db.measures[$0.id]?.firstVocal }
+        return Button { countdown.toggle() } label: {
+            HStack(spacing:6) {
+                Text(verbatim:value.duration > 0 ? digits : "–:––")
+                    .foregroundStyle(skin.ink).frame(maxWidth:.infinity,alignment:.leading)
+                Group {
+                    if draft != nil, let first, first.isFinite, first > value.elapsed, first <= value.duration {
+                        Text("Voz en \((first-value.elapsed).clock)")
+                    } else { Text(status) }
+                }.font(.caption.weight(.medium))
+                Text(verbatim:total).frame(maxWidth:.infinity,alignment:.trailing)
+            }.font(.footnote.monospacedDigit().weight(.medium))
+                .foregroundStyle(skin.muted).lineLimit(1).minimumScaleFactor(0.75)
+                .environment(\.layoutDirection,.leftToRight)
+                .frame(maxWidth:.infinity,minHeight:44).contentShape(Rectangle())
+        }.buttonStyle(.plain)
+            .accessibilityLabel(countdown ? "Tiempo restante" : "Tiempo transcurrido")
+            .accessibilityValue("\(digits) de \(total), \(status)")
+            .accessibilityHint(countdown ? "Muestra el tiempo transcurrido" : "Muestra el tiempo restante")
+    }
+
+    private func spectrum(_ value: DialScale,wide: Bool = false) -> some View {
         let id = r.current?.id
         let analysis = id.flatMap { r.db.measures[$0] }
         let label = value.duration > 0 ? value.duration.clock : "–:––"
@@ -100,28 +136,30 @@ struct SeekBar: View {
             let width = area.size.width
             VStack(spacing:classic ? 0 : 2) {
                 DialTrace(scale:value,levels:analysis?.envelope,active:draft != nil || wheelPreview != nil)
-                HStack(spacing:4) {
-                    if draft != nil, let first = analysis?.firstVocal, first.isFinite,
-                       first > value.elapsed, first <= value.duration {
-                        Text("Voz en \((first-value.elapsed).clock)").foregroundStyle(rack ? color : skin.accent)
-                    } else if !classic {
-                        Text(verbatim:"0:00")
-                    }
-                    Spacer(minLength:0)
-                    if draft == nil, !classic, skin.name != "Ondia", width >= 148 {
-                        ViewThatFits(in:.horizontal) {
-                            if let bpm = analysis?.bpm, bpm.isFinite, bpm >= 1, bpm < 1000 {
-                                Text("\(Int(bpm.rounded())) BPM · \(r.db.index+1)/\(r.db.queue.count)").fixedSize()
-                            }
-                            Text("\(r.db.index+1) / \(r.db.queue.count)").fixedSize()
-                            EmptyView()
+                if !wide {
+                    HStack(spacing:4) {
+                        if draft != nil, let first = analysis?.firstVocal, first.isFinite,
+                           first > value.elapsed, first <= value.duration {
+                            Text("Voz en \((first-value.elapsed).clock)").foregroundStyle(rack ? color : skin.accent)
+                        } else if !classic {
+                            Text(verbatim:"0:00")
                         }
                         Spacer(minLength:0)
+                        if draft == nil, !classic, skin.name != "Ondia", width >= 148 {
+                            ViewThatFits(in:.horizontal) {
+                                if let bpm = analysis?.bpm, bpm.isFinite, bpm >= 1, bpm < 1000 {
+                                    Text("\(Int(bpm.rounded())) BPM · \(r.db.index+1)/\(r.db.queue.count)").fixedSize()
+                                }
+                                Text("\(r.db.index+1) / \(r.db.queue.count)").fixedSize()
+                                EmptyView()
+                            }
+                            Spacer(minLength:0)
+                        }
+                        Text(verbatim:label).layoutPriority(1)
                     }
-                    Text(verbatim:label).layoutPriority(1)
+                    .font(.system(size:classic ? 10 : 11,weight:.medium,design:.monospaced))
+                    .lineLimit(1).foregroundStyle(rack || tape ? color : skin.muted)
                 }
-                .font(.system(size:classic ? 10 : 11,weight:.medium,design:.monospaced))
-                .lineLimit(1).foregroundStyle(rack ? color : skin.muted)
             }
             .frame(width:width,height:area.size.height)
             .environment(\.layoutDirection,.leftToRight)

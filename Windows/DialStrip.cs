@@ -94,7 +94,8 @@ public sealed class DialStrip : Slider {
         bool classic=skin=="Winamp";
         if(classic)ink=accent;
         double x=w*DialScale.Fraction(Value,Maximum);
-        if(Maximum>0){
+        bool smooth=skin is "Original" or "Prisma" or "Brisa" or "Linde";
+        if(Maximum>0&&!smooth){
             dc.PushOpacity(.52);
             foreach(var tick in DialScale.Ticks(w,Maximum)){
                 double len=tick.major?7:3;
@@ -103,30 +104,35 @@ public sealed class DialStrip : Slider {
             dc.Pop();
         }
         var levels=DialScale.Columns(energy,(int)(w/(skin switch {"Original" or "8 bits"=>5.4,"Surco" or "Brisa"=>3,"Linde"=>3.5,_=>4})));
+        if(smooth&&levels.Length==0){
+            dc.PushOpacity(.29);
+            dc.DrawRoundedRectangle(ink,null,new Rect(0,h/2-2,w,4),2,2);dc.Pop();
+            if(Maximum>0){
+                dc.DrawRoundedRectangle(accent,null,new Rect(0,h/2-2,x,4),2,2);
+                double radius=drag?7:5;
+                dc.DrawEllipse(accent,null,new Point(Math.Clamp(x,radius,Math.Max(radius,w-radius)),h/2),radius,radius);
+            }
+            dc.Pop();return;
+        }
         if(levels.Length==0){
             dc.PushOpacity(.33);
             dc.DrawRectangle(ink,null,new Rect(0,h*.50,w,2));dc.Pop();
             dc.DrawRectangle(accent,null,new Rect(0,h*.50,x,2));
         }else{
-            double step=w/levels.Length,amplitude=Math.Max(4,h-15),mid=3+amplitude/2;
+            double step=w/levels.Length,amplitude=Math.Max(4,h-(smooth?8:15)),mid=smooth?h/2:3+amplitude/2;
             for(int i=0;i<levels.Length;i++){
                 double cx=(i+.5)*step,loud=levels[i]/255d;
                 double height=Math.Max(2,amplitude*loud),width=Math.Max(1,step-1.6);
                 double top=mid-height/2;
-                var pen=skin is "Original" or "Surco" or "iPod Classic"?ink:accent;
+                var pen=skin=="iPod Classic"?ink:accent;
                 bool future=cx>x;
                 if(future){pen=ink;dc.PushOpacity(.33);}
                 switch(skin){
-                    case "Original":
-                        int dots=(int)Math.Round(loud*3);
-                        double r=Math.Min(1.9,step*.37);
-                        for(int j=-3;j<=3;j++){
-                            bool empty=Math.Abs(j)>dots;
-                            double rr=empty?r*.56:r;
-                            if(empty)dc.PushOpacity(.15);
-                            dc.DrawEllipse(pen,null,new Point(cx,mid+j*amplitude/7),rr,rr);
-                            if(empty)dc.Pop();
-                        }
+                    case "Original" or "Prisma":
+                        dc.DrawRoundedRectangle(pen,null,new Rect(cx-width/2,top,width,height),width/2,width/2);
+                        break;
+                    case "Pulso" or "Cinta":
+                        dc.DrawRectangle(pen,null,new Rect(cx-width/2,3+amplitude-height,width,height));
                         break;
                     case "Surco":
                         dc.DrawRoundedRectangle(pen,null,new Rect(cx-.9,top,1.8,height),.9,.9);break;
@@ -137,7 +143,7 @@ public sealed class DialStrip : Slider {
                         double previous=i>0?levels[i-1]/255d:loud;
                         double next=i+1<levels.Length?levels[i+1]/255d:loud;
                         double rise=Math.Max(2,amplitude*(previous+loud*2+next)/4);
-                        dc.DrawRoundedRectangle(pen,null,new Rect(cx-step/2,3+amplitude-rise,step+.1,rise),1.2,1.2);
+                        dc.DrawRoundedRectangle(pen,null,new Rect(cx-width/2,mid-rise/2,width,rise),1.2,1.2);
                         break;
                     case "8 bits" or "Winamp":
                         double row=classic?3:5;
@@ -162,7 +168,10 @@ public sealed class DialStrip : Slider {
                 if(future)dc.Pop();
             }
         }
-        if(Maximum>0){
+        if(Maximum>0&&smooth){
+            double mark=drag?4:2.4;
+            dc.DrawRoundedRectangle(accent,null,new Rect(x-mark/2,1,mark,h-2),mark/2,mark/2);
+        }else if(Maximum>0){
             var needle=classic?Brushes.Orange:accent;
             double width=drag?3.5:2;
             dc.DrawRectangle((Brush)FindResource("Chrome"),null,new Rect(x-width/2-1,2,width+2,h-2));

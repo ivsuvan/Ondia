@@ -115,7 +115,7 @@ struct EditionFace<Cover: View>: View {
     private var arcade: some View {
         ZStack {
             Color(ink:0x141333)
-            cover.frame(width:side*0.78,height:side*0.78).clipped().offset(y:-side*0.03)
+            cover.frame(width:side*0.90,height:side*0.85).clipped().offset(y:-side*0.037)
             Canvas { c,s in
                 c.scaleBy(x:s.width/160,y:s.height/160)
                 func rect(_ x: CGFloat,_ y: CGFloat,_ w: CGFloat,_ h: CGFloat) -> Path {
@@ -125,8 +125,14 @@ struct EditionFace<Cover: View>: View {
                 c.fill(rect(0,142,160,6),with:aqua)
                 c.fill(rect(0,148,160,12),with:.color(Color(ink:0x443092)))
                 for i in 0..<10 { c.fill(rect(CGFloat(i)*16,148,3,7),with:.color(Color(ink:0x141333))) }
+                for x in [CGFloat(1),156] {
+                    c.fill(rect(x,12,3,14),with:aqua)
+                    c.fill(rect(x < 80 ? 1 : 149,10,10,3),with:aqua)
+                    c.fill(rect(x < 80 ? 8 : 149,2,3,9),with:aqua)
+                    c.fill(rect(x < 80 ? 8 : 136,1,16,3),with:aqua)
+                }
                 for x in [CGFloat(7),153] {
-                    for y in [CGFloat(22),85,124] {
+                    for y in [CGFloat(37),85,124] {
                         c.fill(rect(x-4,y-1,8,2),with:.color(.yellow))
                         c.fill(rect(x-1,y-4,2,8),with:.color(.yellow))
                     }
